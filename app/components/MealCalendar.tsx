@@ -77,7 +77,14 @@ function Toggle({
 
 export default function MealCalendar({ studentId, declarations, today }: Props) {
   const [state, setState] = useState(declarations)
-  const [, startTransition] = useTransition()
+  const [isSaving, startTransition] = useTransition()
+  // 引っ張って更新（router.refresh）でサーバーから新しいデータが届いたら反映する
+  // 保存中は途中のデータで切り替えが戻って見えないよう、保存完了後に反映する
+  const [prevDeclarations, setPrevDeclarations] = useState(declarations)
+  if (!isSaving && declarations !== prevDeclarations) {
+    setPrevDeclarations(declarations)
+    setState(declarations)
+  }
   const router = useRouter()
 
   useEffect(() => {
