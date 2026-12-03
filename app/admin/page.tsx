@@ -27,6 +27,15 @@ function formatDateLabel(dateStr: string) {
   return { short: `${m}/${d}`, dow }
 }
 
+// 氏名列の幅を見積もる（全角文字は半角よりおおよそ2倍幅として概算）
+function estimateTextWidth(text: string): number {
+  let width = 0
+  for (const ch of text) {
+    width += /[\x20-\x7e]/.test(ch) ? 7 : 13
+  }
+  return width
+}
+
 export default async function AdminPage() {
   const supabase = await createClient()
   const adminClient = createAdminClient()
@@ -88,6 +97,17 @@ export default async function AdminPage() {
     { name: '女子寮', students: femaleDorm },
     { name: '男子寮', students: maleDorm },
   ]
+
+  // 男子寮・女子寮の表で氏名列の幅が揃うように、両寮分の氏名・部活見出しから共通の幅を算出
+  const clubHeaderLabels = sortedDormEntries.flatMap(({ students: dStudents }) => {
+    const counts = new Map<string, number>()
+    dStudents.forEach(s => counts.set(s.club, (counts.get(s.club) ?? 0) + 1))
+    return [...counts.entries()].map(([club, count]) => `${club} ${count}人`)
+  })
+  const nameColWidth = Math.max(
+    60,
+    ...['氏名', '合計', ...allStudents.map(s => s.name), ...clubHeaderLabels].map(estimateTextWidth)
+  ) + 24
 
   return (
     <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
@@ -170,7 +190,10 @@ export default async function AdminPage() {
               <table className="text-xs border-collapse w-full">
                 <thead>
                   <tr>
-                    <th className="sticky left-0 z-10 bg-gray-50 border-b border-r border-gray-100 px-3 py-2 text-left font-medium text-gray-500 min-w-[80px] w-px">
+                    <th
+                      style={{ width: nameColWidth, minWidth: nameColWidth }}
+                      className="sticky left-0 z-10 bg-gray-50 border-b border-r border-gray-100 px-3 py-2 text-left font-medium text-gray-500 whitespace-nowrap"
+                    >
                       氏名
                     </th>
                     {dates.map(date => {
@@ -195,7 +218,10 @@ export default async function AdminPage() {
                 </thead>
                 <tbody>
                   <tr className="bg-gray-50 border-b-2 border-gray-200">
-                    <td className="sticky left-0 z-10 bg-gray-50 border-r border-gray-200 px-3 py-2 font-bold text-gray-600 whitespace-nowrap">
+                    <td
+                      style={{ width: nameColWidth, minWidth: nameColWidth }}
+                      className="sticky left-0 z-10 bg-gray-50 border-r border-gray-200 px-3 py-2 font-bold text-gray-600 whitespace-nowrap"
+                    >
                       合計
                     </td>
                     {dates.map(date => {
@@ -216,6 +242,7 @@ export default async function AdminPage() {
                     students={dStudents}
                     declMap={declRecord}
                     dates={dates}
+                    nameColWidth={nameColWidth}
                   />
                 </tbody>
               </table>

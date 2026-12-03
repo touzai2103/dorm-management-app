@@ -10,10 +10,12 @@ export default function StudentRows({
   students,
   declMap,
   dates,
+  nameColWidth,
 }: {
   students: { id: string; name: string; club: string }[]
   declMap: DeclRecord
   dates: string[]
+  nameColWidth?: number
 }) {
   const router = useRouter()
   const [navigatingId, setNavigatingId] = useState<string | null>(null)
@@ -34,15 +36,19 @@ export default function StudentRows({
           {isNewClubGroup && (
             <tr>
               <td
-                colSpan={dates.length + 1}
-                style={{ backgroundColor: `${clubColor}26`, borderLeftColor: clubColor }}
-                className="sticky left-0 z-10 border-b border-r border-gray-200 border-l-4 px-3 py-1.5 text-xs font-bold text-gray-600"
+                style={{ backgroundColor: `${clubColor}26`, borderLeftColor: clubColor, width: nameColWidth, minWidth: nameColWidth }}
+                className="sticky left-0 z-10 border-b border-r border-gray-200 border-l-4 px-3 py-1.5 text-xs font-bold text-gray-600 whitespace-nowrap"
               >
                 {s.club}
                 <span className="ml-2 text-[10px] font-normal text-gray-400">
                   {students.filter(st => st.club === s.club).length}人
                 </span>
               </td>
+              <td
+                colSpan={dates.length}
+                style={{ backgroundColor: `${clubColor}26` }}
+                className="border-b border-gray-200"
+              />
             </tr>
           )}
           <tr
@@ -58,7 +64,7 @@ export default function StudentRows({
             }`}
           >
             <td
-              style={{ borderLeftColor: clubColor }}
+              style={{ borderLeftColor: clubColor, width: nameColWidth, minWidth: nameColWidth }}
               className={`sticky left-0 z-10 border-l-4 border-r border-gray-100 px-3 py-2 font-medium text-gray-800 whitespace-nowrap transition-all duration-150 ${
                 isNavigating ? 'bg-gray-200' : `${baseSticky} group-hover:bg-blue-50/40`
               }`}
