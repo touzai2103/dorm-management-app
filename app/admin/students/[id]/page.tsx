@@ -6,6 +6,8 @@ import StudentEditForm from './StudentEditForm'
 import AdminMealCalendar from '@/app/components/AdminMealCalendar'
 import AdminChangeLog from '@/app/components/AdminChangeLog'
 import KeyboardNav from '@/app/components/KeyboardNav'
+import RestoreStudentButton from './RestoreStudentButton'
+import { fetchEnrolledStudentsInListOrder, fetchDeletedStudentsInListOrder } from '@/utils/studentOrder'
 
 function getJSTToday(): string {
   const jst = new Date(Date.now() + 9 * 60 * 60 * 1000)
@@ -57,10 +59,10 @@ export default async function StudentDetailPage({
   const today = getJSTToday()
   const endDate = addDays(today, 14)
 
-  const [{ data: student }, { data: declarations }, { data: allStudents }, { data: changeLogs }] = await Promise.all([
+  const [{ data: student }, { data: declarations }, enrolledStudents, deletedStudents, { data: changeLogs }] = await Promise.all([
     adminClient
       .from('students')
-      .select('id, name, furigana, phone, dormitory, enrollment_year, club, room_number')
+      .select('id, name, furigana, phone, dormitory, enrollment_year, club, room_number, is_enrolled')
       .eq('id', id)
       .single(),
     adminClient
@@ -69,12 +71,8 @@ export default async function StudentDetailPage({
       .eq('student_id', id)
       .gte('date', today)
       .lte('date', endDate),
-    adminClient
-      .from('students')
-      .select('id, name, dormitory')
-      .order('dormitory', { ascending: true })
-      .order('enrollment_year', { ascending: true })
-      .order('furigana', { ascending: true }),
+    fetchEnrolledStudentsInListOrder(adminClient),
+    fetchDeletedStudentsInListOrder(adminClient),
     adminClient
       .from('meal_change_logs')
       .select('id, date, meal, changed_to, changed_by_name, changed_at')
@@ -90,7 +88,9 @@ export default async function StudentDetailPage({
     declarationMap[d.date] = { breakfast: d.breakfast ?? false, dinner: d.dinner ?? false }
   })
 
-  const studentList = allStudents ?? []
+  // 一覧と同じ並びで前後移動する。削除済みの生徒を開いているときは削除済みの生徒どうしで移動する
+  const isDeleted = student.is_enrolled === false
+  const studentList = isDeleted ? deletedStudents : enrolledStudents
   const currentIndex = studentList.findIndex(s => s.id === id)
   const prevStudent = currentIndex > 0 ? studentList[currentIndex - 1] : null
   const nextStudent = currentIndex < studentList.length - 1 ? studentList[currentIndex + 1] : null
@@ -112,7 +112,20 @@ export default async function StudentDetailPage({
             </Link>
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <h1 className="text-base font-bold text-gray-900 truncate">{student.name}</h1>
+              {isDeleted && (
+                <span className="text-xs rounded-full px-1.5 py-px font-medium shrink-0 bg-gray-200 text-gray-600">
+                  削除済み
+                </span>
+              )}
               {(() => {
+                if (isDeleted) {
+                  if (student.enrollment_year === null) return null
+                  return (
+                    <span className="text-xs text-gray-500 shrink-0">
+                      {student.enrollment_year}年度入学
+                    </span>
+                  )
+                }
                 if (student.club === '教師') {
                   return (
                     <span className="text-xs rounded-full px-1.5 py-px font-medium shrink-0 bg-purple-100 text-purple-700">
@@ -170,25 +183,31 @@ export default async function StudentDetailPage({
             </div>
           </header>
 
-          <div className="bg-white rounded-xl shadow-sm p-5">
+          <div className="bg-white rounded-xl shadow-sm p-5 space-y-4">
             <StudentEditForm
               student={student}
-              isViewer={isCurrentUserViewer}
+              isViewer={isCurrentUserViewer || isDeleted}
+              readOnlyNote={isDeleted ? '削除済みの生徒です（閲覧のみ）' : undefined}
             />
+            {isDeleted && !isCurrentUserViewer && (
+              <RestoreStudentButton studentId={student.id} studentName={student.name} />
+            )}
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-            <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-              <span className="text-sm font-bold text-gray-700">食事申告（代理変更）</span>
-              <span className="text-xs text-gray-400 ml-2">締切済みの日付も変更できます</span>
+          {!isDeleted && (
+            <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+              <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
+                <span className="text-sm font-bold text-gray-700">食事申告（代理変更）</span>
+                <span className="text-xs text-gray-400 ml-2">締切済みの日付も変更できます</span>
+              </div>
+              <AdminMealCalendar
+                studentId={student.id}
+                declarations={declarationMap}
+                today={today}
+                readOnly={isCurrentUserViewer}
+              />
             </div>
-            <AdminMealCalendar
-              studentId={student.id}
-              declarations={declarationMap}
-              today={today}
-              readOnly={isCurrentUserViewer}
-            />
-          </div>
+          )}
 
           <div className="bg-white rounded-xl shadow-sm overflow-hidden">
             <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">

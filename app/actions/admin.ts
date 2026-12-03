@@ -142,6 +142,26 @@ export async function deleteStudent(studentId: string): Promise<void> {
   redirect('/admin')
 }
 
+export async function restoreStudent(studentId: string): Promise<AdminActionState> {
+  if (!(await checkAdmin())) return { error: '権限がありません' }
+
+  const admin = createAdminClient()
+  const { error } = await admin
+    .from('students')
+    .update({ is_enrolled: true })
+    .eq('id', studentId)
+    .eq('is_enrolled', false)
+
+  if (error) {
+    console.error('[restoreStudent] update error:', JSON.stringify(error))
+    return { error: '在籍に戻せませんでした。もう一度お試しください。' }
+  }
+
+  revalidatePath('/admin')
+  revalidatePath(`/admin/students/${studentId}`)
+  return null
+}
+
 export async function updateStaff(
   _prev: UpdateStaffState,
   formData: FormData
