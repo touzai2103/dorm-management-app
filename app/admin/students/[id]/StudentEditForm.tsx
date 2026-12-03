@@ -1,54 +1,13 @@
 'use client'
 
 import { useState, useTransition, useRef, useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { updateStudent, deleteStudent, type UpdateStudentState } from '@/app/actions/admin'
+import InlineConfirmButton from '@/app/components/InlineConfirmButton'
 
 type FieldErrors = NonNullable<NonNullable<UpdateStudentState>['errors']>
 
 const CLUB_OPTIONS = ['無所属', '野球部', '男子バレー部', '女子バレー部', '男子バスケ部', '女子バスケ部', '弓道部', '剣道部', '教師']
 const enrollmentYears = Array.from({ length: 4 }, (_, i) => new Date().getFullYear() - i)
-
-export type ModalConfig = {
-  title: string
-  message: string
-  confirmLabel: string
-  danger?: boolean
-  onConfirm: () => void
-}
-
-export function Modal({ config, onClose }: { config: ModalConfig; onClose: () => void }) {
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
-        <h2 className="text-base font-bold text-gray-900">{config.title}</h2>
-        <p className="text-sm text-gray-600 whitespace-pre-wrap">{config.message}</p>
-        <div className="flex gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 py-2.5 text-sm rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            キャンセル
-          </button>
-          <button
-            type="button"
-            onClick={() => { onClose(); config.onConfirm() }}
-            className={`flex-1 py-2.5 text-sm rounded-xl font-medium transition-colors ${
-              config.danger
-                ? 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800'
-                : 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800'
-            }`}
-          >
-            {config.confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body
-  )
-}
 
 type Student = {
   id: string
@@ -167,7 +126,6 @@ function StudentEditFormInner({
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [deleting, startDelete] = useTransition()
-  const [modal, setModal] = useState<ModalConfig | null>(null)
 
   const isTeacher = values.club === '教師'
 
@@ -212,28 +170,6 @@ function StudentEditFormInner({
     const next = { ...values, [field]: value }
     setValues(next)
     scheduleAutosave(next)
-  }
-
-  function handleDelete() {
-    setModal({
-      title: 'ユーザーを削除',
-      message: `「${student.name}」を削除しますか？`,
-      confirmLabel: '削除する',
-      danger: true,
-      onConfirm: () => {
-        setModal({
-          title: '本当に削除しますか？',
-          message: `「${student.name}」はログインできなくなり、一覧から外れます。\n登録情報や食事の履歴は残り、あとで一覧の「削除済みの生徒」欄から在籍に戻せます。`,
-          confirmLabel: '削除する',
-          danger: true,
-          onConfirm: () => {
-            startDelete(async () => {
-              await deleteStudent(student.id)
-            })
-          },
-        })
-      },
-    })
   }
 
   const selectClass = (hasError?: string) =>
@@ -375,18 +311,30 @@ function StudentEditFormInner({
 
       {!isViewer && (
         <div className="border-t border-gray-100 pt-4">
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={deleting}
-            className="w-full bg-red-600 text-white rounded-xl py-3 text-sm font-medium hover:bg-red-700 active:bg-red-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-          >
-            {deleting ? '削除中...' : 'このユーザーを削除する'}
-          </button>
+          <InlineConfirmButton
+            label="このユーザーを削除する"
+            pendingLabel="削除中..."
+            pending={deleting}
+            steps={[
+              {
+                title: 'ユーザーを削除',
+                message: `「${student.name}」を削除しますか？`,
+                confirmLabel: '削除する',
+              },
+              {
+                title: '本当に削除しますか？',
+                message: `「${student.name}」はログインできなくなり、一覧から外れます。\n登録情報や食事の履歴は残り、あとで一覧の「削除済みの生徒」欄から在籍に戻せます。`,
+                confirmLabel: '削除する',
+              },
+            ]}
+            onConfirm={() => {
+              startDelete(async () => {
+                await deleteStudent(student.id)
+              })
+            }}
+          />
         </div>
       )}
-
-      {modal && <Modal config={modal} onClose={() => setModal(null)} />}
     </form>
   )
 }
