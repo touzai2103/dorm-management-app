@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 type DeclRecord = Record<string, { breakfast: boolean; dinner: boolean }>
@@ -10,23 +10,39 @@ export default function StudentRows({
   declMap,
   dates,
 }: {
-  students: { id: string; name: string }[]
+  students: { id: string; name: string; club: string }[]
   declMap: DeclRecord
   dates: string[]
 }) {
   const router = useRouter()
   const [navigatingId, setNavigatingId] = useState<string | null>(null)
+  let groupIdx = 0
 
   return (
     <>
       {students.map((s, idx) => {
+        const isNewClubGroup = idx === 0 || students[idx - 1].club !== s.club
+        groupIdx = isNewClubGroup ? 0 : groupIdx + 1
         const isNavigating = navigatingId === s.id
-        const baseRow = idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'
-        const baseSticky = idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+        const baseRow = groupIdx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'
+        const baseSticky = groupIdx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
 
         return (
+          <Fragment key={s.id}>
+          {isNewClubGroup && (
+            <tr>
+              <td
+                colSpan={dates.length + 1}
+                className="sticky left-0 z-10 bg-slate-100 border-b border-r border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-500"
+              >
+                {s.club}
+                <span className="ml-2 text-[10px] font-normal text-gray-400">
+                  {students.filter(st => st.club === s.club).length}人
+                </span>
+              </td>
+            </tr>
+          )}
           <tr
-            key={s.id}
             onClick={() => {
               sessionStorage.setItem(`scroll:${window.location.pathname}`, String(window.scrollY))
               setNavigatingId(s.id)
@@ -61,6 +77,7 @@ export default function StudentRows({
               )
             })}
           </tr>
+          </Fragment>
         )
       })}
     </>
