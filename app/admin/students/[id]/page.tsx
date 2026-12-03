@@ -7,6 +7,7 @@ import AdminMealCalendar from '@/app/components/AdminMealCalendar'
 import AdminChangeLog from '@/app/components/AdminChangeLog'
 import KeyboardNav from '@/app/components/KeyboardNav'
 import RestoreStudentButton from './RestoreStudentButton'
+import PurgeStudentButton from './PurgeStudentButton'
 import { fetchEnrolledStudentsInListOrder, fetchDeletedStudentsInListOrder } from '@/utils/studentOrder'
 
 function getJSTToday(): string {
@@ -190,7 +191,10 @@ export default async function StudentDetailPage({
               readOnlyNote={isDeleted ? '削除済みの生徒です（閲覧のみ）' : undefined}
             />
             {isDeleted && !isCurrentUserViewer && (
-              <RestoreStudentButton studentId={student.id} studentName={student.name} />
+              <>
+                <RestoreStudentButton studentId={student.id} studentName={student.name} />
+                <PurgeStudentButton studentId={student.id} studentName={student.name} furigana={student.furigana} />
+              </>
             )}
           </div>
 

@@ -35,7 +35,7 @@ export async function GET() {
 
   const admin = createAdminClient()
   const [{ data: students }, { data: declarations }] = await Promise.all([
-    admin.from('students').select('id, name, dormitory').order('enrollment_year', { ascending: true }).order('furigana', { ascending: true }),
+    admin.from('students').select('id, name, dormitory').eq('is_enrolled', true).order('enrollment_year', { ascending: true }).order('furigana', { ascending: true }),
     admin.from('meal_declarations')
       .select('student_id, date, breakfast, dinner')
       .gte('date', today)
