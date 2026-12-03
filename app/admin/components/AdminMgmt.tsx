@@ -24,94 +24,7 @@ type ManagedAdmin = {
   role: 'admin' | 'viewer'
 }
 
-type ModalState =
-  | { type: 'approve'; authUid: string; name: string }
-  | { type: 'deny'; authUid: string; name: string }
-
-function ApproveModal({
-  name,
-  onClose,
-  onApprove,
-}: {
-  name: string
-  onClose: () => void
-  onApprove: (role: 'admin' | 'viewer') => void
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
-        <h2 className="text-base font-bold text-gray-900">承認する</h2>
-        <p className="text-sm text-gray-600">「{name}」に付与する権限を選んでください</p>
-        <div className="flex gap-3 pt-1">
-          <button
-            type="button"
-            onClick={() => { onClose(); onApprove('viewer') }}
-            className="flex-1 py-2.5 text-sm rounded-xl border border-gray-200 text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-          >
-            閲覧者
-          </button>
-          <button
-            type="button"
-            onClick={() => { onClose(); onApprove('admin') }}
-            className="flex-1 py-2.5 text-sm rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors"
-          >
-            管理者
-          </button>
-        </div>
-        <button type="button" onClick={onClose} className="w-full py-2 text-xs text-gray-400 hover:text-gray-600 transition-colors">
-          キャンセル
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function ConfirmModal({
-  title,
-  message,
-  confirmLabel,
-  danger,
-  onClose,
-  onConfirm,
-}: {
-  title: string
-  message: string
-  confirmLabel: string
-  danger?: boolean
-  onClose: () => void
-  onConfirm: () => void
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
-        <h2 className="text-base font-bold text-gray-900">{title}</h2>
-        <p className="text-sm text-gray-600">{message}</p>
-        <div className="flex gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 py-2.5 text-sm rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            キャンセル
-          </button>
-          <button
-            type="button"
-            onClick={() => { onClose(); onConfirm() }}
-            className={`flex-1 py-2.5 text-sm rounded-xl font-medium transition-colors ${
-              danger
-                ? 'bg-red-600 text-white hover:bg-red-700'
-                : 'bg-blue-600 text-white hover:bg-blue-700'
-            }`}
-          >
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
+type ActiveConfirm = { type: 'approve' | 'deny'; authUid: string }
 
 export default function AdminMgmt({
   pendingAdmins,
@@ -122,7 +35,8 @@ export default function AdminMgmt({
   managedAdmins: ManagedAdmin[]
   isViewer: boolean
 }) {
-  const [modal, setModal] = useState<ModalState | null>(null)
+  // 押したボタンの行の中で、その場で確認欄に切り替える（画面中央のダイアログは使わない）
+  const [active, setActive] = useState<ActiveConfirm | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
@@ -132,7 +46,10 @@ export default function AdminMgmt({
       setError(null)
       const result = await fn()
       if (result?.error) setError(result.error)
-      else router.refresh()
+      else {
+        setActive(null)
+        router.refresh()
+      }
     })
   }
 
@@ -147,35 +64,105 @@ export default function AdminMgmt({
             <span className="text-xs text-amber-500">{pendingAdmins.length}件</span>
           </div>
           <ul className="divide-y divide-gray-100">
-            {pendingAdmins.map(p => (
-              <li key={p.auth_uid} className="px-4 py-3 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-gray-800">{p.name}</p>
-                  <p className="text-xs text-gray-400 truncate">{p.furigana} · {p.phone}</p>
-                </div>
-                {!isViewer && (
-                  <div className="flex gap-2 flex-shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setModal({ type: 'approve', authUid: p.auth_uid, name: p.name })}
-                      disabled={isPending}
-                      className="px-3 py-1.5 text-xs rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-60 transition-colors"
-                    >
-                      承認
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setModal({ type: 'deny', authUid: p.auth_uid, name: p.name })}
-                      disabled={isPending}
-                      className="px-3 py-1.5 text-xs rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-60 transition-colors"
-                    >
-                      却下
-                    </button>
+            {pendingAdmins.map(p => {
+              const isActive = active?.authUid === p.auth_uid
+              return (
+                <li key={p.auth_uid} className={`px-4 py-3 space-y-3 transition-colors ${isActive ? 'bg-white/60' : ''}`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-gray-800">{p.name}</p>
+                      <p className="text-xs text-gray-400 truncate">{p.furigana} · {p.phone}</p>
+                    </div>
+                    {!isViewer && !isActive && (
+                      <div className="flex gap-2 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => { setError(null); setActive({ type: 'approve', authUid: p.auth_uid }) }}
+                          disabled={isPending}
+                          className="px-3 py-1.5 text-xs rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-60 transition-colors"
+                        >
+                          承認
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setError(null); setActive({ type: 'deny', authUid: p.auth_uid }) }}
+                          disabled={isPending}
+                          className="px-3 py-1.5 text-xs rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-60 transition-colors"
+                        >
+                          却下
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
-              </li>
-            ))}
+
+                  {!isViewer && isActive && active.type === 'deny' && (
+                    <div role="alertdialog" aria-label="申請を却下" className="rounded-xl border-2 border-red-300 bg-red-50 p-3 space-y-3 animate-page-in">
+                      <p className="text-sm font-bold text-gray-900">申請を却下しますか？</p>
+                      <p className="text-xs text-gray-700 leading-relaxed">
+                        「{p.name}」の申請と、このログイン情報を削除します。<br />
+                        寮生が間違えて申請した場合は、却下後にもう一度ログインして「寮生として登録する」を選んでもらってください。
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setActive(null)}
+                          disabled={isPending}
+                          className="flex-1 py-2 text-sm rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-60 transition-colors"
+                        >
+                          キャンセル
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => run(() => denyPendingAdmin(p.auth_uid))}
+                          disabled={isPending}
+                          className="flex-1 py-2 text-sm rounded-xl bg-red-600 text-white font-medium hover:bg-red-700 disabled:opacity-60 transition-colors"
+                        >
+                          {isPending ? '却下中...' : '却下する'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {!isViewer && isActive && active.type === 'approve' && (
+                    <div role="alertdialog" aria-label="承認する" className="rounded-xl border-2 border-blue-300 bg-blue-50 p-3 space-y-3 animate-page-in">
+                      <p className="text-sm font-bold text-gray-900">スタッフとして承認しますか？</p>
+                      <p className="text-xs text-gray-700 leading-relaxed">
+                        「{p.name}」に付与する権限を選んでください。<br />
+                        寮生が間違えて申請した場合は、承認せず「却下」してください。
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => run(() => approvePendingAdmin(p.auth_uid, 'viewer'))}
+                          disabled={isPending}
+                          className="flex-1 py-2 text-sm rounded-xl border border-gray-300 bg-white text-gray-700 font-medium hover:bg-gray-50 disabled:opacity-60 transition-colors"
+                        >
+                          閲覧者
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => run(() => approvePendingAdmin(p.auth_uid, 'admin'))}
+                          disabled={isPending}
+                          className="flex-1 py-2 text-sm rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-60 transition-colors"
+                        >
+                          管理者
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActive(null)}
+                        disabled={isPending}
+                        className="w-full py-1.5 text-xs text-gray-500 hover:text-gray-700 transition-colors"
+                      >
+                        キャンセル
+                      </button>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
           </ul>
+          {error && <p className="px-4 pb-3 text-xs text-red-600 text-center">{error}</p>}
         </div>
       )}
 
@@ -214,25 +201,6 @@ export default function AdminMgmt({
         </div>
       )}
 
-      {error && <p className="text-xs text-red-600 text-center px-4">{error}</p>}
-
-      {modal?.type === 'approve' && (
-        <ApproveModal
-          name={modal.name}
-          onClose={() => setModal(null)}
-          onApprove={role => run(() => approvePendingAdmin(modal.authUid, role))}
-        />
-      )}
-      {modal?.type === 'deny' && (
-        <ConfirmModal
-          title="申請を却下"
-          message={`「${modal.name}」の申請を却下しますか？`}
-          confirmLabel="却下する"
-          danger
-          onClose={() => setModal(null)}
-          onConfirm={() => run(() => denyPendingAdmin(modal.authUid))}
-        />
-      )}
 
     </>
   )
