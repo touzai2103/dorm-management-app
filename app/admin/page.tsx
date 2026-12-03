@@ -3,7 +3,9 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import AdminMgmt from './components/AdminMgmt'
 import StudentRows from './components/StudentRows'
+import DeletedStudentsSection from './components/DeletedStudentsSection'
 import AddToHomeButton from '@/app/components/AddToHomeButton'
+import { fetchEnrolledStudentsInListOrder, fetchDeletedStudentsInListOrder } from '@/utils/studentOrder'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 
@@ -53,13 +55,9 @@ export default async function AdminPage() {
   const dates = Array.from({ length: 15 }, (_, i) => addDays(today, i))
   const endDate = dates[dates.length - 1]
 
-  const [{ data: students }, { data: declarations }] = await Promise.all([
-    adminClient
-      .from('students')
-      .select('id, name, dormitory')
-      .eq('is_enrolled', true)
-      .order('enrollment_year', { ascending: true })
-      .order('furigana', { ascending: true }),
+  const [students, deletedStudents, { data: declarations }] = await Promise.all([
+    fetchEnrolledStudentsInListOrder(adminClient),
+    fetchDeletedStudentsInListOrder(adminClient),
     adminClient
       .from('meal_declarations')
       .select('student_id, date, breakfast, dinner')
@@ -83,7 +81,7 @@ export default async function AdminPage() {
     declRecord[`${d.student_id}:${d.date}`] = { breakfast: d.breakfast ?? false, dinner: d.dinner ?? false }
   })
 
-  const allStudents = students ?? []
+  const allStudents = students
   const maleDorm = allStudents.filter(s => s.dormitory === '男子寮')
   const femaleDorm = allStudents.filter(s => s.dormitory === '女子寮')
   const sortedDormEntries = [
@@ -224,6 +222,8 @@ export default async function AdminPage() {
             </div>
           </div>
         ))}
+
+        <DeletedStudentsSection students={deletedStudents} />
 
         <AdminMgmt
           pendingAdmins={pendingAdmins ?? []}

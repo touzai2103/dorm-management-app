@@ -9,7 +9,7 @@ type FieldErrors = NonNullable<NonNullable<UpdateStudentState>['errors']>
 const CLUB_OPTIONS = ['無所属', '野球部', '男子バレー部', '女子バレー部', '男子バスケ部', '女子バスケ部', '弓道部', '剣道部', '教師']
 const enrollmentYears = Array.from({ length: 4 }, (_, i) => new Date().getFullYear() - i)
 
-type ModalConfig = {
+export type ModalConfig = {
   title: string
   message: string
   confirmLabel: string
@@ -17,7 +17,7 @@ type ModalConfig = {
   onConfirm: () => void
 }
 
-function Modal({ config, onClose }: { config: ModalConfig; onClose: () => void }) {
+export function Modal({ config, onClose }: { config: ModalConfig; onClose: () => void }) {
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
@@ -146,9 +146,11 @@ function Field({
 function StudentEditFormInner({
   student,
   isViewer,
+  readOnlyNote,
 }: {
   student: Student
   isViewer: boolean
+  readOnlyNote?: string
 }) {
   const [values, setValues] = useState<FieldValues>({
     name: student.name,
@@ -221,8 +223,8 @@ function StudentEditFormInner({
       onConfirm: () => {
         setModal({
           title: '本当に削除しますか？',
-          message: `この操作は元に戻せません。\n本当に「${student.name}」を完全に削除してよろしいですか？`,
-          confirmLabel: '完全に削除する',
+          message: `「${student.name}」はログインできなくなり、一覧から外れます。\n登録情報や食事の履歴は残り、あとで一覧の「削除済みの生徒」欄から在籍に戻せます。`,
+          confirmLabel: '削除する',
           danger: true,
           onConfirm: () => {
             startDelete(async () => {
@@ -261,7 +263,7 @@ function StudentEditFormInner({
 
       {isViewer && (
         <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-500">
-          閲覧専用モードです
+          {readOnlyNote ?? '閲覧専用モードです'}
         </div>
       )}
 
@@ -348,7 +350,10 @@ function StudentEditFormInner({
                 onChange={e => handleChange('enrollmentYear', e.target.value)}
                 className={selectClass(errors.enrollment_year)}
               >
-                {enrollmentYears.map(y => (
+                {(student.enrollment_year !== null && !enrollmentYears.includes(student.enrollment_year)
+                  ? [...enrollmentYears, student.enrollment_year]
+                  : enrollmentYears
+                ).map(y => (
                   <option key={y} value={y}>{y}年度</option>
                 ))}
               </select>
@@ -389,6 +394,7 @@ function StudentEditFormInner({
 export default function StudentEditForm(props: {
   student: Student
   isViewer: boolean
+  readOnlyNote?: string
 }) {
   const key = [
     props.student.name,

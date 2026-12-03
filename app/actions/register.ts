@@ -85,6 +85,37 @@ export async function registerStudent(
 
   const admin = createAdminClient()
 
+  // 削除後に「在籍に戻す」で復元された生徒が再ログインした場合は、
+  // 新しく作らずに元の生徒データへ紐づけ直す（氏名・電話番号が一致し、紐づけがない在籍中の生徒のみ）
+  const { data: candidates } = await admin
+    .from('students')
+    .select('id')
+    .eq('is_enrolled', true)
+    .eq('name', name)
+    .eq('phone', phone)
+  const candidateIds = (candidates ?? []).map(c => c.id as string)
+  let unlinked: { id: string }[] = []
+  if (candidateIds.length > 0) {
+    const { data: links } = await admin
+      .from('student_auth_links')
+      .select('student_id')
+      .in('student_id', candidateIds)
+    const linkedIds = new Set((links ?? []).map(l => l.student_id as string))
+    unlinked = candidateIds.filter(id => !linkedIds.has(id)).map(id => ({ id }))
+  }
+  if (unlinked.length === 1) {
+    const { error: relinkError } = await admin.from('student_auth_links').insert({
+      student_id: unlinked[0].id,
+      auth_uid: user.id,
+      provider: (user.user_metadata?.provider as string) ?? 'line',
+    })
+    if (relinkError) {
+      console.error('[register] relink error:', JSON.stringify(relinkError))
+      return { errors: { name: '登録に失敗しました。もう一度お試しください。' } }
+    }
+    redirect('/')
+  }
+
   const { data: student, error } = await admin
     .from('students')
     .insert({
