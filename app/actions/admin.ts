@@ -142,6 +142,62 @@ export async function deleteStudent(studentId: string): Promise<void> {
   redirect('/admin')
 }
 
+function normalizeKana(s: string): string {
+  return s.replace(/[\s\u3000]/g, '')
+}
+
+// 削除済みの生徒をDBから完全に削除する（元に戻せない）。
+// 誤操作防止のため、削除済み（is_enrolled=false）の生徒のみ、ふりがなの一致を確認してから実行する。
+export async function purgeStudent(
+  studentId: string,
+  furiganaInput: string
+): Promise<AdminActionState> {
+  if (!(await checkAdmin())) return { error: '権限がありません' }
+
+  const admin = createAdminClient()
+  const { data: student } = await admin
+    .from('students')
+    .select('id, furigana, is_enrolled')
+    .eq('id', studentId)
+    .maybeSingle()
+
+  if (!student) return { error: '生徒が見つかりません' }
+  if (student.is_enrolled !== false) {
+    return { error: '在籍中の生徒は完全に削除できません。先に「このユーザーを削除する」を行ってください。' }
+  }
+  if (normalizeKana(furiganaInput) !== normalizeKana(student.furigana ?? '')) {
+    return { error: 'ふりがなが一致しません' }
+  }
+
+  const { data: link } = await admin
+    .from('student_auth_links')
+    .select('auth_uid')
+    .eq('student_id', studentId)
+    .maybeSingle()
+
+  // 関連データを先に削除してから生徒本体を削除する
+  for (const table of ['meal_change_logs', 'meal_declarations', 'student_auth_links'] as const) {
+    const { error } = await admin.from(table).delete().eq('student_id', studentId)
+    if (error) {
+      console.error(`[purgeStudent] ${table} delete error:`, JSON.stringify(error))
+      return { error: '削除に失敗しました。もう一度お試しください。' }
+    }
+  }
+
+  const { error: studentError } = await admin.from('students').delete().eq('id', studentId)
+  if (studentError) {
+    console.error('[purgeStudent] students delete error:', JSON.stringify(studentError))
+    return { error: '削除に失敗しました。もう一度お試しください。' }
+  }
+
+  if (link?.auth_uid) {
+    await admin.auth.admin.deleteUser(link.auth_uid)
+  }
+
+  revalidatePath('/admin')
+  redirect('/admin')
+}
+
 export async function restoreStudent(studentId: string): Promise<AdminActionState> {
   if (!(await checkAdmin())) return { error: '権限がありません' }
 
