@@ -26,6 +26,22 @@ export const CLUB_COLORS: Record<string, string> = {
 }
 export const DEFAULT_CLUB_COLOR = '#898781'
 
+// 部活見出し行の背景（CLUB_COLORSを白に対して約15%混ぜた不透明色）
+// 見出しのsticky先頭セルとスクロールする残りのセルが重なっても色が濃くならないよう、
+// 半透明ではなく不透明の色を使っている
+export const CLUB_TINTS: Record<string, string> = {
+  '無所属': '#ededec',
+  '野球部': '#dfebf9',
+  '男子バレー部': '#fce9e1',
+  '女子バレー部': '#ddf3eb',
+  '男子バスケ部': '#fcf1d9',
+  '女子バスケ部': '#fcebf1',
+  '弓道部': '#d9edd9',
+  '剣道部': '#e4e2f2',
+  '教師': '#fbe4e4',
+}
+export const DEFAULT_CLUB_TINT = '#ededec'
+
 function groupByClubOrder<T extends { club: string }>(students: T[]): T[] {
   const known = CLUB_ORDER.flatMap(club => students.filter(s => s.club === club))
   const rest = students.filter(s => !CLUB_ORDER.includes(s.club))

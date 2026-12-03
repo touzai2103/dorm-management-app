@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CLUB_COLORS, DEFAULT_CLUB_COLOR } from '@/utils/studentOrder'
+import { CLUB_COLORS, DEFAULT_CLUB_COLOR, CLUB_TINTS, DEFAULT_CLUB_TINT } from '@/utils/studentOrder'
 
 type DeclRecord = Record<string, { breakfast: boolean; dinner: boolean }>
 
@@ -30,14 +30,20 @@ export default function StudentRows({
         const baseRow = groupIdx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'
         const baseSticky = groupIdx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
         const clubColor = CLUB_COLORS[s.club] ?? DEFAULT_CLUB_COLOR
+        const clubTint = CLUB_TINTS[s.club] ?? DEFAULT_CLUB_TINT
 
         return (
           <Fragment key={s.id}>
           {isNewClubGroup && (
             <tr>
               <td
-                style={{ backgroundColor: `${clubColor}26`, borderLeftColor: clubColor, width: nameColWidth, minWidth: nameColWidth }}
-                className="sticky left-0 z-10 border-b border-r border-gray-200 border-l-4 px-3 py-1.5 text-xs font-bold text-gray-600 whitespace-nowrap"
+                style={{
+                  backgroundColor: clubTint,
+                  boxShadow: `inset 4px 0 0 0 ${clubColor}`,
+                  width: nameColWidth,
+                  minWidth: nameColWidth,
+                }}
+                className="sticky left-0 z-10 border-b border-r border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 whitespace-nowrap"
               >
                 {s.club}
                 <span className="ml-2 text-[10px] font-normal text-gray-400">
@@ -46,7 +52,7 @@ export default function StudentRows({
               </td>
               <td
                 colSpan={dates.length}
-                style={{ backgroundColor: `${clubColor}26` }}
+                style={{ backgroundColor: clubTint }}
                 className="border-b border-gray-200"
               />
             </tr>
@@ -64,8 +70,12 @@ export default function StudentRows({
             }`}
           >
             <td
-              style={{ borderLeftColor: clubColor, width: nameColWidth, minWidth: nameColWidth }}
-              className={`sticky left-0 z-10 border-l-4 border-r border-gray-100 px-3 py-2 font-medium text-gray-800 whitespace-nowrap transition-all duration-150 ${
+              style={{
+                boxShadow: `inset 4px 0 0 0 ${clubColor}`,
+                width: nameColWidth,
+                minWidth: nameColWidth,
+              }}
+              className={`sticky left-0 z-10 border-r border-gray-100 px-3 py-2 font-medium text-gray-800 whitespace-nowrap transition-all duration-150 ${
                 isNavigating ? 'bg-gray-200' : `${baseSticky} group-hover:bg-blue-50/40`
               }`}
             >
