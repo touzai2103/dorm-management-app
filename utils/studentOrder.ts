@@ -11,6 +11,21 @@ export type StudentListItem = {
 // 一覧の部活見出しの表示順（登録フォームの選択肢と同じ順）
 export const CLUB_ORDER = ['無所属', '野球部', '男子バレー部', '女子バレー部', '男子バスケ部', '女子バスケ部', '弓道部', '剣道部', '教師']
 
+// 一覧の部活見出し・行アクセントの色分け（色覚多様性に配慮した識別用カラーパレット、CLUB_ORDERと同じ固定順）
+// 「無所属」はグループではなく「色なし」の扱いとして中立グレーにしている
+export const CLUB_COLORS: Record<string, string> = {
+  '無所属': '#898781',
+  '野球部': '#2a78d6',
+  '男子バレー部': '#eb6834',
+  '女子バレー部': '#1baf7a',
+  '男子バスケ部': '#eda100',
+  '女子バスケ部': '#e87ba4',
+  '弓道部': '#008300',
+  '剣道部': '#4a3aa7',
+  '教師': '#e34948',
+}
+export const DEFAULT_CLUB_COLOR = '#898781'
+
 function groupByClubOrder<T extends { club: string }>(students: T[]): T[] {
   const known = CLUB_ORDER.flatMap(club => students.filter(s => s.club === club))
   const rest = students.filter(s => !CLUB_ORDER.includes(s.club))

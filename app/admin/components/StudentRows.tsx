@@ -2,6 +2,7 @@
 
 import { Fragment, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { CLUB_COLORS, DEFAULT_CLUB_COLOR } from '@/utils/studentOrder'
 
 type DeclRecord = Record<string, { breakfast: boolean; dinner: boolean }>
 
@@ -26,6 +27,7 @@ export default function StudentRows({
         const isNavigating = navigatingId === s.id
         const baseRow = groupIdx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'
         const baseSticky = groupIdx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+        const clubColor = CLUB_COLORS[s.club] ?? DEFAULT_CLUB_COLOR
 
         return (
           <Fragment key={s.id}>
@@ -33,7 +35,8 @@ export default function StudentRows({
             <tr>
               <td
                 colSpan={dates.length + 1}
-                className="sticky left-0 z-10 bg-slate-100 border-b border-r border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-500"
+                style={{ backgroundColor: `${clubColor}26`, borderLeftColor: clubColor }}
+                className="sticky left-0 z-10 border-b border-r border-gray-200 border-l-4 px-3 py-1.5 text-xs font-bold text-gray-600"
               >
                 {s.club}
                 <span className="ml-2 text-[10px] font-normal text-gray-400">
@@ -54,9 +57,12 @@ export default function StudentRows({
                 : `${baseRow} hover:bg-blue-50/40`
             }`}
           >
-            <td className={`sticky left-0 z-10 border-r border-gray-100 px-3 py-2 font-medium text-gray-800 whitespace-nowrap transition-all duration-150 ${
-              isNavigating ? 'bg-gray-200' : `${baseSticky} group-hover:bg-blue-50/40`
-            }`}>
+            <td
+              style={{ borderLeftColor: clubColor }}
+              className={`sticky left-0 z-10 border-l-4 border-r border-gray-100 px-3 py-2 font-medium text-gray-800 whitespace-nowrap transition-all duration-150 ${
+                isNavigating ? 'bg-gray-200' : `${baseSticky} group-hover:bg-blue-50/40`
+              }`}
+            >
               {s.name}
             </td>
             {dates.map(date => {
