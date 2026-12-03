@@ -8,6 +8,7 @@ import {
   removeAdmin,
   type UpdateStaffState,
 } from '@/app/actions/admin'
+import InlineConfirmButton from '@/app/components/InlineConfirmButton'
 
 type FieldErrors = NonNullable<NonNullable<UpdateStaffState>['errors']>
 
@@ -151,28 +152,6 @@ function StaffEditFormInner({
     })
   }
 
-  function handleDelete() {
-    setModal({
-      title: 'スタッフを削除',
-      message: `「${staff.name}」を削除しますか？`,
-      confirmLabel: '削除する',
-      danger: true,
-      onConfirm: () => {
-        setModal({
-          title: '本当に削除しますか？',
-          message: `この操作は元に戻せません。\n本当に「${staff.name}」を削除してよろしいですか？`,
-          confirmLabel: '完全に削除する',
-          danger: true,
-          onConfirm: () => {
-            startDelete(async () => {
-              await removeAdmin(staff.auth_uid)
-            })
-          },
-        })
-      },
-    })
-  }
-
   const inputClass = (hasError?: string) =>
     `w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors disabled:bg-gray-50 disabled:text-gray-500 ${
       hasError ? 'border-red-400 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-500'
@@ -289,14 +268,28 @@ function StaffEditFormInner({
 
       {!isViewer && (
         <div className="border-t border-gray-100 pt-4">
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={deletePending}
-            className="w-full bg-red-600 text-white rounded-xl py-3 text-sm font-medium hover:bg-red-700 active:bg-red-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-          >
-            {deletePending ? '削除中...' : 'このスタッフを削除する'}
-          </button>
+          <InlineConfirmButton
+            label="このスタッフを削除する"
+            pendingLabel="削除中..."
+            pending={deletePending}
+            steps={[
+              {
+                title: 'スタッフを削除',
+                message: `「${staff.name}」を削除しますか？`,
+                confirmLabel: '削除する',
+              },
+              {
+                title: '本当に削除しますか？',
+                message: `この操作は元に戻せません。\n本当に「${staff.name}」を削除してよろしいですか？`,
+                confirmLabel: '完全に削除する',
+              },
+            ]}
+            onConfirm={() => {
+              startDelete(async () => {
+                await removeAdmin(staff.auth_uid)
+              })
+            }}
+          />
         </div>
       )}
 
