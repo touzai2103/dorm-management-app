@@ -45,9 +45,20 @@ export default function BentoOrderForm({
   function submit(items: Record<string, number>, successText: string) {
     setMessage(null)
     start(async () => {
-      const result = await saveBentoOrder(
-        Object.entries(items).map(([menuId, quantity]) => ({ menuId, quantity })),
-      )
+      let result: Awaited<ReturnType<typeof saveBentoOrder>>
+      try {
+        result = await saveBentoOrder(
+          Object.entries(items).map(([menuId, quantity]) => ({ menuId, quantity })),
+        )
+      } catch {
+        // 電波が悪いなどでサーバーとやりとりできなかった。送った内容が届いたかどうかはわからないので、
+        // 開き直して今の注文内容を確かめてもらう
+        setMessage({
+          type: 'error',
+          text: '通信できませんでした。電波の良いところで画面を開き直し、注文内容を確認してください。',
+        })
+        return
+      }
       if (!result.ok) {
         if (result.unavailableMenuIds) {
           setUnavailable(prev => new Set([...prev, ...result.unavailableMenuIds!]))
