@@ -92,14 +92,24 @@ function Toggle({
   )
 }
 
-// 「今日」の行に出す、今日の弁当のダイジェスト。注文がない日は何も出さない
-function TodayBentoLine({ promise }: { promise: Promise<TodayBento | null> }) {
+// 今日の弁当のメニューを縦に並べる上限（行の高さ＝トグルの高さに収めるため。超えた分は「ほかN品」）
+const TODAY_BENTO_MAX_LINES = 4
+
+// 「今日」の行の、日付とトグルの間に出す今日の弁当のダイジェスト。注文がない日は何も出さない
+function TodayBentoDigest({ promise }: { promise: Promise<TodayBento | null> }) {
   const today = use(promise)
   if (!today || today.items.length === 0) return null
+  const items = today.items
+  const shown = items.length > TODAY_BENTO_MAX_LINES ? items.slice(0, TODAY_BENTO_MAX_LINES - 1) : items
+  const rest = items.length - shown.length
   return (
-    <p className="basis-full text-xs text-orange-700 truncate">
-      🍱 今日の弁当：{today.items.map(i => `${i.name}×${i.quantity}`).join('、')}
-    </p>
+    <div className="min-w-0 max-w-full text-[10px] leading-[12px] text-orange-700">
+      <div className="font-bold">今日の弁当：</div>
+      {shown.map((i, k) => (
+        <div key={k} className="truncate">{i.name}×{i.quantity}</div>
+      ))}
+      {rest > 0 && <div>ほか{rest}品</div>}
+    </div>
   )
 }
 
@@ -230,6 +240,7 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
         const dateColor = isSat ? 'text-blue-500' : isSun ? 'text-red-500' : 'text-gray-900'
         const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'
         const showBento = bento !== null && date === addDays(today, 1)
+        const showTodayBento = todayBento !== null && date === today
 
         return (
           <div
@@ -238,7 +249,7 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
           >
             {/* 締切後は日付とトグルだけ薄くする（明日の行の弁当ボタンは朝夕食の締切と関係なく使えるため） */}
             {/* 弁当ボタンのある行は、ボタンが日付とトグルのちょうど真ん中に来るよう、日付の幅を中身に合わせて両側に同じ余白を置く */}
-            <div className={`${showBento ? 'shrink-0' : 'flex-1'} min-w-[72px] ${past ? 'opacity-50' : ''}`}>
+            <div className={`${showBento || showTodayBento ? 'shrink-0' : 'flex-1'} min-w-[72px] ${past ? 'opacity-50' : ''}`}>
               <div className={`text-xl font-bold whitespace-nowrap ${dateColor}`}>
                 {mmdd}
                 <span>({dayOfWeek})</span>
@@ -254,6 +265,14 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
                 )}
               </div>
             </div>
+            {/* 今日の行：日付とトグルの間に今日の弁当の注文内容（行の高さは変えない。締切済みでも薄くしない） */}
+            {showTodayBento && (
+              <div className="flex-1 min-w-0 self-center flex justify-center">
+                <Suspense fallback={null}>
+                  <TodayBentoDigest promise={todayBento!} />
+                </Suspense>
+              </div>
+            )}
             {showBento && (
               <>
                 <div className="flex-1" aria-hidden="true" />
@@ -275,12 +294,6 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
                 onChange={() => handleToggle(date, 'dinner')}
               />
             </div>
-            {/* 今日の行：今日の弁当の注文内容（締切済みでも薄くしない）。読み込み中は何も出さない */}
-            {todayBento && date === today && (
-              <Suspense fallback={null}>
-                <TodayBentoLine promise={todayBento} />
-              </Suspense>
-            )}
           </div>
         )
       })}
