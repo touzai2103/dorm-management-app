@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { Suspense, useState, useTransition } from 'react'
 import { adminUpsertMealDeclaration } from '@/app/actions/admin'
+import TodayBentoDigest, { type TodayBento } from '@/app/components/TodayBentoDigest'
 
 type DayDeclaration = { breakfast: boolean; dinner: boolean }
 type Props = {
@@ -9,6 +10,8 @@ type Props = {
   declarations: Record<string, DayDeclaration>
   today: string
   readOnly?: boolean
+  // 今日の弁当の注文（読み込み中の Promise）。AppSheetの名簿と照合していない生徒は null
+  todayBento?: Promise<TodayBento | null> | null
 }
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -72,7 +75,7 @@ function Toggle({
   )
 }
 
-export default function AdminMealCalendar({ studentId, declarations, today, readOnly = false }: Props) {
+export default function AdminMealCalendar({ studentId, declarations, today, readOnly = false, todayBento = null }: Props) {
   const [state, setState] = useState(declarations)
   const [, startTransition] = useTransition()
 
@@ -98,13 +101,14 @@ export default function AdminMealCalendar({ studentId, declarations, today, read
         const isSun = dayOfWeek === '日'
         const dateColor = isSat ? 'text-blue-500' : isSun ? 'text-red-500' : 'text-gray-900'
         const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'
+        const showTodayBento = todayBento !== null && date === today
 
         return (
           <div
             key={date}
             className={`px-4 py-3 ${rowBg} flex flex-wrap items-center gap-x-4 gap-y-2`}
           >
-            <div className="flex-1 min-w-[72px]">
+            <div className={`${showTodayBento ? 'shrink-0' : 'flex-1'} min-w-[72px]`}>
               <div className={`text-xl font-bold ${dateColor}`}>
                 {mmdd}
                 <span>({dayOfWeek})</span>
@@ -120,6 +124,14 @@ export default function AdminMealCalendar({ studentId, declarations, today, read
                 )}
               </div>
             </div>
+            {/* 今日の行：日付とトグルの間に今日の弁当の注文内容（生徒のホームと同じ表示。行の高さは変えない） */}
+            {showTodayBento && (
+              <div className="flex-1 min-w-0 self-center flex justify-center">
+                <Suspense fallback={null}>
+                  <TodayBentoDigest promise={todayBento!} />
+                </Suspense>
+              </div>
+            )}
             <div className="flex gap-4 shrink-0">
               <Toggle
                 label="朝食"

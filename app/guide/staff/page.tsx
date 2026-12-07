@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AddToHomeButton from '@/app/components/AddToHomeButton'
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="bg-white rounded-2xl shadow-sm p-5 space-y-3">
@@ -94,6 +95,17 @@ export default function StaffGuidePage() {
           </p>
           <p className="text-xs text-gray-500 leading-relaxed">
             ※ 生徒の氏名・ふりがな・電話番号・在籍の変更はAppSheetの名簿で行ってください。照合はAppSheetの内容をもとに行います。
+          </p>
+        </Section>
+
+        <Section title="ホーム画面への追加">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            下のボタンから、スマートフォンのホーム画面にショートカットを追加できます。次回からはアプリのように素早く開けます。
+          </p>
+          {/* ホーム画面から開いているときはボタン自体が表示されない */}
+          <AddToHomeButton />
+          <p className="text-xs text-gray-500 leading-relaxed">
+            ※ すでにホーム画面から開いている場合、ボタンは表示されません。
           </p>
         </Section>
 

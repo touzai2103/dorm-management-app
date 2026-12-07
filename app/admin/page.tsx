@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import AdminMgmt from './components/AdminMgmt'
 import StudentRows from './components/StudentRows'
 import DeletedStudentsSection from './components/DeletedStudentsSection'
-import AddToHomeButton from '@/app/components/AddToHomeButton'
 import { fetchEnrolledStudentsInListOrder, fetchDeletedStudentsInListOrder } from '@/utils/studentOrder'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -116,16 +116,16 @@ export default async function AdminPage() {
       <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {/* 弁当注文の管理は、右側の補助ボタン（ガイド・CSVなど）とは別の役割の機能なので左に分けて目立たせる */}
-          <a
+          <Link
             href="/admin/bento"
             className="shrink-0 rounded-full bg-orange-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-orange-700 active:scale-95 active:bg-orange-800 transition-all"
           >
             弁当注文の管理
-          </a>
+          </Link>
           {(unsentBentoCount ?? 0) > 0 && (
-            <a href="/admin/bento" className="text-xs bg-red-600 text-white rounded-full px-2 py-0.5 font-medium shrink-0">
+            <Link href="/admin/bento" className="text-xs bg-red-600 text-white rounded-full px-2 py-0.5 font-medium shrink-0">
               弁当{unsentBentoCount}件送信失敗
-            </a>
+            </Link>
           )}
           {(pendingAdmins?.length ?? 0) > 0 && (
             <span className="text-xs bg-amber-500 text-white rounded-full px-2 py-0.5 font-medium shrink-0">
@@ -141,7 +141,6 @@ export default async function AdminPage() {
           >
             使い方ガイド
           </a>
-          <AddToHomeButton />
           <a
             href="/api/admin/csv"
             className="hidden md:block rounded-full border border-gray-400 px-3 py-1.5 text-xs text-gray-600 hover:border-gray-600 hover:text-gray-800 hover:bg-gray-100 active:scale-95 active:bg-gray-200 transition-all"

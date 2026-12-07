@@ -9,6 +9,7 @@ import KeyboardNav from '@/app/components/KeyboardNav'
 import RestoreStudentButton from './RestoreStudentButton'
 import PurgeStudentButton from './PurgeStudentButton'
 import { fetchEnrolledStudentsInListOrder, fetchDeletedStudentsInListOrder } from '@/utils/studentOrder'
+import { fetchTodayBento } from '@/utils/bento/todayBento'
 
 function getJSTToday(): string {
   const jst = new Date(Date.now() + 9 * 60 * 60 * 1000)
@@ -63,7 +64,7 @@ export default async function StudentDetailPage({
   const [{ data: student }, { data: declarations }, enrolledStudents, deletedStudents, { data: changeLogs }] = await Promise.all([
     adminClient
       .from('students')
-      .select('id, name, furigana, phone, dormitory, enrollment_year, club, room_number, is_enrolled')
+      .select('id, name, furigana, phone, dormitory, enrollment_year, club, room_number, is_enrolled, appsheet_id')
       .eq('id', id)
       .single(),
     adminClient
@@ -88,6 +89,11 @@ export default async function StudentDetailPage({
   declarations?.forEach(d => {
     declarationMap[d.date] = { breakfast: d.breakfast ?? false, dinner: d.dinner ?? false }
   })
+
+  // 今日の弁当の注文（AppSheetの名簿と照合済みの在籍生徒だけ）。読み込みに時間がかかることがあるので、待たずに画面を出し、届いたら今日の行に差し込む
+  const todayBento = student.is_enrolled !== false && student.appsheet_id
+    ? fetchTodayBento(student.appsheet_id, today)
+    : null
 
   // 一覧と同じ並びで前後移動する。削除済みの生徒を開いているときは削除済みの生徒どうしで移動する
   const isDeleted = student.is_enrolled === false
@@ -209,6 +215,7 @@ export default async function StudentDetailPage({
                 declarations={declarationMap}
                 today={today}
                 readOnly={isCurrentUserViewer}
+                todayBento={todayBento}
               />
             </div>
           )}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { linkStudentManually, unlinkStudent } from '@/app/actions/bento'
 import InlineConfirmButton from '@/app/components/InlineConfirmButton'
@@ -158,6 +158,14 @@ function UnlinkRow({ student, appsheetName, isViewer }: {
 }
 
 export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelData; isViewer: boolean }) {
+  const router = useRouter()
+  // 照合の欄は公開設定より後に表示されるため、今回新たに照合できた生徒は公開設定の一覧にまだ出ていない。
+  // 一度だけ画面を読み直して一覧に反映する（読み直した後は新たな照合が0人になるので繰り返さない）。
+  // 読み直すと件数が0になるので、「今回N人を照合しました」の表示は最初の値を覚えておく
+  const [newlyLinkedCount] = useState(data.newlyLinkedCount)
+  useEffect(() => {
+    if (data.newlyLinkedCount > 0) router.refresh()
+  }, [data.newlyLinkedCount, router])
   const linkedCount = data.linked.length
   const remaining = data.enrolledLocalCount - linkedCount
   const exceptionCount = data.ambiguous.length + data.unmatchedLocal.length + data.staleLinks.length
@@ -177,8 +185,8 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
         {data.excludedTeacherCount > 0 && (
           <p className="mt-1 text-xs text-gray-500">教師（{data.excludedTeacherCount}人）は弁当の対象外のため照合しません</p>
         )}
-        {data.newlyLinkedCount > 0 && (
-          <p className="mt-2 text-xs text-green-700">今回、{data.newlyLinkedCount}人を自動で照合しました</p>
+        {newlyLinkedCount > 0 && (
+          <p className="mt-2 text-xs text-green-700">今回、{newlyLinkedCount}人を自動で照合しました</p>
         )}
         <p className={`mt-2 text-sm ${exceptionCount > 0 ? 'text-amber-700' : 'text-gray-600'}`}>
           {exceptionCount > 0

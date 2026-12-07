@@ -1,5 +1,7 @@
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { getAdminRole } from '@/utils/isAdmin'
@@ -27,20 +29,11 @@ function toLocal(s: LocalStudent) {
   return { id: s.id, name: s.name, furigana: s.furigana ?? '', phone: s.phone ?? '', dormitory: s.dormitory ?? '', enrollmentYear: s.enrollment_year }
 }
 
-export default async function BentoAdminPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+const ErrorBox = ({ text }: { text: string }) => (
+  <p className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{text}</p>
+)
 
-  const role = await getAdminRole(user.id)
-  if (!role) redirect('/')
-
-  let data: LinkPanelData | null = null
-  let loadError: string | null = null
-  let unsent: UnsentItem[] | null = null
-  let availability: { mode: BentoMode; students: AvailabilityStudent[] } | null = null
-  const admin = createAdminClient()
-
+async function loadUnsent(admin: SupabaseClient): Promise<UnsentItem[] | null> {
   try {
     const items = await fetchUnsentItems(admin)
     const ids = [...new Set(items.map(i => i.student_id))]
@@ -48,7 +41,7 @@ export default async function BentoAdminPage() {
       ? await admin.from('students').select('id, name').in('id', ids)
       : { data: [] as { id: string; name: string }[] }
     const nameById = new Map((names ?? []).map(n => [n.id, n.name]))
-    unsent = items.map(i => ({
+    return items.map(i => ({
       key: `${i.student_id}:${i.order_date}`,
       studentName: nameById.get(i.student_id) ?? '（不明な生徒）',
       orderDate: i.order_date,
@@ -58,8 +51,40 @@ export default async function BentoAdminPage() {
     }))
   } catch (e) {
     console.error('[BentoAdminPage] unsent load error:', e)
+    return null
   }
+}
 
+// 公開設定は寮アプリのDBだけで出せる（照合済みかどうかは保存済みの紐づけを見る）
+async function loadAvailability(admin: SupabaseClient) {
+  try {
+    const [mode, enabledIds, listOrder, locals] = await Promise.all([
+      fetchBentoMode(admin),
+      fetchEnabledStudentIds(admin),
+      fetchEnrolledStudentsInListOrder(admin),
+      fetchLocalEnrolledStudents(admin),
+    ])
+    const enabledSet = new Set(enabledIds)
+    const linkedIds = new Set(locals.filter(l => l.appsheet_id).map(l => l.id))
+    return {
+      mode: mode as BentoMode,
+      // 管理画面の一覧と同じ並び（女子寮 → 男子寮、各寮内は部活 → 入学年度 → ふりがな）。照合済みの生徒だけ
+      students: listOrder
+        .filter(s => linkedIds.has(s.id))
+        .map((s): AvailabilityStudent => ({ id: s.id, name: s.name, dormitory: s.dormitory, club: s.club, enabled: enabledSet.has(s.id) })),
+      excludedTeacherCount: listOrder.filter(s => s.club === BENTO_EXCLUDED_CLUB).length,
+    }
+  } catch (e) {
+    console.error('[BentoAdminPage] availability load error:', e)
+    return null
+  }
+}
+
+// 名簿の照合。AppSheet（Googleスプレッドシート）の名簿を読むため1秒ほどかかるので、
+// ページ本体を待たせず、この欄だけ後から表示する
+async function LinkSection({ excludedTeacherCount, isViewer }: { excludedTeacherCount: number; isViewer: boolean }) {
+  const admin = createAdminClient()
+  let data: LinkPanelData
   try {
     const [locals, appsheet] = await Promise.all([
       fetchLocalEnrolledStudents(admin),
@@ -76,22 +101,6 @@ export default async function BentoAdminPage() {
     // 自動紐づけ後の状態で、管理者の判断が必要なものを洗い出す
     const summary = computeStudentLinks(currentLocals, appsheet)
     const appsheetById = new Map(appsheet.map(s => [s.id, s]))
-
-    const [mode, enabledIds, listOrder] = await Promise.all([
-      fetchBentoMode(admin),
-      fetchEnabledStudentIds(admin),
-      fetchEnrolledStudentsInListOrder(admin),
-    ])
-    const excludedTeacherCount = listOrder.filter(s => s.club === BENTO_EXCLUDED_CLUB).length
-    const enabledSet = new Set(enabledIds)
-    const linkedIds = new Set(currentLocals.filter(l => l.appsheet_id).map(l => l.id))
-    availability = {
-      mode,
-      // 管理画面の一覧と同じ並び（女子寮 → 男子寮、各寮内は部活 → 入学年度 → ふりがな）。照合済みの生徒だけ
-      students: listOrder
-        .filter(s => linkedIds.has(s.id))
-        .map(s => ({ id: s.id, name: s.name, dormitory: s.dormitory, club: s.club, enabled: enabledSet.has(s.id) })),
-    }
 
     data = {
       newlyLinkedCount: applied.linked.length,
@@ -110,9 +119,31 @@ export default async function BentoAdminPage() {
       excludedTeacherCount,
     }
   } catch (e) {
-    console.error('[BentoAdminPage] load error:', e)
-    loadError = '弁当アプリ（AppSheet）の名簿、または寮アプリの生徒を読み込めませんでした。時間をおいてページを開き直してください。'
+    console.error('[BentoAdminPage] link load error:', e)
+    return <ErrorBox text="弁当アプリ（AppSheet）の名簿、または寮アプリの生徒を読み込めませんでした。時間をおいてページを開き直してください。" />
   }
+  return <StudentLinkPanel data={data} isViewer={isViewer} />
+}
+
+const LinkSectionFallback = () => (
+  <section className="bg-white rounded-xl shadow-sm px-4 py-4" aria-busy="true">
+    <h2 className="text-sm font-bold text-gray-700">名簿の照合</h2>
+    <p className="text-xs text-gray-500 mt-1">弁当アプリの名簿を読み込んでいます…</p>
+    <div className="mt-3 h-16 rounded-lg bg-gray-100 animate-pulse" />
+  </section>
+)
+
+export default async function BentoAdminPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const role = await getAdminRole(user.id)
+  if (!role) redirect('/')
+  const isViewer = role === 'viewer'
+
+  const admin = createAdminClient()
+  const [unsent, availability] = await Promise.all([loadUnsent(admin), loadAvailability(admin)])
 
   return (
     <div className="min-h-screen bg-gray-50 animate-page-in">
@@ -122,14 +153,15 @@ export default async function BentoAdminPage() {
       </header>
 
       <main className="px-4 py-6 max-w-3xl mx-auto space-y-6">
-        {loadError && (
-          <p className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{loadError}</p>
+        {availability ? (
+          <AvailabilityPanel mode={availability.mode} students={availability.students} isViewer={isViewer} />
+        ) : (
+          <ErrorBox text="公開設定を読み込めませんでした。時間をおいてページを開き直してください。" />
         )}
-        {availability && (
-          <AvailabilityPanel mode={availability.mode} students={availability.students} isViewer={role === 'viewer'} />
-        )}
-        {unsent && <UnsentOrdersPanel items={unsent} isViewer={role === 'viewer'} />}
-        {data && <StudentLinkPanel data={data} isViewer={role === 'viewer'} />}
+        {unsent && <UnsentOrdersPanel items={unsent} isViewer={isViewer} />}
+        <Suspense fallback={<LinkSectionFallback />}>
+          <LinkSection excludedTeacherCount={availability?.excludedTeacherCount ?? 0} isViewer={isViewer} />
+        </Suspense>
       </main>
     </div>
   )
