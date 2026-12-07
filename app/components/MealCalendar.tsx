@@ -148,6 +148,12 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
 
   // 保存に失敗したときのお知らせ（成功したときは何も出さない）
   const [saveError, setSaveError] = useState<string | null>(null)
+  // お知らせはヘッダー（画面上部に固定）のすぐ下に出す。ヘッダーの高さは時計や氏名で変わるため、出すときに測る
+  const [errorTop, setErrorTop] = useState(0)
+  function showSaveError(text: string) {
+    setErrorTop(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0)
+    setSaveError(text)
+  }
   useEffect(() => {
     if (!saveError) return
     const id = setTimeout(() => setSaveError(null), 6000)
@@ -174,12 +180,12 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
       // 保存できなかったので、押した食事だけ元に戻す（続けて押した別の食事はそのまま）
       setState(prev => ({ ...prev, [date]: { ...(prev[date] ?? current), [meal]: current[meal] } }))
       if (result.reason === 'deadline') {
-        setSaveError('締切を過ぎたため、変更できませんでした。')
+        showSaveError('締切を過ぎたため、変更できませんでした。')
         router.refresh()
       } else if (result.reason === 'auth') {
-        setSaveError('ログインの期限が切れたため、保存できませんでした。画面を開き直してください。')
+        showSaveError('ログインの期限が切れたため、保存できませんでした。画面を開き直してください。')
       } else {
-        setSaveError('保存できませんでした。電波の良いところで、もう一度押してください。')
+        showSaveError('保存できませんでした。電波の良いところで、もう一度押してください。')
       }
     })
   }
@@ -191,7 +197,8 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
     {saveError && (
       <div
         role="alert"
-        className="fixed inset-x-0 bottom-4 z-20 mx-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-red-600 px-4 py-3 text-sm font-medium text-white shadow-lg flex items-start gap-3"
+        style={{ top: errorTop + 8 }}
+        className="fixed inset-x-0 z-20 mx-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-red-600 px-4 py-3 text-sm font-medium text-white shadow-lg flex items-start gap-3"
       >
         <span className="flex-1">{saveError}</span>
         <button type="button" onClick={() => setSaveError(null)} className="shrink-0 text-white/80 hover:text-white" aria-label="閉じる">✕</button>
