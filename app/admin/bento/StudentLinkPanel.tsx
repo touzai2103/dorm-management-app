@@ -22,6 +22,8 @@ export type LinkPanelData = {
   staleLinks: { local: StudentInfo; appsheetName: string | null }[]
   linked: { local: StudentInfo; appsheetName: string | null }[]
   enrolledLocalCount: number
+  // 弁当の対象外として照合しない先生の人数
+  excludedTeacherCount: number
 }
 
 function describe(s: StudentInfo): string {
@@ -172,6 +174,9 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
           <span className="text-sm text-gray-500">/ {data.enrolledLocalCount}人 照合済み</span>
           {remaining > 0 && <span className="text-xs text-amber-600 ml-2">残り{remaining}人</span>}
         </div>
+        {data.excludedTeacherCount > 0 && (
+          <p className="mt-1 text-xs text-gray-500">教師（{data.excludedTeacherCount}人）は弁当の対象外のため照合しません</p>
+        )}
         {data.newlyLinkedCount > 0 && (
           <p className="mt-2 text-xs text-green-700">今回、{data.newlyLinkedCount}人を自動で照合しました</p>
         )}

@@ -14,7 +14,7 @@ import StudentLinkPanel, { type LinkPanelData } from './StudentLinkPanel'
 import UnsentOrdersPanel, { type UnsentItem } from './UnsentOrdersPanel'
 import { fetchUnsentItems } from '@/utils/bento/sendQueue'
 import AvailabilityPanel, { type AvailabilityStudent } from './AvailabilityPanel'
-import { fetchBentoMode, fetchEnabledStudentIds, type BentoMode } from '@/utils/bento/availability'
+import { BENTO_EXCLUDED_CLUB, fetchBentoMode, fetchEnabledStudentIds, type BentoMode } from '@/utils/bento/availability'
 import { fetchEnrolledStudentsInListOrder } from '@/utils/studentOrder'
 
 export const dynamic = 'force-dynamic'
@@ -82,6 +82,7 @@ export default async function BentoAdminPage() {
       fetchEnabledStudentIds(admin),
       fetchEnrolledStudentsInListOrder(admin),
     ])
+    const excludedTeacherCount = listOrder.filter(s => s.club === BENTO_EXCLUDED_CLUB).length
     const enabledSet = new Set(enabledIds)
     const linkedIds = new Set(currentLocals.filter(l => l.appsheet_id).map(l => l.id))
     availability = {
@@ -106,6 +107,7 @@ export default async function BentoAdminPage() {
         .map(l => ({ local: toLocal(l), appsheetName: appsheetById.get(l.appsheet_id!)?.name ?? null }))
         .sort((a, b) => a.local.furigana.localeCompare(b.local.furigana, 'ja')),
       enrolledLocalCount: currentLocals.length,
+      excludedTeacherCount,
     }
   } catch (e) {
     console.error('[BentoAdminPage] load error:', e)
