@@ -5,6 +5,8 @@ import { signOut } from '@/app/actions/auth'
 import MealCalendar from '@/app/components/MealCalendar'
 import JSTClock from '@/app/components/JSTClock'
 import AddToHomeButton from '@/app/components/AddToHomeButton'
+import { isBentoOrderOpen } from '@/utils/bento/schedule'
+import { summarize } from '@/utils/bento/orders'
 
 function getJSTToday(): string {
   const jst = new Date(Date.now() + 9 * 60 * 60 * 1000)
@@ -55,13 +57,22 @@ export default async function Home() {
   const today = getJSTToday()
   const endDate = addDays(today, 14)
 
-  const [{ data: student }, { data: declarations }] = await Promise.all([
+  const [{ data: student }, { data: declarations }, { data: bentoRows }] = await Promise.all([
     adminClient.from('students').select('name, dormitory').eq('id', studentId).single(),
     adminClient.from('meal_declarations').select('date, breakfast, dinner')
       .eq('student_id', studentId)
       .gte('date', today)
       .lte('date', endDate),
+    // 明日の弁当注文（「昼食」ボタンに件数・金額を出す）
+    adminClient.from('bento_orders').select('quantity, unit_price')
+      .eq('student_id', studentId)
+      .eq('order_date', addDays(today, 1))
+      .neq('status', 'cancelled'),
   ])
+  const bento = {
+    isOpen: isBentoOrderOpen(),
+    ordered: bentoRows && bentoRows.length > 0 ? summarize(bentoRows) : null,
+  }
 
   const declarationMap: Record<string, { breakfast: boolean; dinner: boolean }> = {}
   declarations?.forEach(d => {
@@ -113,6 +124,7 @@ export default async function Home() {
           studentId={studentId}
           declarations={declarationMap}
           today={today}
+          bento={bento}
         />
       </div>
     </div>

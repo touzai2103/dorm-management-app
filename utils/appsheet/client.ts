@@ -135,3 +135,53 @@ export async function fetchStudentMenu(): Promise<AppSheetMenuItem[]> {
   const menu = await fetchAppSheetMenu()
   return menu.filter(m => m.isForStudents && m.studentPrice !== null)
 }
+
+// ---- 祝日 ----
+
+// 祝日は年に数回しか変わらないため、6時間はサーバーのメモリに覚えておく
+const HOLIDAY_CACHE_MS = 6 * 60 * 60 * 1000
+let holidayCache: { at: number; dates: Set<string> } | null = null
+
+// 祝日シートの日付（'YYYY-MM-DD'）の集合
+export async function fetchHolidayDates(): Promise<Set<string>> {
+  if (holidayCache && Date.now() - holidayCache.at < HOLIDAY_CACHE_MS) return holidayCache.dates
+  const rows = await readSheetRows(requireEnv('APPSHEET_SHEET_ID_HOLIDAYS'), '祝日')
+  const dates = new Set(
+    rows
+      .map(r => r['日付'].match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/))
+      .filter((m): m is RegExpMatchArray => !!m)
+      .map(([, y, m, d]) => `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`),
+  )
+  holidayCache = { at: Date.now(), dates }
+  return dates
+}
+
+// ---- 書き込みに使うサービスアカウント ----
+
+// AppSheet の「作成者」「編集者」に記録するメールアドレス（寮アプリからの注文の目印にもなる）
+export function serviceAccountEmail(): string {
+  const raw = process.env.GOOGLE_SERVICE_ACCOUNT_KEY
+  if (!raw) throw new Error('GOOGLE_SERVICE_ACCOUNT_KEY が設定されていません')
+  return (JSON.parse(raw) as { client_email: string }).client_email
+}
+
+// ---- 読み取り回数を減らすための短時間キャッシュ ----
+// Google Sheets API の読み取りは1分あたり60回まで。18時の受付開始直後に注文が集中しても上限に届かないよう、
+// すぐには変わらない名簿・部活・メニュー名は少しの間サーバーのメモリに覚えておく。
+// （注文を受け付ける直前のメニューの有効確認は、キャッシュを使わず fetchStudentMenu で読み直す）
+
+function cached<T>(ttlMs: number, load: () => Promise<T>): () => Promise<T> {
+  let entry: { at: number; value: Promise<T> } | null = null
+  return () => {
+    if (entry && Date.now() - entry.at < ttlMs) return entry.value
+    const value = load()
+    entry = { at: Date.now(), value }
+    // 失敗した結果は覚えない
+    value.catch(() => { if (entry?.value === value) entry = null })
+    return value
+  }
+}
+
+export const fetchAppSheetStudentsCached = cached(60 * 1000, fetchAppSheetStudents)
+export const fetchAppSheetClubsCached = cached(10 * 60 * 1000, fetchAppSheetClubs)
+export const fetchAppSheetMenuCached = cached(60 * 1000, fetchAppSheetMenu)

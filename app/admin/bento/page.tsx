@@ -11,6 +11,8 @@ import {
   type LocalStudent,
 } from '@/utils/appsheet/studentLink'
 import StudentLinkPanel, { type LinkPanelData } from './StudentLinkPanel'
+import UnsentOrdersPanel, { type UnsentItem } from './UnsentOrdersPanel'
+import { fetchUnsentItems } from '@/utils/bento/sendQueue'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,8 +34,29 @@ export default async function BentoAdminPage() {
 
   let data: LinkPanelData | null = null
   let loadError: string | null = null
+  let unsent: UnsentItem[] | null = null
+  const admin = createAdminClient()
+
   try {
-    const admin = createAdminClient()
+    const items = await fetchUnsentItems(admin)
+    const ids = [...new Set(items.map(i => i.student_id))]
+    const { data: names } = ids.length > 0
+      ? await admin.from('students').select('id, name').in('id', ids)
+      : { data: [] as { id: string; name: string }[] }
+    const nameById = new Map((names ?? []).map(n => [n.id, n.name]))
+    unsent = items.map(i => ({
+      key: `${i.student_id}:${i.order_date}`,
+      studentName: nameById.get(i.student_id) ?? '（不明な生徒）',
+      orderDate: i.order_date,
+      status: i.status as UnsentItem['status'],
+      attempts: i.attempts,
+      lastError: i.last_error,
+    }))
+  } catch (e) {
+    console.error('[BentoAdminPage] unsent load error:', e)
+  }
+
+  try {
     const [locals, appsheet] = await Promise.all([
       fetchLocalEnrolledStudents(admin),
       fetchAppSheetStudents(),
@@ -81,6 +104,7 @@ export default async function BentoAdminPage() {
         {loadError && (
           <p className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{loadError}</p>
         )}
+        {unsent && <UnsentOrdersPanel items={unsent} isViewer={role === 'viewer'} />}
         {data && <StudentLinkPanel data={data} isViewer={role === 'viewer'} />}
       </main>
     </div>

@@ -39,3 +39,23 @@ create table if not exists bento_orders (
 
 create index if not exists bento_orders_student_date_idx on bento_orders(student_id, order_date);
 create index if not exists bento_orders_status_idx on bento_orders(status);
+
+-- AppSheetへの送信待ち（1人1日分の注文ごとに1行）。
+-- 注文・変更・取消のたびに pending にし、送信に成功したら done、失敗したら failed にする。
+-- 取消は bento_orders に有効な行が残らないため、送信が必要なことをこの表で管理する。
+create table if not exists bento_sync_queue (
+  student_id uuid not null references students(id),
+  order_date date not null,
+  status text not null default 'pending' check (status in ('pending', 'sending', 'done', 'failed')),
+  attempts integer not null default 0,
+  last_error text,
+  requested_at timestamptz not null default now(), -- 最後に注文が変更された時刻（送信中に変更されたら送り直す）
+  updated_at timestamptz not null default now(),
+  primary key (student_id, order_date)
+);
+create index if not exists bento_sync_queue_status_idx on bento_sync_queue(status);
+
+-- 行単位のアクセス制限（RLS）。ポリシーは作らない＝ブラウザの公開用の鍵（anon・ログインユーザー）からは読み書きできない。
+-- 弁当まわりはすべてサーバー側のサービスロール（RLSの影響を受けない）で読み書きする。
+alter table bento_orders enable row level security;
+alter table bento_sync_queue enable row level security;

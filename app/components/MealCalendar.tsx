@@ -1,14 +1,22 @@
 'use client'
 
 import { useState, useTransition, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { upsertMealDeclaration } from '@/app/actions/meals'
+import { msUntilNextBentoBoundary } from '@/utils/bento/schedule'
+
+export type BentoSummary = {
+  isOpen: boolean
+  ordered: { count: number; total: number } | null
+}
 
 type DayDeclaration = { breakfast: boolean; dinner: boolean }
 type Props = {
   studentId: string
   declarations: Record<string, DayDeclaration>
   today: string
+  bento: BentoSummary
 }
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -75,7 +83,39 @@ function Toggle({
   )
 }
 
-export default function MealCalendar({ studentId, declarations, today }: Props) {
+// 「明日」の行に出す昼食（弁当）ボタン。注文できるのは常に翌日分だけなので、他の日には出さない
+function BentoButton({ bento }: { bento: BentoSummary }) {
+  if (bento.ordered) {
+    return (
+      <Link
+        href="/bento"
+        className="shrink-0 flex flex-col items-center rounded-xl border-2 border-orange-500 bg-orange-50 px-3 py-1.5 text-orange-700 active:scale-95 transition-transform"
+      >
+        <span className="text-xs font-bold">🍱 注文済み</span>
+        <span className="text-xs">{bento.ordered.count}点 ¥{bento.ordered.total.toLocaleString('ja-JP')}</span>
+      </Link>
+    )
+  }
+  if (!bento.isOpen) {
+    return (
+      <div className="shrink-0 flex flex-col items-center rounded-xl bg-gray-100 px-3 py-1.5 text-gray-400" aria-disabled="true">
+        <span className="text-xs font-bold">昼食</span>
+        <span className="text-[11px]">受付は18時から</span>
+      </div>
+    )
+  }
+  return (
+    <Link
+      href="/bento"
+      className="shrink-0 flex flex-col items-center rounded-xl bg-orange-600 px-3 py-1.5 text-white shadow-sm hover:bg-orange-700 active:scale-95 transition-transform"
+    >
+      <span className="text-xs font-bold">🍱 弁当を</span>
+      <span className="text-xs font-bold">注文する</span>
+    </Link>
+  )
+}
+
+export default function MealCalendar({ studentId, declarations, today, bento }: Props) {
   const [state, setState] = useState(declarations)
   const [isSaving, startTransition] = useTransition()
   // 引っ張って更新（router.refresh）でサーバーから新しいデータが届いたら反映する
@@ -94,7 +134,12 @@ export default function MealCalendar({ studentId, declarations, today }: Props) 
       return nextMidnight - jstNow
     }
     const id = setTimeout(() => router.refresh(), msUntilJSTMidnight())
-    return () => clearTimeout(id)
+    // 弁当の受付開始（18時）・終了（24時）でボタンの表示を切り替える
+    const bentoId = setTimeout(() => router.refresh(), msUntilNextBentoBoundary() + 1000)
+    return () => {
+      clearTimeout(id)
+      clearTimeout(bentoId)
+    }
   }, [router])
 
   function handleToggle(date: string, meal: 'breakfast' | 'dinner') {
@@ -122,9 +167,10 @@ export default function MealCalendar({ studentId, declarations, today }: Props) 
         return (
           <div
             key={date}
-            className={`px-4 py-3 ${rowBg} flex flex-wrap items-center gap-x-4 gap-y-2 ${past ? 'opacity-50' : ''}`}
+            className={`px-4 py-3 ${rowBg} flex flex-wrap items-center gap-x-4 gap-y-2`}
           >
-            <div className="flex-1 min-w-[72px]">
+            {/* 締切後は日付とトグルだけ薄くする（明日の行の弁当ボタンは朝夕食の締切と関係なく使えるため） */}
+            <div className={`flex-1 min-w-[72px] ${past ? 'opacity-50' : ''}`}>
               <div className={`text-xl font-bold whitespace-nowrap ${dateColor}`}>
                 {mmdd}
                 <span>({dayOfWeek})</span>
@@ -140,7 +186,8 @@ export default function MealCalendar({ studentId, declarations, today }: Props) 
                 )}
               </div>
             </div>
-            <div className="flex gap-4 shrink-0">
+            {date === addDays(today, 1) && <BentoButton bento={bento} />}
+            <div className={`flex gap-4 shrink-0 ${past ? 'opacity-50' : ''}`}>
               <Toggle
                 label="朝食"
                 value={decl.breakfast}

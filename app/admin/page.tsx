@@ -40,12 +40,14 @@ export default async function AdminPage() {
   const supabase = await createClient()
   const adminClient = createAdminClient()
 
-  const [{ data: { user } }, { data: dbAdmins }, { data: pendingAdmins }] = await Promise.all([
+  const [{ data: { user } }, { data: dbAdmins }, { data: pendingAdmins }, { count: unsentBentoCount }] = await Promise.all([
     supabase.auth.getUser(),
     adminClient.from('admins').select('auth_uid, name, furigana, role'),
     adminClient.from('pending_admins')
       .select('auth_uid, name, furigana, phone, requested_at')
       .order('requested_at', { ascending: true }),
+    // AppSheetへ送れていない弁当注文の件数（テーブルがまだない環境ではエラーになり、null として扱う）
+    adminClient.from('bento_sync_queue').select('*', { count: 'exact', head: true }).eq('status', 'failed'),
   ])
   if (!user) redirect('/login')
 
@@ -120,6 +122,11 @@ export default async function AdminPage() {
           >
             弁当注文の管理
           </a>
+          {(unsentBentoCount ?? 0) > 0 && (
+            <a href="/admin/bento" className="text-xs bg-red-600 text-white rounded-full px-2 py-0.5 font-medium shrink-0">
+              弁当{unsentBentoCount}件送信失敗
+            </a>
+          )}
           {(pendingAdmins?.length ?? 0) > 0 && (
             <span className="text-xs bg-amber-500 text-white rounded-full px-2 py-0.5 font-medium shrink-0">
               {pendingAdmins!.length}件承認待ち

@@ -5,6 +5,7 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { isAdmin } from '@/utils/isAdmin'
 import { fetchAppSheetStudents } from '@/utils/appsheet/client'
+import { retryUnsent } from '@/utils/bento/sendQueue'
 
 export type BentoActionState = { error?: string } | null
 
@@ -79,4 +80,20 @@ export async function unlinkStudent(studentId: string): Promise<BentoActionState
 
   revalidatePath('/admin/bento')
   return null
+}
+
+// AppSheetへ送れていない弁当注文をまとめて送り直す
+export async function retryBentoSends(): Promise<BentoActionState & { message?: string }> {
+  if (!(await checkAdmin())) return { error: '権限がありません' }
+  try {
+    const { succeeded, failed } = await retryUnsent(createAdminClient())
+    revalidatePath('/admin/bento')
+    revalidatePath('/admin')
+    return failed > 0
+      ? { error: `${succeeded}件を送信しました。${failed}件はまだ送れていません。` }
+      : { message: `${succeeded}件を送信しました。` }
+  } catch (e) {
+    console.error('[retryBentoSends]', e)
+    return { error: '再送に失敗しました。時間をおいてもう一度お試しください。' }
+  }
 }
