@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
+import BackLink from '@/app/components/BackLink'
 import { redirect } from 'next/navigation'
-import Link from 'next/link'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
@@ -148,7 +148,7 @@ export default async function BentoAdminPage() {
   return (
     <div className="min-h-screen bg-gray-50 animate-page-in">
       <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
-        <Link href="/admin" className="text-sm text-gray-600 hover:text-gray-900">← 戻る</Link>
+        <BackLink href="/admin" />
         <h1 className="text-sm font-bold text-gray-800">弁当注文の管理</h1>
       </header>
 
