@@ -163,6 +163,7 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
         const isSun = dayOfWeek === '日'
         const dateColor = isSat ? 'text-blue-500' : isSun ? 'text-red-500' : 'text-gray-900'
         const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'
+        const showBento = date === addDays(today, 1)
 
         return (
           <div
@@ -170,7 +171,8 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
             className={`px-4 py-3 ${rowBg} flex flex-wrap items-center gap-x-4 gap-y-2`}
           >
             {/* 締切後は日付とトグルだけ薄くする（明日の行の弁当ボタンは朝夕食の締切と関係なく使えるため） */}
-            <div className={`flex-1 min-w-[72px] ${past ? 'opacity-50' : ''}`}>
+            {/* 弁当ボタンのある行は、ボタンが日付とトグルのちょうど真ん中に来るよう、日付の幅を中身に合わせて両側に同じ余白を置く */}
+            <div className={`${showBento ? 'shrink-0' : 'flex-1'} min-w-[72px] ${past ? 'opacity-50' : ''}`}>
               <div className={`text-xl font-bold whitespace-nowrap ${dateColor}`}>
                 {mmdd}
                 <span>({dayOfWeek})</span>
@@ -186,7 +188,13 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
                 )}
               </div>
             </div>
-            {date === addDays(today, 1) && <BentoButton bento={bento} />}
+            {showBento && (
+              <>
+                <div className="flex-1" aria-hidden="true" />
+                <BentoButton bento={bento} />
+                <div className="flex-1" aria-hidden="true" />
+              </>
+            )}
             <div className={`flex gap-4 shrink-0 ${past ? 'opacity-50' : ''}`}>
               <Toggle
                 label="朝食"

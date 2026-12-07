@@ -75,13 +75,35 @@ export default function StaffGuidePage() {
           </p>
         </Section>
 
+        <Section title="弁当注文の管理">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            生徒は寮アプリから翌日分の弁当を注文できます（前日の18時〜24時）。注文は自動でAppSheetの「注文」「注文詳細」に書き込まれるので、当日の注文一覧や請求書はこれまで通りAppSheetで確認できます。
+            ヘッダー左側の「弁当注文の管理」ボタンから、次の2つを確認します。
+          </p>
+          <div className="space-y-2 text-sm text-gray-700 leading-relaxed">
+            <p>
+              <span className="font-bold">名簿の照合</span>…寮アプリの生徒が、AppSheetの名簿の誰にあたるかを、電話番号（一致しなければふりがな）で自動的に照らし合わせます。照合できた生徒だけが弁当を注文できます。
+              「確認が必要な生徒」が出たときは、名簿から本人を選んでください。照合先が間違っていたときは「照合済みの生徒」から変更できます。
+            </p>
+            <p>
+              <span className="font-bold">AppSheetへの送信</span>…送れなかった注文が一覧に出ます。「まとめて再送する」で送り直してください。送信に失敗した注文があると、ヘッダーに赤い件数表示が出ます。
+            </p>
+          </div>
+          <p className="text-xs text-gray-500 leading-relaxed">
+            ※ 24時以降の変更・取消の連絡を受けたときは、これまで通りAppSheetで直接修正してください。
+          </p>
+          <p className="text-xs text-gray-500 leading-relaxed">
+            ※ 生徒の氏名・ふりがな・電話番号・在籍の変更はAppSheetの名簿で行ってください。照合はAppSheetの内容をもとに行います。
+          </p>
+        </Section>
+
         <Section title="スタッフの追加・権限管理">
           <p className="text-sm text-gray-700 leading-relaxed">
             ページ下部の「スタッフ管理」からスタッフアカウントの承認・権限変更・削除が行えます。
           </p>
           <div className="space-y-1.5 text-sm text-gray-700">
             <p><span className="font-bold">管理者</span>…すべての操作が可能</p>
-            <p><span className="font-bold">閲覧者</span>…申告一覧の閲覧とCSV出力のみ可能</p>
+            <p><span className="font-bold">閲覧者</span>…申告一覧・弁当注文の管理の閲覧とCSV出力のみ可能</p>
           </div>
         </Section>
       </div>

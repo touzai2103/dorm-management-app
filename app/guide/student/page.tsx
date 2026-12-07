@@ -59,6 +59,26 @@ export default function StudentGuidePage() {
           </p>
         </Section>
 
+        <Section title="昼食（弁当）の注文">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            弁当は <span className="font-bold text-gray-900">前日の18時から24時まで</span>、<span className="font-bold text-gray-900">翌日の分だけ</span> 注文できます。
+          </p>
+          <Step num={1} text="カレンダーの「明日」の行にある「🍱 弁当を注文する」ボタンをタップします（18時より前は「受付は18時から」と表示され、押せません）。" />
+          <Step num={2} text="メニューごとに「＋」「−」で数量を選びます。下に合計金額が表示されます。" />
+          <Step num={3} text="「注文する」をタップすると注文完了です。カレンダーのボタンが「注文済み（点数・金額）」に変わります。" />
+          <p className="text-sm text-gray-700 leading-relaxed">
+            24時までなら、もう一度ボタンをタップして数量を変えて「変更を保存する」、または「注文を取り消す」ができます。
+          </p>
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 leading-relaxed space-y-1">
+            <p>・24時を過ぎてからの変更・取消は、<span className="font-bold">グループLINEでスタッフに連絡</span>してください。</p>
+            <p>・同じ日の分をタブレットですでに注文している場合は、このアプリからは注文できません。</p>
+            <p>・「注文できません」と表示される場合は、スタッフに確認してください。</p>
+          </div>
+          <p className="text-sm text-gray-700 leading-relaxed">
+            注文画面の下には、過去1週間の注文履歴と今月の弁当代の目安が表示されます。目安はこのアプリから注文した分の合計で、確定した金額ではありません。
+          </p>
+        </Section>
+
         <Section title="表示期間">
           <p className="text-sm text-gray-700 leading-relaxed">
             カレンダーには <span className="font-bold text-gray-900">今日から14日先</span> までの日程が表示されます。

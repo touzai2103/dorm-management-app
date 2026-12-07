@@ -33,6 +33,9 @@ export function bentoTargetDate(now: Date = new Date()): string {
 }
 
 export function isBentoOrderOpen(now: Date = new Date()): boolean {
+  // 動作確認用：手元の開発サーバー（npm run dev）で .env.local に BENTO_DEV_ALWAYS_OPEN=true があるときだけ、
+  // 時間に関係なく受け付ける。本番・プレビュー環境（NODE_ENV=production）では効かない
+  if (process.env.NODE_ENV === 'development' && process.env.BENTO_DEV_ALWAYS_OPEN === 'true') return true
   return jstParts(now).hour >= ORDER_OPEN_HOUR_JST
 }
 

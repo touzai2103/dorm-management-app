@@ -92,6 +92,9 @@ export default async function Home() {
                 {student.name} · {student.dormitory}
               </p>
             )}
+            <div className="shrink-0">
+              <JSTClock />
+            </div>
             <a
               href="/guide/student"
               className="shrink-0 rounded-full border border-gray-400 px-3 py-1.5 text-xs text-gray-600 hover:border-gray-600 hover:text-gray-800 hover:bg-gray-100 active:scale-95 active:bg-gray-200 transition-all"
@@ -99,9 +102,6 @@ export default async function Home() {
             >
               使い方ガイド
             </a>
-            <div className="shrink-0">
-              <JSTClock />
-            </div>
             <form action={signOut} className="shrink-0">
               <button
                 type="submit"
