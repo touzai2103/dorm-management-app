@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { signOut } from '@/app/actions/auth'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { getCurrentBentoStudent } from '@/utils/bento/student'
 import { isBentoEnabledFor } from '@/utils/bento/availability'
@@ -10,7 +11,7 @@ function deadlineExample() {
   const target = new Date(Date.UTC(jstNow.getUTCFullYear(), jstNow.getUTCMonth(), jstNow.getUTCDate() + 4))
   const deadline = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate() - 2))
   const fmt = (d: Date) => `${d.getUTCMonth() + 1}月${d.getUTCDate()}日（${WEEKDAYS[d.getUTCDay()]}）`
-  return `例：${fmt(target)}の食事は、${fmt(deadline)}の0時が締切です。`
+  return `例：${fmt(target)}の食事は、${fmt(deadline)}の24時が締切です。`
 }
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -54,9 +55,9 @@ export default async function StudentGuidePage() {
           <Step num={3} text="タップした時点で自動保存されます。保存ボタンは不要です。" />
         </Section>
 
-        <Section title="申告の締切">
+        <Section title="朝食・夕食の申告の締切">
           <p className="text-sm text-gray-700 leading-relaxed">
-            各日の申告締切は <span className="font-bold text-gray-900">2日前の深夜0時</span> です。
+            朝食・夕食の各日の申告締切は <span className="font-bold text-gray-900">2日前の24時</span> です。
             締切を過ぎた日はグレーアウトされ、変更できなくなります。
           </p>
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 leading-relaxed">
@@ -78,7 +79,7 @@ export default async function StudentGuidePage() {
             24時までなら、もう一度ボタンをタップして数量を変えて「変更を保存する」、または「注文を取り消す」ができます。
           </p>
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 leading-relaxed space-y-1">
-            <p>・24時を過ぎてからの変更・取消は、<span className="font-bold">グループLINEでスタッフに連絡</span>してください。</p>
+            <p>・<span className="font-bold">24時を過ぎると、変更・取消はできません。</span>注文内容をよく確認してから保存してください。</p>
             <p>・同じ日の分をタブレットですでに注文している場合は、このアプリからは注文できません。</p>
             <p>・「注文できません」と表示される場合は、スタッフに確認してください。</p>
           </div>
@@ -97,6 +98,21 @@ export default async function StudentGuidePage() {
           <p className="text-sm text-gray-700 leading-relaxed">
             ヘッダーの「ホーム画面に追加」ボタンからスマートフォンのホーム画面にショートカットを追加できます。次回からはアプリのように素早く開けます。
           </p>
+        </Section>
+
+        {/* ふだんは使わないため、ホームのヘッダーではなくガイドの一番下に置いている */}
+        <Section title="ログアウト">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            ふだんはログアウトする必要はありません。違うLINEアカウントでログインしてしまったときや、うまく動かないときにログインし直す場合に使ってください。
+          </p>
+          <form action={signOut}>
+            <button
+              type="submit"
+              className="w-full rounded-xl border border-gray-300 py-2.5 text-sm text-gray-600 hover:bg-gray-50 active:bg-gray-100"
+            >
+              ログアウト
+            </button>
+          </form>
         </Section>
       </div>
     </div>

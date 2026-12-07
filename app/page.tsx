@@ -1,7 +1,6 @@
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { redirect } from 'next/navigation'
-import { signOut } from '@/app/actions/auth'
 import MealCalendar from '@/app/components/MealCalendar'
 import JSTClock from '@/app/components/JSTClock'
 import AddToHomeButton from '@/app/components/AddToHomeButton'
@@ -107,20 +106,19 @@ export default async function Home() {
             >
               使い方ガイド
             </a>
-            <form action={signOut} className="shrink-0">
-              <button
-                type="submit"
-                className="rounded-full border border-gray-400 px-3 py-1.5 text-xs text-gray-600 hover:border-gray-600 hover:text-gray-800 hover:bg-gray-100 active:scale-95 active:bg-gray-200 transition-all"
-              >
-                ログアウト
-              </button>
-            </form>
           </div>
         </header>
 
         <div className="px-4 py-3 bg-blue-50 border-b border-blue-100 flex items-center justify-between gap-3">
-          <p className="text-xs text-blue-700">
-            締切は2日前の0時です。<br></br>締切後は変更できません。
+          {/* 朝食・夕食の締切と弁当の受付時間は別ルールなので、分けて書く（弁当の行は公開されている生徒だけ） */}
+          <p className="text-xs text-blue-700 leading-relaxed">
+            朝食・夕食：2日前の24時まで申告
+            {bento && (
+              <>
+                <br />
+                弁当：前日の18時〜24時に注文
+              </>
+            )}
           </p>
           <AddToHomeButton variant="student" />
         </div>
