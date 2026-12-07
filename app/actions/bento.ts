@@ -24,7 +24,7 @@ export async function linkStudentManually(
   mode: 'link' | 'change' = 'link',
 ): Promise<BentoActionState> {
   if (!(await checkAdmin())) return { error: '権限がありません' }
-  if (!studentId || !appsheetId) return { error: '生徒を選んでください' }
+  if (!studentId || !appsheetId) return { error: '名簿から生徒を選んでください' }
 
   const admin = createAdminClient()
 
@@ -33,18 +33,18 @@ export async function linkStudentManually(
     appsheetStudents = await fetchAppSheetStudents()
   } catch (e) {
     console.error('[linkStudentManually] AppSheet read error:', e)
-    return { error: 'AppSheetの生徒を読み込めませんでした。' }
+    return { error: '弁当アプリ（AppSheet）の名簿を読み込めませんでした。' }
   }
   const target = appsheetStudents.find(s => s.id === appsheetId)
-  if (!target || !target.isEnrolled) return { error: 'AppSheetで在籍中の生徒ではありません' }
+  if (!target || !target.isEnrolled) return { error: '名簿で在籍中の生徒ではありません' }
 
   const { data: existing, error: existingError } = await admin
     .from('students')
     .select('id')
     .eq('appsheet_id', appsheetId)
     .limit(1)
-  if (existingError) return { error: '紐づけに失敗しました。もう一度お試しください。' }
-  if (existing && existing.length > 0) return { error: 'このAppSheetの生徒はすでに別の生徒に紐づいています' }
+  if (existingError) return { error: '保存に失敗しました。もう一度お試しください。' }
+  if (existing && existing.length > 0) return { error: 'この名簿の生徒は、すでに別の生徒と照合されています' }
 
   let query = admin
     .from('students')
@@ -54,10 +54,10 @@ export async function linkStudentManually(
   const { data: updated, error } = await query.select('id')
   if (error) {
     console.error('[linkStudentManually] update error:', JSON.stringify(error))
-    return { error: '紐づけに失敗しました。もう一度お試しください。' }
+    return { error: '保存に失敗しました。もう一度お試しください。' }
   }
   if (!updated || updated.length === 0) {
-    return { error: '紐づけの状態が変わっています。画面を更新してください。' }
+    return { error: '照合の状態が変わっています。画面を更新してください。' }
   }
 
   revalidatePath('/admin/bento')
@@ -74,7 +74,7 @@ export async function unlinkStudent(studentId: string): Promise<BentoActionState
     .eq('id', studentId)
   if (error) {
     console.error('[unlinkStudent] update error:', JSON.stringify(error))
-    return { error: '解除に失敗しました。もう一度お試しください。' }
+    return { error: '取り消しに失敗しました。もう一度お試しください。' }
   }
 
   revalidatePath('/admin/bento')

@@ -65,11 +65,11 @@ function ManualLinkRow({ student, options, isViewer, mode = 'link', currentAppSh
         <div className="text-sm font-medium text-gray-800">{student.name}</div>
         <div className="text-xs text-gray-500">{describe(student)}</div>
         {mode === 'change' && (
-          <div className="text-xs text-gray-500">AppSheet: {currentAppSheetName ?? '（見つかりません）'}</div>
+          <div className="text-xs text-gray-500">名簿: {currentAppSheetName ?? '（見つかりません）'}</div>
         )}
       </div>
       {!isViewer && mode === 'change' && options.length === 0 && (
-        <p className="text-xs text-gray-400">変更先にできる（未紐づけの）AppSheetの生徒がいません</p>
+        <p className="text-xs text-gray-400">変更先にできる（まだ照合されていない）名簿の生徒がいません</p>
       )}
       {!isViewer && (mode === 'link' || options.length > 0) && (
         <div className="flex gap-2">
@@ -78,7 +78,7 @@ function ManualLinkRow({ student, options, isViewer, mode = 'link', currentAppSh
             onChange={e => setSelected(e.target.value)}
             className="flex-1 min-w-0 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
           >
-            <option value="">{mode === 'change' ? '変更先のAppSheetの生徒を選ぶ' : 'AppSheetの生徒を選ぶ'}</option>
+            <option value="">{mode === 'change' ? '変更先を名簿から選ぶ' : '名簿から選ぶ'}</option>
             {options.map(o => (
               <option key={o.id} value={o.id}>{o.name}（{describe(o)}）</option>
             ))}
@@ -99,7 +99,7 @@ function ManualLinkRow({ student, options, isViewer, mode = 'link', currentAppSh
             }}
             className="shrink-0 rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white disabled:opacity-40 hover:bg-blue-700 active:bg-blue-800"
           >
-            {pending ? '保存中...' : mode === 'change' ? '変更' : '紐づける'}
+            {pending ? '保存中...' : mode === 'change' ? '変更' : '決定'}
           </button>
         </div>
       )}
@@ -123,19 +123,19 @@ function UnlinkRow({ student, appsheetName, isViewer }: {
         <div className="min-w-0">
           <div className="text-sm font-medium text-gray-800">{student.name}</div>
           <div className="text-xs text-gray-500">
-            AppSheet: {appsheetName ?? '（見つかりません）'}
+            名簿: {appsheetName ?? '（見つかりません）'}
           </div>
         </div>
       </div>
       {!isViewer && (
         <InlineConfirmButton
-          label="紐づけを解除"
-          pendingLabel="解除しています..."
+          label="照合を取り消す"
+          pendingLabel="取り消しています..."
           pending={pending}
           steps={[{
-            title: '紐づけを解除',
-            message: `「${student.name}」とAppSheetの生徒の紐づけを解除しますか？`,
-            confirmLabel: '解除する',
+            title: '照合を取り消す',
+            message: `「${student.name}」の照合を取り消しますか？取り消すと、この生徒は弁当を注文できなくなります。`,
+            confirmLabel: '取り消す',
           }]}
           onConfirm={() => {
             setError(null)
@@ -163,17 +163,17 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
   return (
     <>
       <section className="bg-white rounded-xl shadow-sm px-4 py-4">
-        <h2 className="text-sm font-bold text-gray-700">生徒の紐づけ</h2>
+        <h2 className="text-sm font-bold text-gray-700">名簿の照合</h2>
         <p className="text-xs text-gray-500 mt-1">
-          寮アプリの生徒とAppSheetの生徒（在籍中）を、電話番号、一致しなければふりがなで自動的に対応づけます。紐づいた生徒だけが弁当を注文できます。
+          寮アプリの生徒が、弁当アプリ（AppSheet）の名簿の誰にあたるかを、電話番号、一致しなければふりがなで自動的に照らし合わせます。照合できた生徒だけが弁当を注文できます。
         </p>
         <div className="mt-3 flex items-baseline gap-2">
           <span className="text-3xl font-bold text-gray-800">{linkedCount}</span>
-          <span className="text-sm text-gray-500">/ {data.enrolledLocalCount}人 紐づけ済み</span>
+          <span className="text-sm text-gray-500">/ {data.enrolledLocalCount}人 照合済み</span>
           {remaining > 0 && <span className="text-xs text-amber-600 ml-2">残り{remaining}人</span>}
         </div>
         {data.newlyLinkedCount > 0 && (
-          <p className="mt-2 text-xs text-green-700">今回、{data.newlyLinkedCount}人を自動で紐づけました</p>
+          <p className="mt-2 text-xs text-green-700">今回、{data.newlyLinkedCount}人を自動で照合しました</p>
         )}
         <p className={`mt-2 text-sm ${exceptionCount > 0 ? 'text-amber-700' : 'text-gray-600'}`}>
           {exceptionCount > 0
@@ -200,7 +200,7 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
         <Section
           title="一致する生徒がいない"
           count={data.unmatchedLocal.length}
-          note="電話番号もふりがなもAppSheetと一致しませんでした。AppSheetの生徒から選ぶか、AppSheetの登録内容を直してから再読み込みしてください。"
+          note="電話番号もふりがなも名簿と一致しませんでした。名簿から本人を選ぶか、AppSheetの登録内容を直してからページを開き直してください。"
         >
           <ul className="divide-y divide-gray-100">
             {data.unmatchedLocal.map(local => (
@@ -212,9 +212,9 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
 
       {data.staleLinks.length > 0 && (
         <Section
-          title="AppSheetで在籍でなくなった生徒"
+          title="名簿で在籍でなくなった生徒"
           count={data.staleLinks.length}
-          note="紐づけ先のAppSheetの生徒が退寮済み、または見つかりません。寮アプリ側も退寮の処理をするか、紐づけを解除してください。"
+          note="照合した名簿の生徒が、AppSheetで退寮済みになっているか、見つかりません。寮アプリ側でも退寮の処理をするか、照合を取り消してください。"
         >
           <ul className="divide-y divide-gray-100">
             {data.staleLinks.map(({ local, appsheetName }) => (
@@ -227,11 +227,11 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
       {data.unmatchedAppSheet.length > 0 && (
         <details className="group bg-white rounded-xl shadow-sm overflow-hidden">
           <summary className="px-4 py-2.5 bg-gray-50 cursor-pointer select-none text-sm font-bold text-gray-700">
-            寮アプリに未登録のAppSheetの生徒
+            寮アプリに登録されていない名簿の生徒
             <span className="text-xs font-normal text-gray-400 ml-2">{data.unmatchedAppSheet.length}人</span>
           </summary>
           <p className="px-4 pt-2 text-xs text-gray-500">
-            AppSheetでは在籍中ですが、寮アプリのどの生徒とも紐づいていません（招待コードでの紐づけは今後追加します）。
+            AppSheetでは在籍中ですが、寮アプリのどの生徒とも照合できていません（まだ寮アプリに登録していない生徒です）。
           </p>
           <ul className="divide-y divide-gray-100">
             {data.unmatchedAppSheet.map(s => (
@@ -247,7 +247,7 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
       {data.linked.length > 0 && (
         <details className="group bg-white rounded-xl shadow-sm overflow-hidden">
           <summary className="px-4 py-2.5 bg-gray-50 cursor-pointer select-none text-sm font-bold text-gray-700">
-            紐づけ済みの生徒
+            照合済みの生徒
             <span className="text-xs font-normal text-gray-400 ml-2">{data.linked.length}人</span>
           </summary>
           <ul className="divide-y divide-gray-100">

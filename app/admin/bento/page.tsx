@@ -67,14 +67,14 @@ export default async function BentoAdminPage() {
     }
   } catch (e) {
     console.error('[BentoAdminPage] load error:', e)
-    loadError = 'AppSheetまたは寮アプリの生徒を読み込めませんでした。時間をおいて再読み込みしてください。'
+    loadError = '弁当アプリ（AppSheet）の名簿、または寮アプリの生徒を読み込めませんでした。時間をおいてページを開き直してください。'
   }
 
   return (
     <div className="min-h-screen bg-gray-50 animate-page-in">
       <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
         <Link href="/admin" className="text-sm text-gray-600 hover:text-gray-900">← 戻る</Link>
-        <h1 className="text-sm font-bold text-gray-800">弁当連携</h1>
+        <h1 className="text-sm font-bold text-gray-800">弁当注文の管理</h1>
       </header>
 
       <main className="px-4 py-6 max-w-3xl mx-auto space-y-6">

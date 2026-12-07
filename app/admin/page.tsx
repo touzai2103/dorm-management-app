@@ -113,6 +113,13 @@ export default async function AdminPage() {
     <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
       <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
+          {/* 弁当注文の管理は、右側の補助ボタン（ガイド・CSVなど）とは別の役割の機能なので左に分けて目立たせる */}
+          <a
+            href="/admin/bento"
+            className="shrink-0 rounded-full bg-orange-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-orange-700 active:scale-95 active:bg-orange-800 transition-all"
+          >
+            弁当注文の管理
+          </a>
           {(pendingAdmins?.length ?? 0) > 0 && (
             <span className="text-xs bg-amber-500 text-white rounded-full px-2 py-0.5 font-medium shrink-0">
               {pendingAdmins!.length}件承認待ち
@@ -128,12 +135,6 @@ export default async function AdminPage() {
             使い方ガイド
           </a>
           <AddToHomeButton />
-          <a
-            href="/admin/bento"
-            className="rounded-full border border-gray-400 px-3 py-1.5 text-xs text-gray-600 hover:border-gray-600 hover:text-gray-800 hover:bg-gray-100 active:scale-95 active:bg-gray-200 transition-all"
-          >
-            弁当連携
-          </a>
           <a
             href="/api/admin/csv"
             className="hidden md:block rounded-full border border-gray-400 px-3 py-1.5 text-xs text-gray-600 hover:border-gray-600 hover:text-gray-800 hover:bg-gray-100 active:scale-95 active:bg-gray-200 transition-all"
