@@ -9,6 +9,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchAppSheetStudents, type AppSheetStudent } from './client'
+import { BENTO_TARGET_CLUB_FILTER } from '@/utils/bento/availability'
 
 export type LocalStudent = {
   id: string
@@ -66,6 +67,8 @@ export async function fetchLocalEnrolledStudents(admin: SupabaseClient): Promise
     .from('students')
     .select('id, name, furigana, phone, dormitory, enrollment_year, appsheet_id')
     .eq('is_enrolled', true)
+    // 先生は弁当の対象外なので照合しない（AppSheetの名簿にもいない）
+    .or(BENTO_TARGET_CLUB_FILTER)
   if (error) throw new Error(`寮アプリの生徒の取得に失敗しました: ${error.message}`)
   return data ?? []
 }
