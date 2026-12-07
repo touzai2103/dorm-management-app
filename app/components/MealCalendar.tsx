@@ -22,6 +22,9 @@ type Props = {
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 
+// 保存に失敗したトグルを元に戻すまでの最短時間
+const REVERT_MIN_DELAY_MS = 900
+
 function addDays(dateStr: string, days: number): string {
   const [y, m, d] = dateStr.split('-').map(Number)
   const date = new Date(Date.UTC(y, m - 1, d + days))
@@ -65,12 +68,12 @@ function Toggle({
     >
       <span className="text-xs text-gray-500">{label}</span>
       <div
-        className={`relative w-12 h-6 rounded-full transition-colors duration-200 ${
+        className={`relative w-12 h-6 rounded-full transition-colors duration-300 ${
           value ? 'bg-green-500' : 'bg-gray-200'
         } ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       >
         <span
-          className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-all duration-200 ${
+          className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-all duration-300 ${
             value ? 'left-6' : 'left-0.5'
           }`}
         />
@@ -156,6 +159,7 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
     const updated = { ...current, [meal]: !current[meal] }
     setState(prev => ({ ...prev, [date]: updated }))
     startTransition(async () => {
+      const startedAt = Date.now()
       let result: MealSaveResult
       try {
         result = await upsertMealDeclaration(studentId, date, updated.breakfast, updated.dinner)
@@ -164,6 +168,9 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
         result = { ok: false, reason: 'error' }
       }
       if (result.ok) return
+      // 通信できないとすぐ失敗するため、切り替わったのが見えるよう少し待ってから戻す（すぐ戻すと震えたようにしか見えない）
+      const wait = REVERT_MIN_DELAY_MS - (Date.now() - startedAt)
+      if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
       // 保存できなかったので、押した食事だけ元に戻す（続けて押した別の食事はそのまま）
       setState(prev => ({ ...prev, [date]: { ...(prev[date] ?? current), [meal]: current[meal] } }))
       if (result.reason === 'deadline') {
