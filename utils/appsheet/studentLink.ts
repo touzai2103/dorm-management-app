@@ -174,6 +174,21 @@ export async function syncStudentLinks(
   return dryRun ? summary : applyStudentLinks(admin, summary)
 }
 
+// 指定した1人の生徒だけを照合し、一意に決まれば紐づける（自己登録の直後などに使う）。
+// 照合は全員分のデータで行う（同じ電話番号・ふりがなの人が他にいないか確かめるため）が、書き込むのはこの生徒だけ。
+// 紐づけた場合は AppSheet の生徒ID、紐づけなかった場合は null を返す。
+export async function linkStudentIfMatched(
+  admin: SupabaseClient,
+  studentId: string,
+): Promise<string | null> {
+  const summary = await syncStudentLinks(admin, { dryRun: true })
+  const pair = summary.linked.find(p => p.local.id === studentId)
+  if (!pair) return null
+
+  const applied = await applyStudentLinks(admin, { ...summary, linked: [pair] })
+  return applied.linked.length > 0 ? pair.appsheet.id : null
+}
+
 // computeStudentLinks の結果のうち linked の組を students.appsheet_id に書き込む。
 // 書き込めなかった組は linked から外し、未一致として扱う（次回また自動で試みる）。
 export async function applyStudentLinks(
