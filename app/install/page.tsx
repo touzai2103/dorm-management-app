@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { BACK_BUTTON_CLASS, BackChevron } from '@/app/components/BackLink'
 
 function Step({ number, text }: { number: number; text: string }) {
   return (
@@ -49,13 +50,8 @@ export default function InstallPage() {
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-lg mx-auto">
         <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-10 flex items-center gap-3">
-          <button
-            onClick={handleBack}
-            className="flex items-center gap-1 text-gray-400 hover:text-gray-700 transition-colors shrink-0"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-              <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" />
-            </svg>
+          <button type="button" onClick={handleBack} className={BACK_BUTTON_CLASS}>
+            <BackChevron />
             <span className="text-sm font-medium">戻る</span>
           </button>
           <h1 className="text-base font-bold text-gray-900">ホーム画面に追加する</h1>
