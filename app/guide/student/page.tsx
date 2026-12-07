@@ -4,6 +4,9 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import { getCurrentBentoStudent } from '@/utils/bento/student'
 import { isBentoEnabledFor } from '@/utils/bento/availability'
 
+// ログイン中の生徒に弁当が公開されているかで内容が変わるため、ビルド時に作らず毎回その場で作る
+export const dynamic = 'force-dynamic'
+
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 
 function deadlineExample() {
