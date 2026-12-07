@@ -1,0 +1,192 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { saveBentoOrder } from '@/app/actions/bentoOrder'
+
+export type MenuCard = { id: string; name: string; price: number; unavailable?: boolean }
+
+const MAX_QUANTITY = 10
+
+function yen(n: number): string {
+  return `¥${n.toLocaleString('ja-JP')}`
+}
+
+export default function BentoOrderForm({
+  menu,
+  initialQuantities,
+  hasOrder,
+  isOpen,
+}: {
+  menu: MenuCard[]
+  initialQuantities: Record<string, number>
+  hasOrder: boolean
+  isOpen: boolean
+}) {
+  const router = useRouter()
+  const [quantities, setQuantities] = useState<Record<string, number>>(initialQuantities)
+  const [unavailable, setUnavailable] = useState<Set<string>>(
+    new Set(menu.filter(m => m.unavailable).map(m => m.id)),
+  )
+  const [message, setMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null)
+  const [confirmingCancel, setConfirmingCancel] = useState(false)
+  const [pending, start] = useTransition()
+
+  const total = menu.reduce((sum, m) => sum + (quantities[m.id] ?? 0) * m.price, 0)
+  const count = Object.values(quantities).reduce((a, b) => a + b, 0)
+  const changed = menu.some(m => (quantities[m.id] ?? 0) !== (initialQuantities[m.id] ?? 0))
+  const disabled = !isOpen || pending
+
+  function setQuantity(id: string, q: number) {
+    setMessage(null)
+    setQuantities(prev => ({ ...prev, [id]: Math.max(0, Math.min(MAX_QUANTITY, q)) }))
+  }
+
+  function submit(items: Record<string, number>, successText: string) {
+    setMessage(null)
+    start(async () => {
+      let result: Awaited<ReturnType<typeof saveBentoOrder>>
+      try {
+        result = await saveBentoOrder(
+          Object.entries(items).map(([menuId, quantity]) => ({ menuId, quantity })),
+        )
+      } catch {
+        // 電波が悪いなどでサーバーとやりとりできなかった。送った内容が届いたかどうかはわからないので、
+        // 開き直して今の注文内容を確かめてもらう
+        setMessage({
+          type: 'error',
+          text: '通信できませんでした。電波の良いところで画面を開き直し、注文内容を確認してください。',
+        })
+        return
+      }
+      if (!result.ok) {
+        if (result.unavailableMenuIds) {
+          setUnavailable(prev => new Set([...prev, ...result.unavailableMenuIds!]))
+          setQuantities(prev => {
+            const next = { ...prev }
+            result.unavailableMenuIds!.forEach(id => { next[id] = 0 })
+            return next
+          })
+        }
+        setMessage({ type: 'error', text: result.error })
+        return
+      }
+      setConfirmingCancel(false)
+      setMessage({ type: 'ok', text: successText })
+      router.refresh()
+    })
+  }
+
+  return (
+    <div className="space-y-4">
+      {!isOpen && (
+        <p className="rounded-lg bg-gray-100 px-4 py-3 text-sm text-gray-600">
+          ただいま受付時間外です。18時から注文できます。
+        </p>
+      )}
+
+      <ul className="space-y-2">
+        {menu.map(m => {
+          const q = quantities[m.id] ?? 0
+          const isUnavailable = unavailable.has(m.id)
+          return (
+            <li
+              key={m.id}
+              className={`bg-white rounded-xl shadow-sm px-4 py-3 flex items-center gap-3 ${q > 0 ? 'ring-2 ring-orange-400' : ''}`}
+            >
+              <div className="flex-1 min-w-0">
+                <div className={`text-sm font-medium ${isUnavailable ? 'text-gray-400 line-through' : 'text-gray-900'}`}>
+                  {m.name}
+                </div>
+                <div className="text-xs text-gray-500">
+                  {isUnavailable ? '現在は注文できません' : yen(m.price)}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  aria-label={`${m.name}を1つ減らす`}
+                  disabled={disabled || q === 0}
+                  onClick={() => setQuantity(m.id, q - 1)}
+                  className="w-9 h-9 rounded-full border border-gray-300 text-lg text-gray-700 disabled:opacity-30 active:bg-gray-100"
+                >
+                  −
+                </button>
+                <span className="w-6 text-center text-base font-bold text-gray-900">{q}</span>
+                <button
+                  type="button"
+                  aria-label={`${m.name}を1つ増やす`}
+                  disabled={disabled || isUnavailable || q >= MAX_QUANTITY}
+                  onClick={() => setQuantity(m.id, q + 1)}
+                  className="w-9 h-9 rounded-full border border-orange-400 text-lg text-orange-600 disabled:opacity-30 active:bg-orange-50"
+                >
+                  ＋
+                </button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="sticky bottom-0 bg-gray-50 pt-2 pb-4 space-y-2">
+        <div className="flex justify-between items-baseline px-1">
+          <span className="text-sm text-gray-600">合計 {count}点</span>
+          <span className="text-2xl font-bold text-gray-900">{yen(total)}</span>
+        </div>
+
+        {message && (
+          <p className={`text-sm ${message.type === 'ok' ? 'text-green-700' : 'text-red-600'}`}>{message.text}</p>
+        )}
+
+        {isOpen && (
+          <button
+            type="button"
+            disabled={disabled || !changed || (count === 0 && !hasOrder)}
+            onClick={() => submit(quantities, hasOrder ? '注文を変更しました' : '注文を受け付けました')}
+            className="w-full rounded-xl bg-orange-600 py-3 text-base font-bold text-white disabled:opacity-40 hover:bg-orange-700 active:bg-orange-800"
+          >
+            {pending ? '送信中...' : hasOrder ? (count === 0 ? '注文を取り消す' : '変更を保存する') : '注文する'}
+          </button>
+        )}
+
+        {isOpen && hasOrder && (
+          confirmingCancel ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 space-y-2">
+              <p className="text-sm text-red-700">明日の注文をすべて取り消しますか？</p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setConfirmingCancel(false)}
+                  className="flex-1 rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-700"
+                >
+                  やめる
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    setQuantities({})
+                    submit({}, '注文を取り消しました')
+                  }}
+                  className="flex-1 rounded-lg bg-red-600 py-2 text-sm text-white disabled:opacity-40"
+                >
+                  取り消す
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => setConfirmingCancel(true)}
+              className="w-full rounded-xl border border-red-300 py-2.5 text-sm text-red-600 disabled:opacity-40"
+            >
+              注文を取り消す
+            </button>
+          )
+        )}
+      </div>
+    </div>
+  )
+}

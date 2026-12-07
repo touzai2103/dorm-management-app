@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local notes (not for the repo)
+/AppSheet統合 実装方針.md
+/Application Documentation.pdf
+/生徒用弁当注文フォーム.pdf
+
+# secrets (service account keys etc. - never commit)
+/dorm-bento-integration-e254c675cb2a.json
+*.iam.gserviceaccount.com.json

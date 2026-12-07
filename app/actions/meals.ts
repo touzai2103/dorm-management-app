@@ -11,27 +11,36 @@ function isPastDeadline(dateStr: string): boolean {
   return new Date() > deadline
 }
 
+// 保存できたかを画面に返す（失敗したら画面側でトグルを元に戻して知らせる）
+export type MealSaveResult = { ok: true } | { ok: false; reason: 'deadline' | 'auth' | 'error' }
+
 export async function upsertMealDeclaration(
   studentId: string,
   date: string,
   breakfast: boolean,
   dinner: boolean
-) {
-  if (isPastDeadline(date)) return
+): Promise<MealSaveResult> {
+  if (isPastDeadline(date)) return { ok: false, reason: 'deadline' }
 
-  // ログインユーザーの確認と studentId の所有権チェック
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
+  // 開発プレビュー用バイパス（ホーム画面と同じ。手元の開発サーバーで DEV_PREVIEW_STUDENT_ID の生徒だけ）
+  const isDevPreview = process.env.NODE_ENV === 'development' && !!process.env.DEV_PREVIEW_STUDENT_ID &&
+    process.env.DEV_PREVIEW_STUDENT_ID === studentId
 
-  const { data: authLink } = await supabase
-    .from('student_auth_links')
-    .select('student_id')
-    .eq('auth_uid', user.id)
-    .eq('student_id', studentId)
-    .single()
+  if (!isDevPreview) {
+    // ログインユーザーの確認と studentId の所有権チェック
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { ok: false, reason: 'auth' }
 
-  if (!authLink) return
+    const { data: authLink } = await supabase
+      .from('student_auth_links')
+      .select('student_id')
+      .eq('auth_uid', user.id)
+      .eq('student_id', studentId)
+      .single()
+
+    if (!authLink) return { ok: false, reason: 'auth' }
+  }
 
   // admin クライアントで RLS をバイパスして upsert
   const admin = createAdminClient()
@@ -53,7 +62,7 @@ export async function upsertMealDeclaration(
 
   if (error) {
     console.error('[meals] upsert error:', JSON.stringify(error))
-    return
+    return { ok: false, reason: 'error' }
   }
 
   // 生徒が変更した食事のログだけ削除（触っていない食事の管理者ログは残す）
@@ -69,4 +78,5 @@ export async function upsertMealDeclaration(
 
   revalidatePath('/')
   revalidatePath('/admin')
+  return { ok: true }
 }

@@ -1,4 +1,8 @@
 import Link from 'next/link'
+import { signOut } from '@/app/actions/auth'
+import { createAdminClient } from '@/utils/supabase/admin'
+import { getCurrentBentoStudent } from '@/utils/bento/student'
+import { isBentoEnabledFor } from '@/utils/bento/availability'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 
@@ -7,7 +11,7 @@ function deadlineExample() {
   const target = new Date(Date.UTC(jstNow.getUTCFullYear(), jstNow.getUTCMonth(), jstNow.getUTCDate() + 4))
   const deadline = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate() - 2))
   const fmt = (d: Date) => `${d.getUTCMonth() + 1}月${d.getUTCDate()}日（${WEEKDAYS[d.getUTCDay()]}）`
-  return `例：${fmt(target)}の食事は、${fmt(deadline)}の0時が締切です。`
+  return `例：${fmt(target)}の食事は、${fmt(deadline)}の24時が締切です。`
 }
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -27,7 +31,12 @@ const Step = ({ num, text }: { num: number; text: string }) => (
 )
 
 
-export default function StudentGuidePage() {
+export default async function StudentGuidePage() {
+  // 弁当の説明は、弁当を注文できる生徒にだけ表示する
+  const admin = createAdminClient()
+  const student = await getCurrentBentoStudent(admin)
+  const showBento = !!student && (await isBentoEnabledFor(admin, student.id))
+
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-10 flex items-center gap-3">
@@ -46,9 +55,9 @@ export default function StudentGuidePage() {
           <Step num={3} text="タップした時点で自動保存されます。保存ボタンは不要です。" />
         </Section>
 
-        <Section title="申告の締切">
+        <Section title="朝食・夕食の申告の締切">
           <p className="text-sm text-gray-700 leading-relaxed">
-            各日の申告締切は <span className="font-bold text-gray-900">2日前の深夜0時</span> です。
+            朝食・夕食の各日の申告締切は <span className="font-bold text-gray-900">2日前の24時</span> です。
             締切を過ぎた日はグレーアウトされ、変更できなくなります。
           </p>
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 leading-relaxed">
@@ -58,6 +67,26 @@ export default function StudentGuidePage() {
             締切後にどうしても変更が必要な場合は、<span className="font-bold text-gray-900">グループLINEでスタッフに申請</span>してください。
           </p>
         </Section>
+
+        {showBento && <Section title="昼食（弁当）の注文">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            弁当は <span className="font-bold text-gray-900">前日の18時から24時まで</span>、<span className="font-bold text-gray-900">翌日の分だけ</span> 注文できます。
+          </p>
+          <Step num={1} text="カレンダーの「明日」の行にある「🍱 弁当を注文する」ボタンをタップします（18時より前は「受付は18時から」と表示され、押せません）。" />
+          <Step num={2} text="メニューごとに「＋」「−」で数量を選びます。下に合計金額が表示されます。" />
+          <Step num={3} text="「注文する」をタップすると注文完了です。カレンダーのボタンが「注文済み（点数・金額）」に変わります。" />
+          <p className="text-sm text-gray-700 leading-relaxed">
+            24時までなら、もう一度ボタンをタップして数量を変えて「変更を保存する」、または「注文を取り消す」ができます。
+          </p>
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 leading-relaxed space-y-1">
+            <p>・<span className="font-bold">24時を過ぎると、変更・取消はできません。</span>注文内容をよく確認してから保存してください。</p>
+            <p>・同じ日の分をタブレットですでに注文している場合は、このアプリからは注文できません。</p>
+            <p>・「注文できません」と表示される場合は、スタッフに確認してください。</p>
+          </div>
+          <p className="text-sm text-gray-700 leading-relaxed">
+            注文画面の下には、過去1週間の注文履歴と今月の弁当代の目安が表示されます。履歴と目安にはタブレットからの注文やスタッフが修正した内容も反映されます。目安は確定した金額ではありません。
+          </p>
+        </Section>}
 
         <Section title="表示期間">
           <p className="text-sm text-gray-700 leading-relaxed">
@@ -69,6 +98,21 @@ export default function StudentGuidePage() {
           <p className="text-sm text-gray-700 leading-relaxed">
             ヘッダーの「ホーム画面に追加」ボタンからスマートフォンのホーム画面にショートカットを追加できます。次回からはアプリのように素早く開けます。
           </p>
+        </Section>
+
+        {/* ふだんは使わないため、ホームのヘッダーではなくガイドの一番下に置いている */}
+        <Section title="ログアウト">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            ふだんはログアウトする必要はありません。違うLINEアカウントでログインしてしまったときや、うまく動かないときにログインし直す場合に使ってください。
+          </p>
+          <form action={signOut}>
+            <button
+              type="submit"
+              className="w-full rounded-xl border border-gray-300 py-2.5 text-sm text-gray-600 hover:bg-gray-50 active:bg-gray-100"
+            >
+              ログアウト
+            </button>
+          </form>
         </Section>
       </div>
     </div>

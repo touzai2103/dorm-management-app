@@ -1,8 +1,22 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
+import { linkStudentIfMatched } from '@/utils/appsheet/studentLink'
+
+// 登録が終わったあとで、弁当アプリ（AppSheet）の名簿と照合する。
+// 失敗しても登録には影響させない（照合できなかった生徒は「弁当注文の管理」に表示され、次に開いたときにも自動で照合を試みる）。
+function linkToBentoRosterAfterResponse(studentId: string) {
+  after(async () => {
+    try {
+      await linkStudentIfMatched(createAdminClient(), studentId)
+    } catch (e) {
+      console.error('[register] bento roster link error:', e)
+    }
+  })
+}
 
 export type RegisterState = {
   errors?: {
@@ -113,6 +127,7 @@ export async function registerStudent(
       console.error('[register] relink error:', JSON.stringify(relinkError))
       return { errors: { name: '登録に失敗しました。もう一度お試しください。' } }
     }
+    linkToBentoRosterAfterResponse(unlinked[0].id)
     redirect('/')
   }
 
@@ -146,5 +161,6 @@ export async function registerStudent(
     return { errors: { name: '登録に失敗しました。もう一度お試しください。' } }
   }
 
+  linkToBentoRosterAfterResponse(student.id)
   redirect('/')
 }
