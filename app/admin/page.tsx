@@ -129,6 +129,12 @@ export default async function AdminPage() {
           </a>
           <AddToHomeButton />
           <a
+            href="/admin/bento"
+            className="rounded-full border border-gray-400 px-3 py-1.5 text-xs text-gray-600 hover:border-gray-600 hover:text-gray-800 hover:bg-gray-100 active:scale-95 active:bg-gray-200 transition-all"
+          >
+            弁当連携
+          </a>
+          <a
             href="/api/admin/csv"
             className="hidden md:block rounded-full border border-gray-400 px-3 py-1.5 text-xs text-gray-600 hover:border-gray-600 hover:text-gray-800 hover:bg-gray-100 active:scale-95 active:bg-gray-200 transition-all"
           >

@@ -18,6 +18,8 @@
 --   ・選べるメニューは メニュー.生徒用フラグ=TRUE のものだけ
 
 alter table students add column if not exists appsheet_id text;
+-- AppSheetの生徒1人に紐づく寮アプリの生徒は1人だけ（二重紐づけ防止）
+create unique index if not exists students_appsheet_id_key on students(appsheet_id) where appsheet_id is not null;
 
 create table if not exists bento_orders (
   id uuid primary key default gen_random_uuid(),

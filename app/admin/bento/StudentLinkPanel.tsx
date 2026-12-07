@@ -1,0 +1,269 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { linkStudentManually, unlinkStudent } from '@/app/actions/bento'
+import InlineConfirmButton from '@/app/components/InlineConfirmButton'
+
+type StudentInfo = {
+  id: string
+  name: string
+  furigana: string
+  phone: string
+  dormitory: string
+  enrollmentYear: number | null
+}
+
+export type LinkPanelData = {
+  newlyLinkedCount: number
+  ambiguous: { local: StudentInfo; candidates: StudentInfo[] }[]
+  unmatchedLocal: StudentInfo[]
+  unmatchedAppSheet: StudentInfo[]
+  staleLinks: { local: StudentInfo; appsheetName: string | null }[]
+  linked: { local: StudentInfo; appsheetName: string | null }[]
+  enrolledLocalCount: number
+}
+
+function describe(s: StudentInfo): string {
+  const parts = [s.furigana, s.phone, s.dormitory, s.enrollmentYear ? `${s.enrollmentYear}年度入学` : ''].filter(Boolean)
+  return parts.join('・')
+}
+
+function Section({ title, count, note, children }: {
+  title: string
+  count: number
+  note?: string
+  children: React.ReactNode
+}) {
+  return (
+    <section className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
+        <span className="text-sm font-bold text-gray-700">{title}</span>
+        <span className="text-xs text-gray-400 ml-2">{count}人</span>
+        {note && <p className="text-xs text-gray-500 mt-1">{note}</p>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function ManualLinkRow({ student, options, isViewer, mode = 'link', currentAppSheetName }: {
+  student: StudentInfo
+  options: StudentInfo[]
+  isViewer: boolean
+  mode?: 'link' | 'change'
+  currentAppSheetName?: string | null
+}) {
+  const router = useRouter()
+  const [selected, setSelected] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+
+  return (
+    <li className="px-4 py-3 space-y-2">
+      <div>
+        <div className="text-sm font-medium text-gray-800">{student.name}</div>
+        <div className="text-xs text-gray-500">{describe(student)}</div>
+        {mode === 'change' && (
+          <div className="text-xs text-gray-500">AppSheet: {currentAppSheetName ?? '（見つかりません）'}</div>
+        )}
+      </div>
+      {!isViewer && mode === 'change' && options.length === 0 && (
+        <p className="text-xs text-gray-400">変更先にできる（未紐づけの）AppSheetの生徒がいません</p>
+      )}
+      {!isViewer && (mode === 'link' || options.length > 0) && (
+        <div className="flex gap-2">
+          <select
+            value={selected}
+            onChange={e => setSelected(e.target.value)}
+            className="flex-1 min-w-0 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          >
+            <option value="">{mode === 'change' ? '変更先のAppSheetの生徒を選ぶ' : 'AppSheetの生徒を選ぶ'}</option>
+            {options.map(o => (
+              <option key={o.id} value={o.id}>{o.name}（{describe(o)}）</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={!selected || pending}
+            onClick={() => {
+              setError(null)
+              start(async () => {
+                const result = await linkStudentManually(student.id, selected, mode)
+                if (result?.error) {
+                  setError(result.error)
+                  return
+                }
+                router.refresh()
+              })
+            }}
+            className="shrink-0 rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white disabled:opacity-40 hover:bg-blue-700 active:bg-blue-800"
+          >
+            {pending ? '保存中...' : mode === 'change' ? '変更' : '紐づける'}
+          </button>
+        </div>
+      )}
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </li>
+  )
+}
+
+function UnlinkRow({ student, appsheetName, isViewer }: {
+  student: StudentInfo
+  appsheetName: string | null
+  isViewer: boolean
+}) {
+  const router = useRouter()
+  const [error, setError] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+
+  return (
+    <li className="px-4 py-3 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-sm font-medium text-gray-800">{student.name}</div>
+          <div className="text-xs text-gray-500">
+            AppSheet: {appsheetName ?? '（見つかりません）'}
+          </div>
+        </div>
+      </div>
+      {!isViewer && (
+        <InlineConfirmButton
+          label="紐づけを解除"
+          pendingLabel="解除しています..."
+          pending={pending}
+          steps={[{
+            title: '紐づけを解除',
+            message: `「${student.name}」とAppSheetの生徒の紐づけを解除しますか？`,
+            confirmLabel: '解除する',
+          }]}
+          onConfirm={() => {
+            setError(null)
+            start(async () => {
+              const result = await unlinkStudent(student.id)
+              if (result?.error) {
+                setError(result.error)
+                return
+              }
+              router.refresh()
+            })
+          }}
+        />
+      )}
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </li>
+  )
+}
+
+export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelData; isViewer: boolean }) {
+  const linkedCount = data.linked.length
+  const remaining = data.enrolledLocalCount - linkedCount
+  const exceptionCount = data.ambiguous.length + data.unmatchedLocal.length + data.staleLinks.length
+
+  return (
+    <>
+      <section className="bg-white rounded-xl shadow-sm px-4 py-4">
+        <h2 className="text-sm font-bold text-gray-700">生徒の紐づけ</h2>
+        <p className="text-xs text-gray-500 mt-1">
+          寮アプリの生徒とAppSheetの生徒（在籍中）を、電話番号、一致しなければふりがなで自動的に対応づけます。紐づいた生徒だけが弁当を注文できます。
+        </p>
+        <div className="mt-3 flex items-baseline gap-2">
+          <span className="text-3xl font-bold text-gray-800">{linkedCount}</span>
+          <span className="text-sm text-gray-500">/ {data.enrolledLocalCount}人 紐づけ済み</span>
+          {remaining > 0 && <span className="text-xs text-amber-600 ml-2">残り{remaining}人</span>}
+        </div>
+        {data.newlyLinkedCount > 0 && (
+          <p className="mt-2 text-xs text-green-700">今回、{data.newlyLinkedCount}人を自動で紐づけました</p>
+        )}
+        <p className={`mt-2 text-sm ${exceptionCount > 0 ? 'text-amber-700' : 'text-gray-600'}`}>
+          {exceptionCount > 0
+            ? `確認が必要な生徒が${exceptionCount}人います`
+            : '確認が必要な生徒はいません'}
+        </p>
+      </section>
+
+      {data.ambiguous.length > 0 && (
+        <Section
+          title="候補が複数ある生徒"
+          count={data.ambiguous.length}
+          note="電話番号またはふりがなが一致する生徒が複数いるか、電話番号とふりがなが別の生徒を指しています。正しい生徒を選んでください。"
+        >
+          <ul className="divide-y divide-gray-100">
+            {data.ambiguous.map(({ local, candidates }) => (
+              <ManualLinkRow key={local.id} student={local} options={candidates} isViewer={isViewer} />
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {data.unmatchedLocal.length > 0 && (
+        <Section
+          title="一致する生徒がいない"
+          count={data.unmatchedLocal.length}
+          note="電話番号もふりがなもAppSheetと一致しませんでした。AppSheetの生徒から選ぶか、AppSheetの登録内容を直してから再読み込みしてください。"
+        >
+          <ul className="divide-y divide-gray-100">
+            {data.unmatchedLocal.map(local => (
+              <ManualLinkRow key={local.id} student={local} options={data.unmatchedAppSheet} isViewer={isViewer} />
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {data.staleLinks.length > 0 && (
+        <Section
+          title="AppSheetで在籍でなくなった生徒"
+          count={data.staleLinks.length}
+          note="紐づけ先のAppSheetの生徒が退寮済み、または見つかりません。寮アプリ側も退寮の処理をするか、紐づけを解除してください。"
+        >
+          <ul className="divide-y divide-gray-100">
+            {data.staleLinks.map(({ local, appsheetName }) => (
+              <UnlinkRow key={local.id} student={local} appsheetName={appsheetName} isViewer={isViewer} />
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {data.unmatchedAppSheet.length > 0 && (
+        <details className="group bg-white rounded-xl shadow-sm overflow-hidden">
+          <summary className="px-4 py-2.5 bg-gray-50 cursor-pointer select-none text-sm font-bold text-gray-700">
+            寮アプリに未登録のAppSheetの生徒
+            <span className="text-xs font-normal text-gray-400 ml-2">{data.unmatchedAppSheet.length}人</span>
+          </summary>
+          <p className="px-4 pt-2 text-xs text-gray-500">
+            AppSheetでは在籍中ですが、寮アプリのどの生徒とも紐づいていません（招待コードでの紐づけは今後追加します）。
+          </p>
+          <ul className="divide-y divide-gray-100">
+            {data.unmatchedAppSheet.map(s => (
+              <li key={s.id} className="px-4 py-2 text-sm text-gray-800 flex justify-between gap-2">
+                <span className="font-medium">{s.name}</span>
+                <span className="text-xs text-gray-500 text-right">{describe(s)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {data.linked.length > 0 && (
+        <details className="group bg-white rounded-xl shadow-sm overflow-hidden">
+          <summary className="px-4 py-2.5 bg-gray-50 cursor-pointer select-none text-sm font-bold text-gray-700">
+            紐づけ済みの生徒
+            <span className="text-xs font-normal text-gray-400 ml-2">{data.linked.length}人</span>
+          </summary>
+          <ul className="divide-y divide-gray-100">
+            {data.linked.map(({ local, appsheetName }) => (
+              <ManualLinkRow
+                key={local.id}
+                student={local}
+                options={data.unmatchedAppSheet}
+                isViewer={isViewer}
+                mode="change"
+                currentAppSheetName={appsheetName}
+              />
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  )
+}

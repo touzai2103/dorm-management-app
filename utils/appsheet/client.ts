@@ -1,0 +1,137 @@
+// AppSheet（弁当受注管理アプリ）の元スプレッドシートを読み書きするサーバー専用ユーティリティ。
+// クライアントコンポーネントから import しないこと（サービスアカウントの鍵を使うため）。
+//
+// 書き込みについての注意（フェーズ0の検証結果）:
+//   spreadsheets.values.append() は対象シートで書き込み列がずれる不具合がある。
+//   書き込むときは必ず行数を数えて次の行番号を求め、範囲を明示して values.update() を使うこと。
+
+import { google, sheets_v4 } from 'googleapis'
+
+const SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
+
+let cachedSheets: sheets_v4.Sheets | null = null
+
+export function getSheetsClient(): sheets_v4.Sheets {
+  if (cachedSheets) return cachedSheets
+
+  const raw = process.env.GOOGLE_SERVICE_ACCOUNT_KEY
+  if (!raw) throw new Error('GOOGLE_SERVICE_ACCOUNT_KEY が設定されていません')
+
+  const key = JSON.parse(raw) as { client_email: string; private_key: string }
+  const auth = new google.auth.JWT({
+    email: key.client_email,
+    key: key.private_key,
+    scopes: SCOPES,
+  })
+
+  cachedSheets = google.sheets({ version: 'v4', auth })
+  return cachedSheets
+}
+
+function requireEnv(name: string): string {
+  const value = process.env[name]
+  if (!value) throw new Error(`${name} が設定されていません`)
+  return value
+}
+
+// 1行目を見出しとして、各行を { 見出し: 値 } のオブジェクトにして返す
+export async function readSheetRows(
+  spreadsheetId: string,
+  sheetName: string,
+): Promise<Record<string, string>[]> {
+  const res = await getSheetsClient().spreadsheets.values.get({
+    spreadsheetId,
+    range: `'${sheetName}'`,
+  })
+  const [header, ...rows] = res.data.values ?? []
+  if (!header) return []
+
+  return rows
+    .filter(row => row.some(cell => String(cell ?? '').trim() !== ''))
+    .map(row =>
+      Object.fromEntries(header.map((key, i) => [String(key), String(row[i] ?? '').trim()])),
+    )
+}
+
+function isTrue(value: string): boolean {
+  return value.toUpperCase() === 'TRUE'
+}
+
+function toInt(value: string): number | null {
+  const n = Number(value.replace(/[,¥円\s]/g, ''))
+  return value !== '' && Number.isFinite(n) ? Math.round(n) : null
+}
+
+// ---- 生徒 ----
+
+export type AppSheetStudent = {
+  id: string // ID生徒
+  clubId: string // ID部活
+  name: string // 名前
+  furigana: string // ふりがな
+  dormitory: string // 所属寮
+  enrollmentYear: number | null // 入学年度
+  phone: string // 電話番号
+  isEnrolled: boolean // 在籍フラグ
+  hasNoArrears: boolean // 滞納フラグ（TRUE＝滞納なし。AppSheet側の命名どおり）
+}
+
+export async function fetchAppSheetStudents(): Promise<AppSheetStudent[]> {
+  const rows = await readSheetRows(requireEnv('APPSHEET_SHEET_ID_STUDENTS'), '生徒')
+  return rows
+    .filter(r => r['ID生徒'])
+    .map(r => ({
+      id: r['ID生徒'],
+      clubId: r['ID部活'],
+      name: r['名前'],
+      furigana: r['ふりがな'],
+      dormitory: r['所属寮'],
+      enrollmentYear: toInt(r['入学年度']),
+      phone: r['電話番号'],
+      isEnrolled: isTrue(r['在籍フラグ']),
+      hasNoArrears: isTrue(r['滞納フラグ']),
+    }))
+}
+
+// ---- 部活 ----
+
+export type AppSheetClub = {
+  id: string // ID部活
+  name: string // 部活名
+}
+
+export async function fetchAppSheetClubs(): Promise<AppSheetClub[]> {
+  const rows = await readSheetRows(requireEnv('APPSHEET_SHEET_ID_CLUBS'), '部活')
+  return rows
+    .filter(r => r['ID部活'])
+    .map(r => ({ id: r['ID部活'], name: r['部活名'] }))
+}
+
+// ---- メニュー ----
+
+export type AppSheetMenuItem = {
+  id: string // IDメニュー
+  name: string // メニュー名
+  studentPrice: number | null // 生徒用単価
+  isForStudents: boolean // 生徒用フラグ（TRUEのものだけ生徒画面に出す）
+  image: string // 画像（AppSheetが保存したファイルパス）
+}
+
+export async function fetchAppSheetMenu(): Promise<AppSheetMenuItem[]> {
+  const rows = await readSheetRows(requireEnv('APPSHEET_SHEET_ID_MENU'), 'メニュー')
+  return rows
+    .filter(r => r['IDメニュー'])
+    .map(r => ({
+      id: r['IDメニュー'],
+      name: r['メニュー名'],
+      studentPrice: toInt(r['生徒用単価']),
+      isForStudents: isTrue(r['生徒用フラグ']),
+      image: r['画像'],
+    }))
+}
+
+// 生徒画面に表示できるメニュー（生徒用フラグがTRUEで、生徒用単価が入っているもの）
+export async function fetchStudentMenu(): Promise<AppSheetMenuItem[]> {
+  const menu = await fetchAppSheetMenu()
+  return menu.filter(m => m.isForStudents && m.studentPrice !== null)
+}
