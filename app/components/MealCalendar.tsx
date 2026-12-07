@@ -3,7 +3,7 @@
 import { useState, useTransition, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { upsertMealDeclaration } from '@/app/actions/meals'
+import { upsertMealDeclaration, type MealSaveResult } from '@/app/actions/meals'
 import { msUntilNextBentoBoundary } from '@/utils/bento/schedule'
 
 export type BentoSummary = {
@@ -143,18 +143,53 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
     }
   }, [router])
 
+  // 保存に失敗したときのお知らせ（成功したときは何も出さない）
+  const [saveError, setSaveError] = useState<string | null>(null)
+  useEffect(() => {
+    if (!saveError) return
+    const id = setTimeout(() => setSaveError(null), 6000)
+    return () => clearTimeout(id)
+  }, [saveError])
+
   function handleToggle(date: string, meal: 'breakfast' | 'dinner') {
     const current = state[date] ?? { breakfast: false, dinner: false }
     const updated = { ...current, [meal]: !current[meal] }
     setState(prev => ({ ...prev, [date]: updated }))
     startTransition(async () => {
-      await upsertMealDeclaration(studentId, date, updated.breakfast, updated.dinner)
+      let result: MealSaveResult
+      try {
+        result = await upsertMealDeclaration(studentId, date, updated.breakfast, updated.dinner)
+      } catch {
+        // 電波が悪いなどでサーバーに届かなかった
+        result = { ok: false, reason: 'error' }
+      }
+      if (result.ok) return
+      // 保存できなかったので、押した食事だけ元に戻す（続けて押した別の食事はそのまま）
+      setState(prev => ({ ...prev, [date]: { ...(prev[date] ?? current), [meal]: current[meal] } }))
+      if (result.reason === 'deadline') {
+        setSaveError('締切を過ぎたため、変更できませんでした。')
+        router.refresh()
+      } else if (result.reason === 'auth') {
+        setSaveError('ログインの期限が切れたため、保存できませんでした。画面を開き直してください。')
+      } else {
+        setSaveError('保存できませんでした。電波の良いところで、もう一度押してください。')
+      }
     })
   }
 
   const dates = Array.from({ length: 15 }, (_, i) => addDays(today, i))
 
   return (
+    <>
+    {saveError && (
+      <div
+        role="alert"
+        className="fixed inset-x-0 bottom-4 z-20 mx-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-red-600 px-4 py-3 text-sm font-medium text-white shadow-lg flex items-start gap-3"
+      >
+        <span className="flex-1">{saveError}</span>
+        <button type="button" onClick={() => setSaveError(null)} className="shrink-0 text-white/80 hover:text-white" aria-label="閉じる">✕</button>
+      </div>
+    )}
     <div className="divide-y divide-gray-100">
       {dates.map((date, idx) => {
         const past = isPastDeadline(date)
@@ -214,5 +249,6 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
         )
       })}
     </div>
+    </>
   )
 }
