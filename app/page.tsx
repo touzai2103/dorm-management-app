@@ -19,6 +19,9 @@ function addDays(dateStr: string, days: number): string {
   return date.toISOString().split('T')[0]
 }
 
+// ログイン中の生徒ごとに内容が変わるため、ビルド時に作らず毎回その場で作る
+export const dynamic = 'force-dynamic'
+
 export default async function Home() {
   const adminClient = createAdminClient()
   let studentId: string
