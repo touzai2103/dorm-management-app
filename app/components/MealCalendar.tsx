@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useEffect } from 'react'
+import { Suspense, use, useState, useTransition, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { upsertMealDeclaration, type MealSaveResult } from '@/app/actions/meals'
@@ -11,6 +11,9 @@ export type BentoSummary = {
   ordered: { count: number; total: number } | null
 }
 
+// 今日の弁当の注文内容（今日の行にダイジェストを出す）
+export type TodayBento = { items: { name: string; quantity: number }[] }
+
 type DayDeclaration = { breakfast: boolean; dinner: boolean }
 type Props = {
   studentId: string
@@ -18,6 +21,8 @@ type Props = {
   today: string
   // 弁当注文が公開されていない生徒は null（昼食ボタンを出さない）
   bento: BentoSummary | null
+  // 今日の弁当の注文（読み込み中の Promise）。弁当が公開されていない生徒は null
+  todayBento: Promise<TodayBento | null> | null
 }
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -87,6 +92,17 @@ function Toggle({
   )
 }
 
+// 「今日」の行に出す、今日の弁当のダイジェスト。注文がない日は何も出さない
+function TodayBentoLine({ promise }: { promise: Promise<TodayBento | null> }) {
+  const today = use(promise)
+  if (!today || today.items.length === 0) return null
+  return (
+    <p className="basis-full text-xs text-orange-700 truncate">
+      🍱 今日の弁当：{today.items.map(i => `${i.name}×${i.quantity}`).join('、')}
+    </p>
+  )
+}
+
 // 「明日」の行に出す昼食（弁当）ボタン。注文できるのは常に翌日分だけなので、他の日には出さない
 function BentoButton({ bento }: { bento: BentoSummary }) {
   if (bento.ordered) {
@@ -119,7 +135,7 @@ function BentoButton({ bento }: { bento: BentoSummary }) {
   )
 }
 
-export default function MealCalendar({ studentId, declarations, today, bento }: Props) {
+export default function MealCalendar({ studentId, declarations, today, bento, todayBento }: Props) {
   const [state, setState] = useState(declarations)
   const [isSaving, startTransition] = useTransition()
   // 引っ張って更新（router.refresh）でサーバーから新しいデータが届いたら反映する
@@ -259,6 +275,12 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
                 onChange={() => handleToggle(date, 'dinner')}
               />
             </div>
+            {/* 今日の行：今日の弁当の注文内容（締切済みでも薄くしない）。読み込み中は何も出さない */}
+            {todayBento && date === today && (
+              <Suspense fallback={null}>
+                <TodayBentoLine promise={todayBento} />
+              </Suspense>
+            )}
           </div>
         )
       })}

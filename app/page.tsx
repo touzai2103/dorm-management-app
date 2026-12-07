@@ -1,12 +1,13 @@
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { redirect } from 'next/navigation'
-import MealCalendar from '@/app/components/MealCalendar'
+import MealCalendar, { type TodayBento } from '@/app/components/MealCalendar'
 import JSTClock from '@/app/components/JSTClock'
 import AddToHomeButton from '@/app/components/AddToHomeButton'
 import { isBentoOrderOpen } from '@/utils/bento/schedule'
 import { summarize } from '@/utils/bento/orders'
 import { isBentoEnabledFor } from '@/utils/bento/availability'
+import { fetchStudentOrdersFromAppSheet } from '@/utils/appsheet/studentOrders'
 
 function getJSTToday(): string {
   const jst = new Date(Date.now() + 9 * 60 * 60 * 1000)
@@ -61,7 +62,7 @@ export default async function Home() {
   const endDate = addDays(today, 14)
 
   const [{ data: student }, { data: declarations }, { data: bentoRows }, bentoEnabled] = await Promise.all([
-    adminClient.from('students').select('name, dormitory').eq('id', studentId).single(),
+    adminClient.from('students').select('name, dormitory, appsheet_id').eq('id', studentId).single(),
     adminClient.from('meal_declarations').select('date, breakfast, dinner')
       .eq('student_id', studentId)
       .gte('date', today)
@@ -80,6 +81,21 @@ export default async function Home() {
         ordered: bentoRows && bentoRows.length > 0 ? summarize(bentoRows) : null,
       }
     : null
+
+  // 今日の弁当の注文（AppSheetを正とする。管理者の修正・タブレットからの注文も出る）。
+  // AppSheetの読み込みは時間がかかることがあるため、待たずに画面を出し、届いたら今日の行に差し込む
+  const todayBento: Promise<TodayBento | null> | null =
+    bento && student?.appsheet_id
+      ? fetchStudentOrdersFromAppSheet(student.appsheet_id, today, today)
+          .then(days => {
+            const day = days.find(d => d.date === today)
+            return day ? { items: day.items.map(i => ({ name: i.name, quantity: i.quantity })) } : null
+          })
+          .catch(e => {
+            console.error('[Home] today bento load error:', e)
+            return null
+          })
+      : null
 
   const declarationMap: Record<string, { breakfast: boolean; dinner: boolean }> = {}
   declarations?.forEach(d => {
@@ -131,6 +147,7 @@ export default async function Home() {
           declarations={declarationMap}
           today={today}
           bento={bento}
+          todayBento={todayBento}
         />
       </div>
     </div>
