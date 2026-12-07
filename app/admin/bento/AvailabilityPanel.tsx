@@ -63,7 +63,24 @@ export default function AvailabilityPanel({
   const [current, setCurrent] = useState(mode)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
+  // 「全員に公開」は押してすぐには切り替えず、画面内で確認してから切り替える
+  const [confirmingAll, setConfirmingAll] = useState(false)
   const enabledCount = students.filter(s => s.enabled).length
+
+  const changeMode = (next: BentoMode) => {
+    const prev = current
+    setCurrent(next)
+    setError(null)
+    start(async () => {
+      const result = await setBentoMode(next)
+      if (result?.error) {
+        setCurrent(prev)
+        setError(result.error)
+        return
+      }
+      router.refresh()
+    })
+  }
 
   return (
     <section className="bg-white rounded-xl shadow-sm overflow-hidden">
@@ -79,18 +96,12 @@ export default function AvailabilityPanel({
             disabled={isViewer || pending}
             onClick={() => {
               if (m.value === current) return
-              const prev = current
-              setCurrent(m.value)
-              setError(null)
-              start(async () => {
-                const result = await setBentoMode(m.value)
-                if (result?.error) {
-                  setCurrent(prev)
-                  setError(result.error)
-                  return
-                }
-                router.refresh()
-              })
+              if (m.value === 'all') {
+                setConfirmingAll(true)
+                return
+              }
+              setConfirmingAll(false)
+              changeMode(m.value)
             }}
             className={`text-left rounded-lg border px-3 py-2 transition-colors disabled:cursor-not-allowed ${
               current === m.value ? 'border-orange-500 bg-orange-50' : 'border-gray-200 hover:bg-gray-50'
@@ -102,6 +113,33 @@ export default function AvailabilityPanel({
             <div className="text-xs text-gray-500">{m.description}</div>
           </button>
         ))}
+        {confirmingAll && (
+          <div className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-2.5 space-y-2" role="alertdialog" aria-label="全員に公開の確認">
+            <p className="text-sm text-gray-800">
+              照合済みの{students.length}人全員に弁当の注文ボタンが表示されます。公開しますか？
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setConfirmingAll(false)
+                  changeMode('all')
+                }}
+                className="flex-1 rounded-lg bg-orange-600 py-2 text-sm font-bold text-white hover:bg-orange-700 active:scale-95 transition-transform disabled:opacity-50"
+              >
+                公開する
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingAll(false)}
+                className="flex-1 rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-700 hover:bg-gray-50 active:scale-95 transition-transform"
+              >
+                やめる
+              </button>
+            </div>
+          </div>
+        )}
         {error && <p className="text-xs text-red-600">{error}</p>}
       </div>
 
