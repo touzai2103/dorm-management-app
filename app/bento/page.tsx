@@ -4,7 +4,9 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import { fetchAppSheetMenu } from '@/utils/appsheet/client'
 import { addDays, bentoTargetDate, isBentoOrderOpen, jstToday } from '@/utils/bento/schedule'
 import { checkBentoEligibility, getCurrentBentoStudent } from '@/utils/bento/student'
-import { fetchActiveOrdersBetween, summarize } from '@/utils/bento/orders'
+import { fetchActiveOrder, type BentoOrderRow } from '@/utils/bento/orders'
+import { fetchStudentOrdersFromAppSheet, type AppSheetDayOrder } from '@/utils/appsheet/studentOrders'
+import { isBentoEnabledFor } from '@/utils/bento/availability'
 import BentoOrderForm, { type MenuCard } from './BentoOrderForm'
 
 export const dynamic = 'force-dynamic'
@@ -25,6 +27,7 @@ export default async function BentoPage() {
   const admin = createAdminClient()
   const student = await getCurrentBentoStudent(admin)
   if (!student) redirect('/')
+  if (!(await isBentoEnabledFor(admin, student.id))) redirect('/')
 
   const today = jstToday()
   const targetDate = bentoTargetDate()
@@ -34,44 +37,72 @@ export default async function BentoPage() {
 
   let loadError: string | null = null
   let eligibilityError: string | null = null
+  let historyError: string | null = null
   let menuCards: MenuCard[] = []
   let menuNames = new Map<string, string>()
-  let rows: Awaited<ReturnType<typeof fetchActiveOrdersBetween>> = []
+  let currentRows: BentoOrderRow[] = []
+  let days: AppSheetDayOrder[] = []
+  let sendPending = false
 
   try {
-    const [eligibility, menu, orders] = await Promise.all([
+    const [eligibility, menu, localRows, queue, appsheetDays] = await Promise.all([
       checkBentoEligibility(student),
       fetchAppSheetMenu(),
-      fetchActiveOrdersBetween(admin, student.id, monthStart < historyFrom ? monthStart : historyFrom, targetDate),
+      fetchActiveOrder(admin, student.id, targetDate),
+      admin.from('bento_sync_queue').select('status').eq('student_id', student.id).eq('order_date', targetDate).maybeSingle(),
+      // 履歴と今月の目安は AppSheet を正とする（管理者の修正・タブレットからの注文も反映される）
+      student.appsheetId
+        ? fetchStudentOrdersFromAppSheet(student.appsheetId, monthStart < historyFrom ? monthStart : historyFrom, targetDate)
+            .catch(e => {
+              console.error('[BentoPage] history load error:', e)
+              historyError = '注文履歴を読み込めませんでした。'
+              return [] as AppSheetDayOrder[]
+            })
+        : Promise.resolve([] as AppSheetDayOrder[]),
     ])
     if (!eligibility.ok) eligibilityError = eligibility.reason
     menuNames = new Map(menu.map(m => [m.id, m.name]))
     menuCards = menu
       .filter(m => m.isForStudents && m.studentPrice !== null)
       .map(m => ({ id: m.id, name: m.name, price: m.studentPrice! }))
-    rows = orders
+    currentRows = localRows
+    days = appsheetDays
+    sendPending = !!queue.data && queue.data.status !== 'done'
   } catch (e) {
     console.error('[BentoPage] load error:', e)
     loadError = 'メニューを読み込めませんでした。時間をおいてもう一度開いてください。'
   }
 
-  const currentRows = rows.filter(r => r.order_date === targetDate)
+  // 明日分のうち、寮アプリからの注文がまだAppSheetに届いていない間は、寮アプリ側の内容を表示する
+  const appsheetTomorrow = days.find(d => d.date === targetDate)
+  const tabletOrderedTomorrow = !!appsheetTomorrow && !appsheetTomorrow.fromThisApp
+  if (sendPending) {
+    days = days.filter(d => d.date !== targetDate)
+    if (currentRows.length > 0) {
+      days.unshift({
+        date: targetDate,
+        items: currentRows.map(r => ({
+          menuId: r.menu_item,
+          name: menuNames.get(r.menu_item) ?? '（終了したメニュー）',
+          quantity: r.quantity,
+          unitPrice: r.unit_price,
+        })),
+        total: currentRows.reduce((sum, r) => sum + r.quantity * r.unit_price, 0),
+        fromThisApp: true,
+      })
+    }
+  }
+
   const currentQuantities = Object.fromEntries(currentRows.map(r => [r.menu_item, r.quantity]))
   // メニューから外れたが、すでに注文に入っている品も表示して変更・取消できるようにする
   const orderedButHidden = currentRows
     .filter(r => !menuCards.some(m => m.id === r.menu_item))
     .map(r => ({ id: r.menu_item, name: menuNames.get(r.menu_item) ?? '（終了したメニュー）', price: r.unit_price, unavailable: true }))
 
-  const history = [...new Set(rows.filter(r => r.order_date >= historyFrom).map(r => r.order_date))]
-    .map(date => {
-      const dayRows = rows.filter(r => r.order_date === date)
-      return {
-        date,
-        items: dayRows.map(r => ({ name: menuNames.get(r.menu_item) ?? '（終了したメニュー）', quantity: r.quantity })),
-        ...summarize(dayRows),
-      }
-    })
-  const monthTotal = summarize(rows.filter(r => r.order_date >= monthStart && r.order_date.slice(0, 7) === today.slice(0, 7))).total
+  const history = days.filter(d => d.date >= historyFrom)
+  const monthTotal = days
+    .filter(d => d.date.slice(0, 7) === today.slice(0, 7))
+    .reduce((sum, d) => sum + d.total, 0)
 
   return (
     <div className="min-h-screen bg-gray-50 animate-page-in">
@@ -93,6 +124,10 @@ export default async function BentoPage() {
             <p className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{loadError}</p>
           ) : eligibilityError ? (
             <p className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">{eligibilityError}</p>
+          ) : tabletOrderedTomorrow && currentRows.length === 0 ? (
+            <p className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+              明日の弁当は、タブレットから注文済みです。内容は下の注文履歴で確認できます。変更・取消は寮の管理者に連絡してください。
+            </p>
           ) : (
             <BentoOrderForm
               menu={[...menuCards, ...orderedButHidden]}
@@ -106,7 +141,9 @@ export default async function BentoPage() {
             <h2 className="px-4 py-2.5 bg-gray-50 border-b border-gray-100 text-sm font-bold text-gray-700">
               注文履歴（過去1週間）
             </h2>
-            {history.length === 0 ? (
+            {historyError ? (
+              <p className="px-4 py-3 text-xs text-red-600">{historyError}</p>
+            ) : history.length === 0 ? (
               <p className="px-4 py-3 text-xs text-gray-500">この1週間の注文はありません</p>
             ) : (
               <ul className="divide-y divide-gray-100">
@@ -131,7 +168,7 @@ export default async function BentoPage() {
               <span className="text-lg font-bold text-gray-900">{yen(monthTotal)}</span>
             </div>
             <p className="text-xs text-gray-500 mt-1">
-              このアプリから注文した分の合計です。確定した金額ではありません。請求額は寮からの請求書で確認してください。
+              タブレットからの注文も含めた、今月の注文の合計です。確定した金額ではありません。請求額は寮からの請求書で確認してください。
             </p>
           </section>
         </main>

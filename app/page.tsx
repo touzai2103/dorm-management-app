@@ -7,6 +7,7 @@ import JSTClock from '@/app/components/JSTClock'
 import AddToHomeButton from '@/app/components/AddToHomeButton'
 import { isBentoOrderOpen } from '@/utils/bento/schedule'
 import { summarize } from '@/utils/bento/orders'
+import { isBentoEnabledFor } from '@/utils/bento/availability'
 
 function getJSTToday(): string {
   const jst = new Date(Date.now() + 9 * 60 * 60 * 1000)
@@ -57,7 +58,7 @@ export default async function Home() {
   const today = getJSTToday()
   const endDate = addDays(today, 14)
 
-  const [{ data: student }, { data: declarations }, { data: bentoRows }] = await Promise.all([
+  const [{ data: student }, { data: declarations }, { data: bentoRows }, bentoEnabled] = await Promise.all([
     adminClient.from('students').select('name, dormitory').eq('id', studentId).single(),
     adminClient.from('meal_declarations').select('date, breakfast, dinner')
       .eq('student_id', studentId)
@@ -68,11 +69,15 @@ export default async function Home() {
       .eq('student_id', studentId)
       .eq('order_date', addDays(today, 1))
       .neq('status', 'cancelled'),
+    isBentoEnabledFor(adminClient, studentId),
   ])
-  const bento = {
-    isOpen: isBentoOrderOpen(),
-    ordered: bentoRows && bentoRows.length > 0 ? summarize(bentoRows) : null,
-  }
+  // 弁当注文が公開されていない生徒には昼食ボタンを出さない
+  const bento = bentoEnabled
+    ? {
+        isOpen: isBentoOrderOpen(),
+        ordered: bentoRows && bentoRows.length > 0 ? summarize(bentoRows) : null,
+      }
+    : null
 
   const declarationMap: Record<string, { breakfast: boolean; dinner: boolean }> = {}
   declarations?.forEach(d => {

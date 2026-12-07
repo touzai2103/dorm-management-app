@@ -170,7 +170,7 @@ export function serviceAccountEmail(): string {
 // すぐには変わらない名簿・部活・メニュー名は少しの間サーバーのメモリに覚えておく。
 // （注文を受け付ける直前のメニューの有効確認は、キャッシュを使わず fetchStudentMenu で読み直す）
 
-function cached<T>(ttlMs: number, load: () => Promise<T>): () => Promise<T> {
+export function cached<T>(ttlMs: number, load: () => Promise<T>): () => Promise<T> {
   let entry: { at: number; value: Promise<T> } | null = null
   return () => {
     if (entry && Date.now() - entry.at < ttlMs) return entry.value

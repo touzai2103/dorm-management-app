@@ -13,6 +13,9 @@ import {
 import StudentLinkPanel, { type LinkPanelData } from './StudentLinkPanel'
 import UnsentOrdersPanel, { type UnsentItem } from './UnsentOrdersPanel'
 import { fetchUnsentItems } from '@/utils/bento/sendQueue'
+import AvailabilityPanel, { type AvailabilityStudent } from './AvailabilityPanel'
+import { fetchBentoMode, fetchEnabledStudentIds, type BentoMode } from '@/utils/bento/availability'
+import { fetchEnrolledStudentsInListOrder } from '@/utils/studentOrder'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +38,7 @@ export default async function BentoAdminPage() {
   let data: LinkPanelData | null = null
   let loadError: string | null = null
   let unsent: UnsentItem[] | null = null
+  let availability: { mode: BentoMode; students: AvailabilityStudent[] } | null = null
   const admin = createAdminClient()
 
   try {
@@ -73,6 +77,21 @@ export default async function BentoAdminPage() {
     const summary = computeStudentLinks(currentLocals, appsheet)
     const appsheetById = new Map(appsheet.map(s => [s.id, s]))
 
+    const [mode, enabledIds, listOrder] = await Promise.all([
+      fetchBentoMode(admin),
+      fetchEnabledStudentIds(admin),
+      fetchEnrolledStudentsInListOrder(admin),
+    ])
+    const enabledSet = new Set(enabledIds)
+    const linkedIds = new Set(currentLocals.filter(l => l.appsheet_id).map(l => l.id))
+    availability = {
+      mode,
+      // 管理画面の一覧と同じ並び（女子寮 → 男子寮、各寮内は部活 → 入学年度 → ふりがな）。照合済みの生徒だけ
+      students: listOrder
+        .filter(s => linkedIds.has(s.id))
+        .map(s => ({ id: s.id, name: s.name, dormitory: s.dormitory, club: s.club, enabled: enabledSet.has(s.id) })),
+    }
+
     data = {
       newlyLinkedCount: applied.linked.length,
       ambiguous: summary.ambiguous.map(a => ({ local: toLocal(a.local), candidates: a.candidates.map(toInfo) })),
@@ -103,6 +122,9 @@ export default async function BentoAdminPage() {
       <main className="px-4 py-6 max-w-3xl mx-auto space-y-6">
         {loadError && (
           <p className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{loadError}</p>
+        )}
+        {availability && (
+          <AvailabilityPanel mode={availability.mode} students={availability.students} isViewer={role === 'viewer'} />
         )}
         {unsent && <UnsentOrdersPanel items={unsent} isViewer={role === 'viewer'} />}
         {data && <StudentLinkPanel data={data} isViewer={role === 'viewer'} />}

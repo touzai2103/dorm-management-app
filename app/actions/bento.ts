@@ -6,6 +6,7 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import { isAdmin } from '@/utils/isAdmin'
 import { fetchAppSheetStudents } from '@/utils/appsheet/client'
 import { retryUnsent } from '@/utils/bento/sendQueue'
+import type { BentoMode } from '@/utils/bento/availability'
 
 export type BentoActionState = { error?: string } | null
 
@@ -96,4 +97,37 @@ export async function retryBentoSends(): Promise<BentoActionState & { message?: 
     console.error('[retryBentoSends]', e)
     return { error: '再送に失敗しました。時間をおいてもう一度お試しください。' }
   }
+}
+
+// 弁当注文の公開設定を変える（off / selected / all）
+export async function setBentoMode(mode: BentoMode): Promise<BentoActionState> {
+  if (!(await checkAdmin())) return { error: '権限がありません' }
+  if (!['off', 'selected', 'all'].includes(mode)) return { error: '設定の値が正しくありません' }
+
+  const { error } = await createAdminClient()
+    .from('bento_settings')
+    .upsert({ id: 1, mode, updated_at: new Date().toISOString() })
+  if (error) {
+    console.error('[setBentoMode]', JSON.stringify(error))
+    return { error: '設定を保存できませんでした。もう一度お試しください。' }
+  }
+  revalidatePath('/admin/bento')
+  revalidatePath('/')
+  return null
+}
+
+// 「選んだ生徒だけ」のときに注文できる生徒を切り替える
+export async function setStudentBentoEnabled(studentId: string, enabled: boolean): Promise<BentoActionState> {
+  if (!(await checkAdmin())) return { error: '権限がありません' }
+
+  const admin = createAdminClient()
+  const { error } = enabled
+    ? await admin.from('bento_enabled_students').upsert({ student_id: studentId })
+    : await admin.from('bento_enabled_students').delete().eq('student_id', studentId)
+  if (error) {
+    console.error('[setStudentBentoEnabled]', JSON.stringify(error))
+    return { error: '設定を保存できませんでした。もう一度お試しください。' }
+  }
+  revalidatePath('/admin/bento')
+  return null
 }

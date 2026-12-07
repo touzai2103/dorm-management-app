@@ -16,7 +16,8 @@ type Props = {
   studentId: string
   declarations: Record<string, DayDeclaration>
   today: string
-  bento: BentoSummary
+  // 弁当注文が公開されていない生徒は null（昼食ボタンを出さない）
+  bento: BentoSummary | null
 }
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -163,7 +164,7 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
         const isSun = dayOfWeek === '日'
         const dateColor = isSat ? 'text-blue-500' : isSun ? 'text-red-500' : 'text-gray-900'
         const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'
-        const showBento = date === addDays(today, 1)
+        const showBento = bento !== null && date === addDays(today, 1)
 
         return (
           <div
@@ -191,7 +192,7 @@ export default function MealCalendar({ studentId, declarations, today, bento }: 
             {showBento && (
               <>
                 <div className="flex-1" aria-hidden="true" />
-                <BentoButton bento={bento} />
+                <BentoButton bento={bento!} />
                 <div className="flex-1" aria-hidden="true" />
               </>
             )}

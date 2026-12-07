@@ -1,4 +1,7 @@
 import Link from 'next/link'
+import { createAdminClient } from '@/utils/supabase/admin'
+import { getCurrentBentoStudent } from '@/utils/bento/student'
+import { isBentoEnabledFor } from '@/utils/bento/availability'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 
@@ -27,7 +30,12 @@ const Step = ({ num, text }: { num: number; text: string }) => (
 )
 
 
-export default function StudentGuidePage() {
+export default async function StudentGuidePage() {
+  // 弁当の説明は、弁当を注文できる生徒にだけ表示する
+  const admin = createAdminClient()
+  const student = await getCurrentBentoStudent(admin)
+  const showBento = !!student && (await isBentoEnabledFor(admin, student.id))
+
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-10 flex items-center gap-3">
@@ -59,7 +67,7 @@ export default function StudentGuidePage() {
           </p>
         </Section>
 
-        <Section title="昼食（弁当）の注文">
+        {showBento && <Section title="昼食（弁当）の注文">
           <p className="text-sm text-gray-700 leading-relaxed">
             弁当は <span className="font-bold text-gray-900">前日の18時から24時まで</span>、<span className="font-bold text-gray-900">翌日の分だけ</span> 注文できます。
           </p>
@@ -75,9 +83,9 @@ export default function StudentGuidePage() {
             <p>・「注文できません」と表示される場合は、スタッフに確認してください。</p>
           </div>
           <p className="text-sm text-gray-700 leading-relaxed">
-            注文画面の下には、過去1週間の注文履歴と今月の弁当代の目安が表示されます。目安はこのアプリから注文した分の合計で、確定した金額ではありません。
+            注文画面の下には、過去1週間の注文履歴と今月の弁当代の目安が表示されます。履歴と目安にはタブレットからの注文やスタッフが修正した内容も反映されます。目安は確定した金額ではありません。
           </p>
-        </Section>
+        </Section>}
 
         <Section title="表示期間">
           <p className="text-sm text-gray-700 leading-relaxed">

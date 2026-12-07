@@ -59,3 +59,21 @@ create index if not exists bento_sync_queue_status_idx on bento_sync_queue(statu
 -- 弁当まわりはすべてサーバー側のサービスロール（RLSの影響を受けない）で読み書きする。
 alter table bento_orders enable row level security;
 alter table bento_sync_queue enable row level security;
+
+-- 弁当注文の公開設定（1行だけ）。off＝誰も注文できない / selected＝選んだ生徒だけ / all＝全員
+-- 行がない・テーブルがないときは off として扱う（本番に未適用のまま公開しても機能は出ない）
+create table if not exists bento_settings (
+  id integer primary key default 1 check (id = 1),
+  mode text not null default 'off' check (mode in ('off', 'selected', 'all')),
+  updated_at timestamptz not null default now()
+);
+insert into bento_settings (id, mode) values (1, 'off') on conflict (id) do nothing;
+
+-- mode='selected' のときに注文できる生徒（試行用）
+create table if not exists bento_enabled_students (
+  student_id uuid primary key references students(id),
+  created_at timestamptz not null default now()
+);
+
+alter table bento_settings enable row level security;
+alter table bento_enabled_students enable row level security;

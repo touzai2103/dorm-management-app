@@ -10,6 +10,7 @@ import { enqueue, processWithRetry } from '@/utils/bento/sendQueue'
 import { bentoTargetDate, isBentoOrderOpen } from '@/utils/bento/schedule'
 import { checkBentoEligibility, getCurrentBentoStudent } from '@/utils/bento/student'
 import { replaceOrder, type BentoOrderItem } from '@/utils/bento/orders'
+import { isBentoEnabledFor } from '@/utils/bento/availability'
 
 export type BentoOrderResult =
   | { ok: true }
@@ -29,6 +30,9 @@ export async function saveBentoOrder(
   const admin = createAdminClient()
   const student = await getCurrentBentoStudent(admin)
   if (!student) return { ok: false, error: 'ログインし直してください。' }
+  if (!(await isBentoEnabledFor(admin, student.id))) {
+    return { ok: false, error: '弁当の注文は、現在このアプリでは受け付けていません。' }
+  }
 
   const quantities = new Map<string, number>()
   for (const { menuId, quantity } of requested) {
