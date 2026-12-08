@@ -18,6 +18,9 @@ import { fetchUnsentItems } from '@/utils/bento/sendQueue'
 import AvailabilityPanel, { type AvailabilityStudent } from './AvailabilityPanel'
 import { BENTO_EXCLUDED_CLUB, fetchBentoMode, fetchEnabledStudentIds, type BentoMode } from '@/utils/bento/availability'
 import { fetchEnrolledStudentsInListOrder } from '@/utils/studentOrder'
+import TodaySummaryPanel from './TodaySummaryPanel'
+import { fetchDaySummary } from '@/utils/bento/daySummary'
+import { jstToday } from '@/utils/bento/schedule'
 
 export const dynamic = 'force-dynamic'
 
@@ -125,6 +128,26 @@ async function LinkSection({ excludedTeacherCount, isViewer }: { excludedTeacher
   return <StudentLinkPanel data={data} isViewer={isViewer} />
 }
 
+// 今日の弁当のまとめ。AppSheet の注文を読むため少しかかるので、この欄だけ後から表示する
+async function TodaySummarySection() {
+  const today = jstToday()
+  try {
+    const summary = await fetchDaySummary(createAdminClient(), today)
+    return <TodaySummaryPanel date={today} summary={summary} />
+  } catch (e) {
+    console.error('[BentoAdminPage] today summary load error:', e)
+    return <ErrorBox text="今日の弁当の注文を読み込めませんでした。時間をおいてページを開き直してください。" />
+  }
+}
+
+const TodaySummaryFallback = () => (
+  <section className="bg-white rounded-xl shadow-sm px-4 py-4" aria-busy="true">
+    <h2 className="text-sm font-bold text-gray-700">今日の弁当</h2>
+    <p className="text-xs text-gray-500 mt-1">弁当アプリの注文を読み込んでいます…</p>
+    <div className="mt-3 h-24 rounded-lg bg-gray-100 animate-pulse" />
+  </section>
+)
+
 const LinkSectionFallback = () => (
   <section className="bg-white rounded-xl shadow-sm px-4 py-4" aria-busy="true">
     <h2 className="text-sm font-bold text-gray-700">名簿の照合</h2>
@@ -153,6 +176,9 @@ export default async function BentoAdminPage() {
       </header>
 
       <main className="px-4 py-6 max-w-3xl mx-auto space-y-6">
+        <Suspense fallback={<TodaySummaryFallback />}>
+          <TodaySummarySection />
+        </Suspense>
         {availability ? (
           <AvailabilityPanel mode={availability.mode} students={availability.students} isViewer={isViewer} />
         ) : (

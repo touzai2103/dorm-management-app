@@ -65,3 +65,29 @@ export async function fetchStudentOrdersFromAppSheet(
   }
   return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date))
 }
+
+export type AppSheetOrderLine = {
+  appsheetStudentId: string
+  menuId: string
+  name: string
+  quantity: number
+}
+
+// その日（'YYYY-MM-DD'）の全員分の注文を、注文詳細の1行ずつで返す（管理画面の今日の弁当のまとめ用）
+export async function fetchDayOrderLinesFromAppSheet(date: string): Promise<AppSheetOrderLine[]> {
+  const { orders, details } = await readOrderTablesForDisplay()
+
+  const studentByOrder = new Map<string, string>()
+  for (const r of orders.rows) {
+    if (r['ID注文'] && r['ID生徒'] && toIsoDate(r['注文対象日']) === date) studentByOrder.set(r['ID注文'], r['ID生徒'])
+  }
+
+  const lines: AppSheetOrderLine[] = []
+  for (const d of details.rows) {
+    const studentId = studentByOrder.get(d['ID注文'])
+    const quantity = toNumber(d['数量'])
+    if (!studentId || quantity <= 0) continue
+    lines.push({ appsheetStudentId: studentId, menuId: d['IDメニュー'], name: d['メニュー名'], quantity })
+  }
+  return lines
+}
