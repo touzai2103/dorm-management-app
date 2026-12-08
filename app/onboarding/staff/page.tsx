@@ -19,7 +19,7 @@ export default async function StaffRegisterPage() {
   if (pending) redirect('/pending')
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4">
+    <div className="min-h-screen bg-gray-50 py-8 px-4 animate-page-in">
       <div className="max-w-sm mx-auto bg-white rounded-2xl shadow-lg p-6">
         <div className="flex items-center gap-2 mb-1">
           <BackLink href="/onboarding" />

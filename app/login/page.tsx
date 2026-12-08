@@ -7,7 +7,7 @@ export default async function LoginPage({
 }) {
   const { error } = await searchParams
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 animate-page-in">
       <div className="max-w-sm w-full space-y-8 p-8 bg-white rounded-2xl shadow-lg">
         <div className="text-center">
           <Image

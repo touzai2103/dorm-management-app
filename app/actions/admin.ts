@@ -18,6 +18,8 @@ import {
 
 export type UpdateStudentState = {
   success?: boolean
+  // 欄に関係しない失敗（権限・保存の失敗など）。フォームの上に出す
+  formError?: string
   // 保存した（整えた）氏名・ふりがな・携帯番号。画面の入力欄をこの値にそろえる
   saved?: { name: string; furigana: string; phone: string }
   errors?: {
@@ -35,6 +37,8 @@ export type AdminActionState = { error?: string } | null
 
 export type UpdateStaffState = {
   success?: boolean
+  // 欄に関係しない失敗（権限・保存の失敗など）。フォームの上に出す
+  formError?: string
   errors?: {
     name?: string
     furigana?: string
@@ -53,7 +57,7 @@ export async function updateStudent(
   _prev: UpdateStudentState,
   formData: FormData
 ): Promise<UpdateStudentState> {
-  if (!(await checkAdmin())) return { errors: { name: '権限がありません' } }
+  if (!(await checkAdmin())) return { formError: '権限がありません。管理者のアカウントでログインし直してください。' }
 
   const studentId = formData.get('student_id') as string
   const name = normalizeName(formData.get('name') as string)
@@ -71,7 +75,7 @@ export async function updateStudent(
   // 氏名・ふりがな・携帯番号の決まり（新規登録と同じ）は、書き換えた欄にだけかける。
   // 決まりができる前のデータ（スペースのない氏名、10桁の番号など）のままでも、ほかの欄（部屋番号など）は直せるようにする
   const { data: current } = await admin.from('students').select('name, furigana, phone').eq('id', studentId).maybeSingle()
-  if (!current) return { errors: { name: '寮生が見つかりません。ページを開き直してください。' } }
+  if (!current) return { formError: '寮生が見つかりません。ページを開き直してください。' }
 
   if (name !== normalizeName(current.name)) {
     const e = validateName(name)
@@ -136,7 +140,7 @@ export async function updateStudent(
 
   if (error) {
     console.error('[admin] updateStudent error:', JSON.stringify(error))
-    return { errors: { name: '更新に失敗しました。もう一度お試しください。' } }
+    return { formError: '保存できませんでした。時間をおいて、もう一度入力してください。' }
   }
 
   revalidatePath('/admin')
@@ -253,7 +257,7 @@ export async function updateStaff(
   _prev: UpdateStaffState,
   formData: FormData
 ): Promise<UpdateStaffState> {
-  if (!(await checkAdmin())) return { errors: { name: '権限がありません' } }
+  if (!(await checkAdmin())) return { formError: '権限がありません。管理者のアカウントでログインし直してください。' }
 
   const authUid = formData.get('auth_uid') as string
   const name = (formData.get('name') as string)?.trim().replace(/　/g, ' ')
@@ -291,7 +295,7 @@ export async function updateStaff(
 
   if (error) {
     console.error('[admin] updateStaff error:', JSON.stringify(error))
-    return { errors: { name: '更新に失敗しました。もう一度お試しください。' } }
+    return { formError: '保存できませんでした。時間をおいて、もう一度入力してください。' }
   }
 
   revalidatePath('/admin')

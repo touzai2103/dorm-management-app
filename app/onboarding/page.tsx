@@ -8,7 +8,7 @@ export default async function OnboardingPage() {
   if (!user) redirect('/login')
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 animate-page-in">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center">
           <h1 className="text-xl font-bold text-gray-900">はじめまして</h1>

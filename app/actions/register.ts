@@ -29,6 +29,9 @@ function linkToBentoRosterAfterResponse(studentId: string) {
 }
 
 export type RegisterState = {
+  // 欄に関係しないお知らせ（削除済みの寮生など。アンバーの枠）と失敗（赤の枠）。フォームの上に出す
+  notice?: string
+  formError?: string
   // 入力し直さずに済むよう、エラーのときは整えた入力内容を返す
   values?: { name: string; furigana: string; phone: string; dormitory: string; enrollment_year: string; club: string }
   errors?: {
@@ -103,7 +106,7 @@ export async function registerStudent(
   // 管理者が削除した寮生と同じ人（同じLINEアカウント、または同じ氏名・電話番号）は登録させない。
   // 登録し直すときは、管理者が「在籍に戻す」を押す
   if (await matchesDeletedStudent(admin, lineUserId, name, phone)) {
-    return { errors: { name: DELETED_STUDENT_MESSAGE }, values }
+    return { notice: DELETED_STUDENT_MESSAGE, values }
   }
 
   // 削除後に「在籍に戻す」で復元された生徒が再ログインした場合は、
@@ -132,7 +135,7 @@ export async function registerStudent(
     })
     if (relinkError) {
       console.error('[register] relink error:', JSON.stringify(relinkError))
-      return { errors: { name: '登録に失敗しました。もう一度お試しください。' } }
+      return { formError: '登録できませんでした。もう一度「登録する」を押してください。', values }
     }
     if (lineUserId) await admin.from('students').update({ line_user_id: lineUserId }).eq('id', unlinked[0].id)
     linkToBentoRosterAfterResponse(unlinked[0].id)
@@ -160,7 +163,7 @@ export async function registerStudent(
 
   if (error || !student) {
     console.error('[register] students insert error:', JSON.stringify(error))
-    return { errors: { name: '登録に失敗しました。もう一度お試しください。' } }
+    return { formError: '登録できませんでした。もう一度「登録する」を押してください。', values }
   }
 
   const { error: linkError } = await admin.from('student_auth_links').insert({
@@ -172,7 +175,7 @@ export async function registerStudent(
   if (linkError) {
     console.error('[register] student_auth_links insert error:', JSON.stringify(linkError))
     await admin.from('students').delete().eq('id', student.id)
-    return { errors: { name: '登録に失敗しました。もう一度お試しください。' } }
+    return { formError: '登録できませんでした。もう一度「登録する」を押してください。', values }
   }
 
   // LINEユーザーIDは別に書く（列がまだない環境でも登録自体は失敗させない）

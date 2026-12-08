@@ -107,9 +107,9 @@ export default async function BentoPage() {
   return (
     <div className="min-h-screen bg-gray-50 animate-page-in">
       <div className="max-w-lg mx-auto">
-        <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-10 flex items-center gap-3">
+        <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
           <BackLink href="/" />
-          <h1 className="text-sm font-bold text-gray-800 flex-1">昼食（弁当）の注文</h1>
+          <h1 className="text-base font-bold text-gray-900 flex-1">昼食（弁当）の注文</h1>
           <span className="text-xs text-gray-500 truncate">{student.name}</span>
         </header>
 

@@ -24,7 +24,7 @@ export default async function RegisterPage() {
   if (lineLink.kind === 'relinked') redirect('/')
   if (lineLink.kind === 'blocked') {
     return (
-      <div className="min-h-screen bg-gray-50 py-8 px-4">
+      <div className="min-h-screen bg-gray-50 py-8 px-4 animate-page-in">
         <div className="max-w-sm mx-auto bg-white rounded-2xl shadow-lg p-6">
           <h1 className="text-xl font-bold text-gray-900 mb-3">登録できません</h1>
           <p className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
@@ -36,7 +36,7 @@ export default async function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4">
+    <div className="min-h-screen bg-gray-50 py-8 px-4 animate-page-in">
       <div className="max-w-sm mx-auto bg-white rounded-2xl shadow-lg p-6">
         <h1 className="text-xl font-bold text-gray-900 mb-1">初回登録</h1>
         <p className="text-sm text-gray-500 mb-6">

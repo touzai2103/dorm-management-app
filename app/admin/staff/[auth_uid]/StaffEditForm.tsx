@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition, useRef, useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import {
   updateStaff,
   updateAdminRole,
@@ -11,47 +10,6 @@ import {
 import InlineConfirmButton from '@/app/components/InlineConfirmButton'
 
 type FieldErrors = NonNullable<NonNullable<UpdateStaffState>['errors']>
-
-type ModalConfig = {
-  title: string
-  message: string
-  confirmLabel: string
-  danger?: boolean
-  onConfirm: () => void
-}
-
-function Modal({ config, onClose }: { config: ModalConfig; onClose: () => void }) {
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
-        <h2 className="text-base font-bold text-gray-900">{config.title}</h2>
-        <p className="text-sm text-gray-600 whitespace-pre-wrap">{config.message}</p>
-        <div className="flex gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 py-2.5 text-sm rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            キャンセル
-          </button>
-          <button
-            type="button"
-            onClick={() => { onClose(); config.onConfirm() }}
-            className={`flex-1 py-2.5 text-sm rounded-xl font-medium transition-colors ${
-              config.danger
-                ? 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800'
-                : 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800'
-            }`}
-          >
-            {config.confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body
-  )
-}
 
 type Staff = {
   auth_uid: string
@@ -88,6 +46,8 @@ function StaffEditFormInner({
   })
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [errors, setErrors] = useState<FieldErrors>({})
+  // 欄に関係しない失敗（権限・保存の失敗など）。フォームの上に出す
+  const [formError, setFormError] = useState<string | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const valuesRef = useRef(values)
@@ -95,7 +55,8 @@ function StaffEditFormInner({
   const [rolePending, startRole] = useTransition()
   const [deletePending, startDelete] = useTransition()
   const [roleError, setRoleError] = useState<string | null>(null)
-  const [modal, setModal] = useState<ModalConfig | null>(null)
+  // 役割の変更は、ボタンの下に確認欄を出してから行う（ダイアログは使わない）
+  const [pendingRole, setPendingRole] = useState<'admin' | 'viewer' | null>(null)
 
   useEffect(() => {
     return () => {
@@ -122,10 +83,12 @@ function StaffEditFormInner({
       if (result?.success) {
         setSaveStatus('saved')
         setErrors({})
+        setFormError(null)
         savedTimerRef.current = setTimeout(() => setSaveStatus('idle'), 2500)
       } else {
         setSaveStatus('error')
         setErrors(result?.errors ?? {})
+        setFormError(result?.formError ?? (result?.errors ? null : '保存できませんでした。時間をおいて、もう一度入力してください。'))
       }
     }, 800)
   }
@@ -144,18 +107,17 @@ function StaffEditFormInner({
 
   function handleSetRole(role: 'admin' | 'viewer') {
     if (role === staff.role) return
-    const label = role === 'admin' ? '管理者' : '閲覧者'
-    setModal({
-      title: '権限を変更',
-      message: `「${staff.name}」の権限を「${label}」に変更しますか？`,
-      confirmLabel: '変更する',
-      onConfirm: () => {
-        setRoleError(null)
-        startRole(async () => {
-          const result = await updateAdminRole(staff.auth_uid, role)
-          if (result?.error) setRoleError(result.error)
-        })
-      },
+    setRoleError(null)
+    setPendingRole(role)
+  }
+
+  function confirmSetRole() {
+    const role = pendingRole
+    if (!role) return
+    setPendingRole(null)
+    startRole(async () => {
+      const result = await updateAdminRole(staff.auth_uid, role)
+      if (result?.error) setRoleError(result.error)
     })
   }
 
@@ -178,10 +140,10 @@ function StaffEditFormInner({
           <span className="text-xs text-green-600">保存済み ✓</span>
         </div>
       )}
-      {saveStatus === 'error' && Object.keys(errors).length === 0 && (
-        <div className="flex justify-end">
-          <span className="text-xs text-red-600">保存に失敗しました</span>
-        </div>
+      {saveStatus === 'error' && formError && (
+        <p role="alert" className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+          {formError}
+        </p>
       )}
 
       {isViewer && (
@@ -273,6 +235,30 @@ function StaffEditFormInner({
             </button>
           ))}
         </div>
+        {pendingRole && (
+          <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 space-y-2" role="alertdialog" aria-label="権限の変更の確認">
+            <p className="text-sm text-gray-700">
+              「{staff.name}」の権限を「{pendingRole === 'admin' ? '管理者' : '閲覧者'}」に変更しますか？
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={rolePending}
+                onClick={confirmSetRole}
+                className="flex-1 rounded-lg bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700 active:bg-blue-800 active:scale-95 transition-all duration-100 disabled:opacity-60"
+              >
+                変更する
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingRole(null)}
+                className="flex-1 rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-700 hover:bg-gray-50 active:scale-95 transition-all duration-100"
+              >
+                やめる
+              </button>
+            </div>
+          </div>
+        )}
         {roleError && <p className="text-xs text-red-600">{roleError}</p>}
       </div>
 
@@ -303,7 +289,6 @@ function StaffEditFormInner({
         </div>
       )}
 
-      {modal && <Modal config={modal} onClose={() => setModal(null)} />}
     </form>
   )
 }
