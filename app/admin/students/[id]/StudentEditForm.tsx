@@ -145,6 +145,8 @@ function StudentEditFormInner({
   })
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [errors, setErrors] = useState<FieldErrors>({})
+  // 欄に関係しない失敗（権限・保存の失敗など）。フォームの上に出す
+  const [formError, setFormError] = useState<string | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const valuesRef = useRef(values)
@@ -199,10 +201,12 @@ function StudentEditFormInner({
         }
         setSaveStatus('saved')
         setErrors({})
+        setFormError(null)
         savedTimerRef.current = setTimeout(() => setSaveStatus('idle'), 2500)
       } else {
         setSaveStatus('error')
         setErrors(result?.errors ?? {})
+        setFormError(result?.formError ?? (result?.errors ? null : '保存できませんでした。時間をおいて、もう一度入力してください。'))
       }
     }, 800)
   }
@@ -238,10 +242,10 @@ function StudentEditFormInner({
           <span className="text-xs text-green-600">保存済み ✓</span>
         </div>
       )}
-      {saveStatus === 'error' && Object.keys(errors).length === 0 && (
-        <div className="flex justify-end">
-          <span className="text-xs text-red-600">保存に失敗しました</span>
-        </div>
+      {saveStatus === 'error' && formError && (
+        <p role="alert" className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+          {formError}
+        </p>
       )}
 
       {isViewer && (

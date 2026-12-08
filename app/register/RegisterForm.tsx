@@ -88,6 +88,16 @@ export default function RegisterForm() {
 
   return (
     <form action={action} className="space-y-4">
+      {state?.notice && (
+        <p role="alert" className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+          {state.notice}
+        </p>
+      )}
+      {state?.formError && (
+        <p role="alert" className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+          {state.formError}
+        </p>
+      )}
       <Field
         label="氏名"
         name="name"

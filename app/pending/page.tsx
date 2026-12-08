@@ -18,7 +18,7 @@ export default async function PendingPage() {
   if (!pending) redirect('/')
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 animate-page-in">
       <div className="w-full max-w-sm bg-white rounded-2xl shadow-lg p-8 text-center space-y-4">
         <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto">
           <svg className="w-8 h-8 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>

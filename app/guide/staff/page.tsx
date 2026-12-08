@@ -17,8 +17,8 @@ const Row = ({ label, description }: { label: React.ReactNode; description: stri
 
 export default function StaffGuidePage() {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-10 flex items-center gap-3">
+    <div className="min-h-screen bg-gray-50 animate-page-in">
+      <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
         <BackLink href="/admin" />
         <h1 className="text-base font-bold text-gray-900">使い方ガイド（スタッフ）</h1>
       </header>

@@ -21,7 +21,7 @@ export default function LineComplete() {
   }, [])
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 animate-page-in">
       <p className="text-gray-500 text-sm">ログイン処理中...</p>
     </div>
   )
