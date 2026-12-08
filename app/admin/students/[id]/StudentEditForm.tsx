@@ -3,6 +3,14 @@
 import { useState, useTransition, useRef, useEffect } from 'react'
 import { updateStudent, deleteStudent, type UpdateStudentState } from '@/app/actions/admin'
 import InlineConfirmButton from '@/app/components/InlineConfirmButton'
+import {
+  FURIGANA_HINT,
+  NAME_HINT,
+  PHONE_HINT,
+  autoFixNote,
+  normalizeFurigana,
+  normalizePhone,
+} from '@/utils/studentFields'
 
 type FieldErrors = NonNullable<NonNullable<UpdateStudentState>['errors']>
 
@@ -58,6 +66,7 @@ function Field({
   error,
   required = true,
   callLink,
+  autoFix,
 }: {
   label: string
   name: string
@@ -71,7 +80,10 @@ function Field({
   error?: string
   required?: boolean
   callLink?: string
+  // 入力欄を離れたときに自動で整える（ふりがなのスペース、携帯番号の全角など）
+  autoFix?: 'furigana' | 'phone'
 }) {
+  const [note, setNote] = useState<string | null>(null)
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
@@ -92,6 +104,14 @@ function Field({
         value={value}
         onChange={e => onChange(e.target.value, (e.nativeEvent as InputEvent).isComposing ?? false)}
         onCompositionEnd={e => onChange(e.currentTarget.value, false)}
+        onFocus={() => setNote(null)}
+        onBlur={e => {
+          if (!autoFix) return
+          const before = e.currentTarget.value
+          const after = autoFix === 'furigana' ? normalizeFurigana(before) : normalizePhone(before)
+          if (after !== before) onChange(after, false)
+          setNote(autoFixNote(autoFix, before, after))
+        }}
         required={required}
         className={`w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors disabled:bg-gray-50 disabled:text-gray-500 ${
           error
@@ -100,6 +120,7 @@ function Field({
         }`}
       />
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {!error && note && <p className="mt-1 text-xs text-blue-700">{note}</p>}
     </div>
   )
 }
@@ -159,6 +180,23 @@ function StudentEditFormInner({
 
       const result = await updateStudent(null, fd)
       if (result?.success) {
+        // 保存した値（全角を半角に直したものなど）に入力欄をそろえる。保存中にさらに書き換えた欄はそのままにする
+        if (result.saved) {
+          const saved = result.saved
+          const fields = ['name', 'furigana', 'phone'] as const
+          const synced = { ...valuesRef.current }
+          let changed = false
+          for (const f of fields) {
+            if (valuesRef.current[f] === next[f] && saved[f] !== next[f]) {
+              synced[f] = saved[f]
+              changed = true
+            }
+          }
+          if (changed) {
+            valuesRef.current = synced
+            setValues(synced)
+          }
+        }
         setSaveStatus('saved')
         setErrors({})
         savedTimerRef.current = setTimeout(() => setSaveStatus('idle'), 2500)
@@ -220,7 +258,7 @@ function StudentEditFormInner({
             value={values.name}
             onChange={(v, composing) => handleChange('name', v, composing)}
             placeholder="山田 太郎"
-            hint="姓と名の間に半角スペースを入力してください"
+            hint={NAME_HINT}
             error={errors.name}
           />
           <Field
@@ -228,8 +266,10 @@ function StudentEditFormInner({
             name="furigana"
             value={values.furigana}
             onChange={(v, composing) => handleChange('furigana', v, composing)}
-            placeholder="やまだ たろう"
+            placeholder="やまだたろう"
+            hint={FURIGANA_HINT}
             error={errors.furigana}
+            autoFix="furigana"
           />
           <Field
             label="携帯番号"
@@ -239,8 +279,9 @@ function StudentEditFormInner({
             value={values.phone}
             onChange={(v, composing) => handleChange('phone', v, composing)}
             placeholder="09012345678"
-            hint="ハイフン不要"
+            hint={PHONE_HINT}
             error={errors.phone}
+            autoFix="phone"
             callLink={values.phone}
           />
           <div>

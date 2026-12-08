@@ -6,6 +6,15 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { linkStudentIfMatched } from '@/utils/appsheet/studentLink'
 import { DELETED_STUDENT_MESSAGE, lineUserIdOf, matchesDeletedStudent } from '@/utils/studentLineLink'
+import {
+  DUPLICATE_PHONE_MESSAGE,
+  normalizeFurigana,
+  normalizeName,
+  normalizePhone,
+  validateFurigana,
+  validateName,
+  validatePhone,
+} from '@/utils/studentFields'
 
 // 登録が終わったあとで、弁当アプリ（AppSheet）の名簿と照合する。
 // 失敗しても登録には影響させない（照合できなかった生徒は「弁当注文の管理」に表示され、次に開いたときにも自動で照合を試みる）。
@@ -20,6 +29,8 @@ function linkToBentoRosterAfterResponse(studentId: string) {
 }
 
 export type RegisterState = {
+  // 入力し直さずに済むよう、エラーのときは整えた入力内容を返す
+  values?: { name: string; furigana: string; phone: string; dormitory: string; enrollment_year: string; club: string }
   errors?: {
     name?: string
     furigana?: string
@@ -34,10 +45,9 @@ export async function registerStudent(
   _prev: RegisterState,
   formData: FormData
 ): Promise<RegisterState> {
-  const name = (formData.get('name') as string)?.trim().replace(/　/g, ' ')
-  const furigana = (formData.get('furigana') as string)?.trim()
-  const rawPhone = (formData.get('phone') as string) ?? ''
-  const phone = rawPhone.replace(/[-\s]/g, '')
+  const name = normalizeName(formData.get('name') as string)
+  const furigana = normalizeFurigana(formData.get('furigana') as string)
+  const phone = normalizePhone(formData.get('phone') as string)
   const dormitory = (formData.get('dormitory') as string)?.trim()
   const enrollmentYearStr = (formData.get('enrollment_year') as string)?.trim()
   const club = (formData.get('club') as string)?.trim()
@@ -45,26 +55,13 @@ export async function registerStudent(
   const errors: NonNullable<RegisterState>['errors'] = {}
   const currentYear = new Date().getFullYear()
 
-  // 氏名（半角・全角スペースを除いた実質文字が必須）
-  if (!name || name.replace(/[\s　]/g, '').length === 0) {
-    errors.name = '氏名を入力してください'
-  } else if (name.length > 30) {
-    errors.name = '30文字以内で入力してください'
-  }
-
-  // ふりがな（ひらがな・長音符・スペースのみ）
-  if (!furigana) {
-    errors.furigana = 'ふりがなを入力してください'
-  } else if (!/^[ぁ-んー\s　]+$/.test(furigana)) {
-    errors.furigana = 'ひらがなで入力してください'
-  }
-
-  // 電話番号（ハイフン除去後 10〜11桁、先頭が 0）
-  if (!phone) {
-    errors.phone = '電話番号を入力してください'
-  } else if (!/^0\d{9,10}$/.test(phone)) {
-    errors.phone = '正しい携帯番号を入力してください（例: 09012345678）'
-  }
+  // 氏名（姓と名の間にスペース）・ふりがな（ひらがなのみ、スペースは取り除く）・携帯番号（11桁、全角は半角に直す）
+  const nameError = validateName(name)
+  if (nameError) errors.name = nameError
+  const furiganaError = validateFurigana(furigana)
+  if (furiganaError) errors.furigana = furiganaError
+  const phoneError = validatePhone(phone)
+  if (phoneError) errors.phone = phoneError
 
   // 所属寮
   if (!dormitory) {
@@ -90,7 +87,9 @@ export async function registerStudent(
     }
   }
 
-  if (Object.keys(errors).length > 0) return { errors }
+  // 入力し直さずに済むよう、整えた値を画面に返す
+  const values = { name, furigana, phone, dormitory, enrollment_year: enrollmentYearStr ?? '', club }
+  if (Object.keys(errors).length > 0) return { errors, values }
 
   const supabase = await createClient()
   const {
@@ -104,7 +103,7 @@ export async function registerStudent(
   // 管理者が削除した寮生と同じ人（同じLINEアカウント、または同じ氏名・電話番号）は登録させない。
   // 登録し直すときは、管理者が「在籍に戻す」を押す
   if (await matchesDeletedStudent(admin, lineUserId, name, phone)) {
-    return { errors: { name: DELETED_STUDENT_MESSAGE } }
+    return { errors: { name: DELETED_STUDENT_MESSAGE }, values }
   }
 
   // 削除後に「在籍に戻す」で復元された生徒が再ログインした場合は、
@@ -138,6 +137,12 @@ export async function registerStudent(
     if (lineUserId) await admin.from('students').update({ line_user_id: lineUserId }).eq('id', unlinked[0].id)
     linkToBentoRosterAfterResponse(unlinked[0].id)
     redirect('/')
+  }
+
+  // 在籍中のほかの寮生と同じ携帯番号は登録させない（在籍に戻された本人のつなぎ直しは上で済んでいる）
+  const { data: samePhone } = await admin.from('students').select('id').eq('is_enrolled', true).eq('phone', phone).limit(1)
+  if (samePhone && samePhone.length > 0) {
+    return { errors: { phone: DUPLICATE_PHONE_MESSAGE }, values }
   }
 
   const { data: student, error } = await admin
