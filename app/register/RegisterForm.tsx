@@ -2,6 +2,14 @@
 
 import { useActionState, useState } from 'react'
 import { registerStudent, type RegisterState } from '@/app/actions/register'
+import {
+  FURIGANA_HINT,
+  NAME_HINT,
+  PHONE_HINT,
+  autoFixNote,
+  normalizeFurigana,
+  normalizePhone,
+} from '@/utils/studentFields'
 
 const CLUB_OPTIONS = ['無所属', '野球部', '男子バレー部', '女子バレー部', '男子バスケ部', '女子バスケ部', '弓道部', '剣道部', '教師']
 
@@ -17,6 +25,8 @@ function Field({
   hint,
   error,
   required = true,
+  defaultValue,
+  autoFix,
 }: {
   label: string
   name: string
@@ -26,7 +36,11 @@ function Field({
   hint?: string
   error?: string
   required?: boolean
+  defaultValue?: string
+  // 入力欄を離れたときに自動で整える（ふりがなのスペース、携帯番号の全角など）
+  autoFix?: 'furigana' | 'phone'
 }) {
+  const [note, setNote] = useState<string | null>(null)
   return (
     <div>
       <label htmlFor={name} className="block text-sm font-medium text-gray-700 mb-1">
@@ -41,6 +55,15 @@ function Field({
         inputMode={inputMode}
         placeholder={placeholder}
         required={required}
+        defaultValue={defaultValue}
+        onFocus={() => setNote(null)}
+        onBlur={e => {
+          if (!autoFix) return
+          const before = e.currentTarget.value
+          const after = autoFix === 'furigana' ? normalizeFurigana(before) : normalizePhone(before)
+          e.currentTarget.value = after
+          setNote(autoFixNote(autoFix, before, after))
+        }}
         className={`w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors ${
           error
             ? 'border-red-400 focus:ring-red-400'
@@ -48,6 +71,7 @@ function Field({
         }`}
       />
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {!error && note && <p className="mt-1 text-xs text-blue-700">{note}</p>}
     </div>
   )
 }
@@ -59,6 +83,8 @@ export default function RegisterForm() {
   )
   const [selectedClub, setSelectedClub] = useState('')
   const isTeacher = selectedClub === '教師'
+  // エラーで戻ったとき、送信後にフォームが空に戻っても入力し直さずに済むよう、送った内容を初期値にする
+  const v = state?.values
 
   return (
     <form action={action} className="space-y-4">
@@ -66,14 +92,18 @@ export default function RegisterForm() {
         label="氏名"
         name="name"
         placeholder="山田 太郎"
-        hint="姓と名の間に半角スペースを入力してください"
+        hint={NAME_HINT}
         error={state?.errors?.name}
+        defaultValue={v?.name}
       />
       <Field
         label="ふりがな"
         name="furigana"
-        placeholder="やまだ たろう"
+        placeholder="やまだたろう"
+        hint={FURIGANA_HINT}
         error={state?.errors?.furigana}
+        defaultValue={v?.furigana}
+        autoFix="furigana"
       />
       <Field
         label="携帯番号"
@@ -81,8 +111,10 @@ export default function RegisterForm() {
         type="tel"
         inputMode="tel"
         placeholder="09012345678"
-        hint="ハイフン不要"
+        hint={PHONE_HINT}
         error={state?.errors?.phone}
+        defaultValue={v?.phone}
+        autoFix="phone"
       />
       <div>
         <label
@@ -95,7 +127,8 @@ export default function RegisterForm() {
           id="dormitory"
           name="dormitory"
           required
-          defaultValue=""
+          key={`dormitory-${v?.dormitory ?? ''}`}
+          defaultValue={v?.dormitory ?? ''}
           className={`w-full border rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 transition-colors ${
             state?.errors?.dormitory
               ? 'border-red-400 focus:ring-red-400'
@@ -119,7 +152,8 @@ export default function RegisterForm() {
           id="club"
           name="club"
           required
-          defaultValue=""
+          key={`club-${v?.club ?? ''}`}
+          defaultValue={v?.club ?? ''}
           onChange={e => setSelectedClub(e.target.value)}
           className={`w-full border rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 transition-colors ${
             state?.errors?.club
@@ -149,7 +183,8 @@ export default function RegisterForm() {
             id="enrollment_year"
             name="enrollment_year"
             required
-            defaultValue=""
+            key={`enrollment_year-${v?.enrollment_year ?? ''}`}
+            defaultValue={v?.enrollment_year ?? ''}
             className={`w-full border rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 transition-colors ${
               state?.errors?.enrollment_year
                 ? 'border-red-400 focus:ring-red-400'

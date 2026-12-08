@@ -6,9 +6,20 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { isAdmin } from '@/utils/isAdmin'
 import { lineUserIdOf } from '@/utils/studentLineLink'
+import {
+  DUPLICATE_PHONE_MESSAGE,
+  normalizeFurigana,
+  normalizeName,
+  normalizePhone,
+  validateFurigana,
+  validateName,
+  validatePhone,
+} from '@/utils/studentFields'
 
 export type UpdateStudentState = {
   success?: boolean
+  // 保存した（整えた）氏名・ふりがな・携帯番号。画面の入力欄をこの値にそろえる
+  saved?: { name: string; furigana: string; phone: string }
   errors?: {
     name?: string
     furigana?: string
@@ -45,10 +56,9 @@ export async function updateStudent(
   if (!(await checkAdmin())) return { errors: { name: '権限がありません' } }
 
   const studentId = formData.get('student_id') as string
-  const name = (formData.get('name') as string)?.trim().replace(/　/g, ' ')
-  const furigana = (formData.get('furigana') as string)?.trim()
-  const rawPhone = (formData.get('phone') as string) ?? ''
-  const phone = rawPhone.replace(/[-\s]/g, '')
+  const name = normalizeName(formData.get('name') as string)
+  const furigana = normalizeFurigana(formData.get('furigana') as string)
+  const phone = normalizePhone(formData.get('phone') as string)
   const dormitory = (formData.get('dormitory') as string)?.trim()
   const enrollmentYearStr = (formData.get('enrollment_year') as string)?.trim()
   const club = (formData.get('club') as string)?.trim()
@@ -56,23 +66,36 @@ export async function updateStudent(
 
   const errors: NonNullable<UpdateStudentState>['errors'] = {}
   const currentYear = new Date().getFullYear()
+  const admin = createAdminClient()
 
-  if (!name || name.replace(/[\s　]/g, '').length === 0) {
+  // 氏名・ふりがな・携帯番号の決まり（新規登録と同じ）は、書き換えた欄にだけかける。
+  // 決まりができる前のデータ（スペースのない氏名、10桁の番号など）のままでも、ほかの欄（部屋番号など）は直せるようにする
+  const { data: current } = await admin.from('students').select('name, furigana, phone').eq('id', studentId).maybeSingle()
+  if (!current) return { errors: { name: '寮生が見つかりません。ページを開き直してください。' } }
+
+  if (name !== normalizeName(current.name)) {
+    const e = validateName(name)
+    if (e) errors.name = e
+  } else if (!name) {
     errors.name = '氏名を入力してください'
-  } else if (name.length > 30) {
-    errors.name = '30文字以内で入力してください'
   }
-
-  if (!furigana) {
+  if (furigana !== normalizeFurigana(current.furigana)) {
+    const e = validateFurigana(furigana)
+    if (e) errors.furigana = e
+  } else if (!furigana) {
     errors.furigana = 'ふりがなを入力してください'
-  } else if (!/^[ぁ-んー\s　]+$/.test(furigana)) {
-    errors.furigana = 'ひらがなで入力してください'
   }
-
-  if (!phone) {
-    errors.phone = '電話番号を入力してください'
-  } else if (!/^0\d{9,10}$/.test(phone)) {
-    errors.phone = '正しい携帯番号を入力してください（例: 09012345678）'
+  if (phone !== normalizePhone(current.phone)) {
+    const e = validatePhone(phone)
+    if (e) {
+      errors.phone = e
+    } else {
+      const { data: samePhone } = await admin
+        .from('students').select('id').eq('is_enrolled', true).eq('phone', phone).neq('id', studentId).limit(1)
+      if (samePhone && samePhone.length > 0) errors.phone = DUPLICATE_PHONE_MESSAGE
+    }
+  } else if (!phone) {
+    errors.phone = '携帯番号を入力してください'
   }
 
   if (!dormitory) {
@@ -98,7 +121,6 @@ export async function updateStudent(
 
   if (Object.keys(errors).length > 0) return { errors }
 
-  const admin = createAdminClient()
   const { error } = await admin
     .from('students')
     .update({
@@ -118,7 +140,7 @@ export async function updateStudent(
   }
 
   revalidatePath('/admin')
-  return { success: true }
+  return { success: true, saved: { name, furigana, phone } }
 }
 
 export async function deleteStudent(studentId: string): Promise<void> {
