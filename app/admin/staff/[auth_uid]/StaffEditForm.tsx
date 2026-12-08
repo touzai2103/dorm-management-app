@@ -90,6 +90,7 @@ function StaffEditFormInner({
   const [errors, setErrors] = useState<FieldErrors>({})
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const valuesRef = useRef(values)
 
   const [rolePending, startRole] = useTransition()
   const [deletePending, startDelete] = useTransition()
@@ -129,9 +130,15 @@ function StaffEditFormInner({
     }, 800)
   }
 
-  function handleChange(field: keyof FieldValues, value: string) {
-    const next = { ...values, [field]: value }
+  // 日本語入力の変換中は保存を予約しない（変換が確定したときに保存する）
+  function handleChange(field: keyof FieldValues, value: string, composing = false) {
+    const next = { ...valuesRef.current, [field]: value }
+    valuesRef.current = next
     setValues(next)
+    if (composing) {
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+      return
+    }
     scheduleAutosave(next)
   }
 
@@ -193,7 +200,8 @@ function StaffEditFormInner({
             <input
               id="name" name="name" type="text"
               value={values.name}
-              onChange={e => handleChange('name', e.target.value)}
+              onChange={e => handleChange('name', e.target.value, (e.nativeEvent as InputEvent).isComposing ?? false)}
+              onCompositionEnd={e => handleChange('name', e.currentTarget.value)}
               placeholder="山田 太郎"
               required
               className={inputClass(errors.name)}
@@ -208,7 +216,8 @@ function StaffEditFormInner({
             <input
               id="furigana" name="furigana" type="text"
               value={values.furigana}
-              onChange={e => handleChange('furigana', e.target.value)}
+              onChange={e => handleChange('furigana', e.target.value, (e.nativeEvent as InputEvent).isComposing ?? false)}
+              onCompositionEnd={e => handleChange('furigana', e.currentTarget.value)}
               placeholder="やまだ たろう"
               required
               className={inputClass(errors.furigana)}
@@ -235,7 +244,8 @@ function StaffEditFormInner({
             <input
               id="phone" name="phone" type="tel" inputMode="tel"
               value={values.phone}
-              onChange={e => handleChange('phone', e.target.value)}
+              onChange={e => handleChange('phone', e.target.value, (e.nativeEvent as InputEvent).isComposing ?? false)}
+              onCompositionEnd={e => handleChange('phone', e.currentTarget.value)}
               placeholder="09012345678"
               required
               className={inputClass(errors.phone)}
@@ -299,11 +309,11 @@ function StaffEditFormInner({
 }
 
 export default function StaffEditForm(props: { staff: Staff; isViewer: boolean }) {
-  const key = [props.staff.name, props.staff.furigana, props.staff.phone, props.staff.role].join('|')
-
+  // スタッフごとに作り直す。保存のたびに作り直すと、入力中の欄から抜けたり日本語の変換が勝手に確定したりするため、
+  // 保存した内容（props）が変わっても作り直さない（入力欄の値は自分の state が正。役割の表示は props を直接使う）
   return (
     <StaffEditFormInner
-      key={key}
+      key={props.staff.auth_uid}
       {...props}
     />
   )

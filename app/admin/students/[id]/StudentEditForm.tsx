@@ -62,7 +62,8 @@ function Field({
   label: string
   name: string
   value: string
-  onChange: (v: string) => void
+  // composing: 日本語入力の変換中なら true（変換中は保存しない）
+  onChange: (v: string, composing: boolean) => void
   type?: string
   placeholder?: string
   inputMode?: React.InputHTMLAttributes<HTMLInputElement>['inputMode']
@@ -89,7 +90,8 @@ function Field({
         inputMode={inputMode}
         placeholder={placeholder}
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={e => onChange(e.target.value, (e.nativeEvent as InputEvent).isComposing ?? false)}
+        onCompositionEnd={e => onChange(e.currentTarget.value, false)}
         required={required}
         className={`w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors disabled:bg-gray-50 disabled:text-gray-500 ${
           error
@@ -124,6 +126,7 @@ function StudentEditFormInner({
   const [errors, setErrors] = useState<FieldErrors>({})
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const valuesRef = useRef(values)
 
   const [deleting, startDelete] = useTransition()
 
@@ -166,9 +169,15 @@ function StudentEditFormInner({
     }, 800)
   }
 
-  function handleChange(field: keyof FieldValues, value: string) {
-    const next = { ...values, [field]: value }
+  // 日本語入力の変換中は保存を予約しない（変換が確定したときに保存する）
+  function handleChange(field: keyof FieldValues, value: string, composing = false) {
+    const next = { ...valuesRef.current, [field]: value }
+    valuesRef.current = next
     setValues(next)
+    if (composing) {
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+      return
+    }
     scheduleAutosave(next)
   }
 
@@ -209,7 +218,7 @@ function StudentEditFormInner({
             label="氏名"
             name="name"
             value={values.name}
-            onChange={v => handleChange('name', v)}
+            onChange={(v, composing) => handleChange('name', v, composing)}
             placeholder="山田 太郎"
             hint="姓と名の間に半角スペースを入力してください"
             error={errors.name}
@@ -218,7 +227,7 @@ function StudentEditFormInner({
             label="ふりがな"
             name="furigana"
             value={values.furigana}
-            onChange={v => handleChange('furigana', v)}
+            onChange={(v, composing) => handleChange('furigana', v, composing)}
             placeholder="やまだ たろう"
             error={errors.furigana}
           />
@@ -228,7 +237,7 @@ function StudentEditFormInner({
             type="tel"
             inputMode="tel"
             value={values.phone}
-            onChange={v => handleChange('phone', v)}
+            onChange={(v, composing) => handleChange('phone', v, composing)}
             placeholder="09012345678"
             hint="ハイフン不要"
             error={errors.phone}
@@ -302,7 +311,7 @@ function StudentEditFormInner({
             label="部屋番号"
             name="room_number"
             value={values.roomNumber}
-            onChange={v => handleChange('roomNumber', v)}
+            onChange={(v, composing) => handleChange('roomNumber', v, composing)}
             required={false}
             error={errors.room_number}
           />
@@ -344,19 +353,11 @@ export default function StudentEditForm(props: {
   isViewer: boolean
   readOnlyNote?: string
 }) {
-  const key = [
-    props.student.name,
-    props.student.furigana,
-    props.student.phone,
-    props.student.dormitory,
-    props.student.enrollment_year,
-    props.student.club,
-    props.student.room_number,
-  ].join('|')
-
+  // 生徒ごとに作り直す。保存のたびに作り直すと、入力中の欄から抜けたり日本語の変換が勝手に確定したりするため、
+  // 保存した内容（props）が変わっても作り直さない（入力欄の値は自分の state が正）
   return (
     <StudentEditFormInner
-      key={key}
+      key={props.student.id}
       {...props}
     />
   )
