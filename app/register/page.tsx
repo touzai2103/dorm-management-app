@@ -1,5 +1,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
+import { createAdminClient } from '@/utils/supabase/admin'
+import { DELETED_STUDENT_MESSAGE, resolveByLineUserId } from '@/utils/studentLineLink'
 import RegisterForm from './RegisterForm'
 
 export default async function RegisterPage() {
@@ -16,6 +18,22 @@ export default async function RegisterPage() {
     .single()
 
   if (existing) redirect('/')
+
+  // 在籍に戻された寮生は元のデータにつなぎ直す。削除された寮生には入力欄を出さず、案内だけを出す
+  const lineLink = await resolveByLineUserId(createAdminClient(), user)
+  if (lineLink.kind === 'relinked') redirect('/')
+  if (lineLink.kind === 'blocked') {
+    return (
+      <div className="min-h-screen bg-gray-50 py-8 px-4">
+        <div className="max-w-sm mx-auto bg-white rounded-2xl shadow-lg p-6">
+          <h1 className="text-xl font-bold text-gray-900 mb-3">登録できません</h1>
+          <p className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+            {DELETED_STUDENT_MESSAGE}
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4">

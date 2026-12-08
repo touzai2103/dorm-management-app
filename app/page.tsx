@@ -9,6 +9,7 @@ import { isBentoOrderOpen } from '@/utils/bento/schedule'
 import { summarize } from '@/utils/bento/orders'
 import { isBentoEnabledFor } from '@/utils/bento/availability'
 import { fetchTodayBento } from '@/utils/bento/todayBento'
+import { resolveByLineUserId } from '@/utils/studentLineLink'
 
 function getJSTToday(): string {
   const jst = new Date(Date.now() + 9 * 60 * 60 * 1000)
@@ -51,12 +52,16 @@ export default async function Home() {
     ])
 
     if (adminRecord) redirect('/admin')
-    if (!authLink) {
+    if (authLink) {
+      studentId = authLink.student_id
+    } else {
       if (pendingAdmin) redirect('/pending')
-      redirect('/onboarding')
+      // 在籍に戻された寮生はLINEアカウントで元のデータにつなぎ直す。削除された寮生は登録画面で案内を出す
+      const lineLink = await resolveByLineUserId(adminClient, user)
+      if (lineLink.kind === 'blocked') redirect('/register')
+      if (lineLink.kind !== 'relinked') redirect('/onboarding')
+      studentId = lineLink.studentId
     }
-
-    studentId = authLink.student_id
   }
 
   const today = getJSTToday()

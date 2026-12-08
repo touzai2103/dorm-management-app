@@ -26,7 +26,7 @@ export default function RestoreStudentButton({
         steps={[
           {
             title: '在籍に戻す',
-            message: `「${studentName}」を在籍中の生徒に戻しますか？\n戻した後、本人がもう一度ログインして新規登録画面で同じ氏名・電話番号を入力すると、元のデータに紐づけ直されます。`,
+            message: `「${studentName}」を在籍中の生徒に戻しますか？\n戻した後、本人が前と同じLINEアカウントでログインすると、元のデータに紐づけ直されます（別のLINEアカウントの場合は、新規登録画面で同じ氏名・電話番号を入力すると紐づけ直されます）。`,
             confirmLabel: '在籍に戻す',
           },
         ]}

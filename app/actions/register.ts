@@ -5,6 +5,7 @@ import { after } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { linkStudentIfMatched } from '@/utils/appsheet/studentLink'
+import { DELETED_STUDENT_MESSAGE, lineUserIdOf, matchesDeletedStudent } from '@/utils/studentLineLink'
 
 // 登録が終わったあとで、弁当アプリ（AppSheet）の名簿と照合する。
 // 失敗しても登録には影響させない（照合できなかった生徒は「弁当注文の管理」に表示され、次に開いたときにも自動で照合を試みる）。
@@ -98,6 +99,13 @@ export async function registerStudent(
   if (!user) redirect('/login')
 
   const admin = createAdminClient()
+  const lineUserId = lineUserIdOf(user)
+
+  // 管理者が削除した寮生と同じ人（同じLINEアカウント、または同じ氏名・電話番号）は登録させない。
+  // 登録し直すときは、管理者が「在籍に戻す」を押す
+  if (await matchesDeletedStudent(admin, lineUserId, name, phone)) {
+    return { errors: { name: DELETED_STUDENT_MESSAGE } }
+  }
 
   // 削除後に「在籍に戻す」で復元された生徒が再ログインした場合は、
   // 新しく作らずに元の生徒データへ紐づけ直す（氏名・電話番号が一致し、紐づけがない在籍中の生徒のみ）
@@ -127,6 +135,7 @@ export async function registerStudent(
       console.error('[register] relink error:', JSON.stringify(relinkError))
       return { errors: { name: '登録に失敗しました。もう一度お試しください。' } }
     }
+    if (lineUserId) await admin.from('students').update({ line_user_id: lineUserId }).eq('id', unlinked[0].id)
     linkToBentoRosterAfterResponse(unlinked[0].id)
     redirect('/')
   }
@@ -159,6 +168,12 @@ export async function registerStudent(
     console.error('[register] student_auth_links insert error:', JSON.stringify(linkError))
     await admin.from('students').delete().eq('id', student.id)
     return { errors: { name: '登録に失敗しました。もう一度お試しください。' } }
+  }
+
+  // LINEユーザーIDは別に書く（列がまだない環境でも登録自体は失敗させない）
+  if (lineUserId) {
+    const { error: lineError } = await admin.from('students').update({ line_user_id: lineUserId }).eq('id', student.id)
+    if (lineError) console.error('[register] line_user_id update error:', JSON.stringify(lineError))
   }
 
   linkToBentoRosterAfterResponse(student.id)
