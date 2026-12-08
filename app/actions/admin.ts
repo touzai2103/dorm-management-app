@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { isAdmin } from '@/utils/isAdmin'
+import { lineUserIdOf } from '@/utils/studentLineLink'
 
 export type UpdateStudentState = {
   success?: boolean
@@ -135,6 +136,14 @@ export async function deleteStudent(studentId: string): Promise<void> {
   await admin.from('students').update({ is_enrolled: false }).eq('id', studentId)
 
   if (link?.auth_uid) {
+    // ログイン用アカウントを消す前に、LINEユーザーIDを寮生のデータに残す
+    // （同じLINEアカウントでの登録し直しを止め、「在籍に戻す」のあとは再ログインだけでつなぎ直すため）
+    const { data: authUser } = await admin.auth.admin.getUserById(link.auth_uid)
+    const lineUserId = lineUserIdOf(authUser?.user)
+    if (lineUserId) {
+      const { error: lineError } = await admin.from('students').update({ line_user_id: lineUserId }).eq('id', studentId)
+      if (lineError) console.error('[deleteStudent] line_user_id update error:', JSON.stringify(lineError))
+    }
     await admin.auth.admin.deleteUser(link.auth_uid)
   }
 
