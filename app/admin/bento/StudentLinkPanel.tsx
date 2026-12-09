@@ -175,7 +175,7 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
       <section className="bg-white rounded-xl shadow-sm px-4 py-4">
         <h2 className="text-sm font-bold text-gray-700">名簿の照合</h2>
         <p className="text-xs text-gray-500 mt-1">
-          寮アプリの生徒が、弁当アプリ（AppSheet）の名簿の誰にあたるかを、電話番号、一致しなければふりがなで自動的に照らし合わせます。照合できた生徒だけが弁当を注文できます。
+          寮アプリの生徒が、弁当注文アプリの名簿の誰にあたるかを、電話番号、一致しなければふりがなで自動的に照らし合わせます。照合できた生徒だけが弁当を注文できます。
         </p>
         <div className="mt-3 flex items-baseline gap-2">
           <span className="text-3xl font-bold text-gray-800">{linkedCount}</span>
@@ -213,7 +213,7 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
         <Section
           title="一致する生徒がいない"
           count={data.unmatchedLocal.length}
-          note="電話番号もふりがなも名簿と一致しませんでした。名簿から本人を選ぶか、AppSheetの登録内容を直してからページを開き直してください。"
+          note="電話番号もふりがなも名簿と一致しませんでした。名簿から本人を選ぶか、弁当注文アプリの登録内容を直してからページを開き直してください。"
         >
           <ul className="divide-y divide-gray-100">
             {data.unmatchedLocal.map(local => (
@@ -227,7 +227,7 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
         <Section
           title="名簿で在籍でなくなった生徒"
           count={data.staleLinks.length}
-          note="照合した名簿の生徒が、AppSheetで退寮済みになっているか、見つかりません。寮アプリ側でも退寮の処理をするか、照合を取り消してください。"
+          note="照合した名簿の生徒が、弁当注文アプリで退寮済みになっているか、見つかりません。寮アプリ側でも退寮の処理をするか、照合を取り消してください。"
         >
           <ul className="divide-y divide-gray-100">
             {data.staleLinks.map(({ local, appsheetName }) => (
@@ -244,7 +244,7 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
             <span className="text-xs font-normal text-gray-400 ml-2">{data.unmatchedAppSheet.length}人</span>
           </summary>
           <p className="px-4 pt-2 text-xs text-gray-500">
-            AppSheetでは在籍中ですが、寮アプリのどの生徒とも照合できていません（まだ寮アプリに登録していない生徒です）。
+            弁当注文アプリでは在籍中ですが、寮アプリのどの生徒とも照合できていません（まだ寮アプリに登録していない生徒です）。
           </p>
           <ul className="divide-y divide-gray-100">
             {data.unmatchedAppSheet.map(s => (

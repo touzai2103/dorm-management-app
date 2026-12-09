@@ -32,7 +32,8 @@ input, select, textarea {
 }
 
 .animate-page-in {
-  animation: page-in 0.18s ease-out both;
+  /* 終わったあとに状態を残さない（both / forwards にすると、ページ全体が合成レイヤーのまま残り、PCで文字がぼやけることがある） */
+  animation: page-in 0.18s ease-out backwards;
 }
 
 @keyframes breathe {

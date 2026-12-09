@@ -27,9 +27,9 @@ export default function UnsentOrdersPanel({ items, isViewer }: { items: UnsentIt
   return (
     <section className="bg-white rounded-xl shadow-sm overflow-hidden">
       <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-        <span className="text-sm font-bold text-gray-700">AppSheetへの送信</span>
+        <span className="text-sm font-bold text-gray-700">弁当注文アプリへの送信</span>
         <p className="text-xs text-gray-500 mt-1">
-          寮アプリで受けた注文は、自動でAppSheetの「注文」「注文詳細」に書き込みます。送れていない注文がここに出ます。
+          寮アプリで受けた注文は、自動で弁当注文アプリに記録します。送れていない注文がここに出ます。
         </p>
       </div>
       {items.length === 0 ? (
