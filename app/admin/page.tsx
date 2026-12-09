@@ -5,7 +5,6 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import AdminMgmt from './components/AdminMgmt'
 import StudentRows from './components/StudentRows'
 import DeletedStudentsSection from './components/DeletedStudentsSection'
-import TableScrollBox from './components/TableScrollBox'
 import { fetchEnrolledStudentsInListOrder, fetchDeletedStudentsInListOrder } from '@/utils/studentOrder'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -230,13 +229,13 @@ export default async function AdminPage() {
 
         {sortedDormEntries.map(({ name: dormitory, students: dStudents }) => (
           <div key={dormitory} className="bg-[#ebe7df] rounded-xl border border-gray-400/60 shadow-sm overflow-hidden">
-            <TableScrollBox storageKey={dormitory}>
+            <div className="overflow-x-auto">
               <table className="text-xs border-separate border-spacing-0 w-full">
                 <thead>
                   <tr>
                     <th
                       style={{ width: nameColWidth, minWidth: nameColWidth }}
-                      className="sticky left-0 top-0 z-20 bg-gray-50 border-b border-r border-gray-200 px-3 py-2 text-center whitespace-nowrap"
+                      className="sticky left-0 z-10 bg-gray-50 border-b border-r border-gray-200 px-3 py-2 text-center whitespace-nowrap"
                     >
                       {/* 「氏名」の見出しは見ればわかるので、寮の名前と人数を置く（表の上の見出し帯はなくした） */}
                       <div className="text-lg font-bold leading-tight text-gray-800">{dormitory}</div>
@@ -247,7 +246,7 @@ export default async function AdminPage() {
                       return (
                         <th
                           key={date}
-                          className={`sticky top-0 z-10 bg-gray-50 border-b border-r border-gray-200 px-0 py-1.5 text-center font-medium min-w-[52px] ${
+                          className={`bg-gray-50 border-b border-r border-gray-200 px-0 py-1.5 text-center font-medium min-w-[52px] ${
                             dow === '土' ? 'text-blue-500' : dow === '日' ? 'text-red-500' : 'text-gray-500'
                           }`}
                         >
@@ -294,7 +293,7 @@ export default async function AdminPage() {
                   />
                 </tbody>
               </table>
-            </TableScrollBox>
+            </div>
           </div>
         ))}
 
