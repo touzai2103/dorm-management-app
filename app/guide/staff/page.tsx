@@ -1,5 +1,7 @@
 import BackLink from '@/app/components/BackLink'
 import AddToHomeButton from '@/app/components/AddToHomeButton'
+import ShareAppUrl from '@/app/components/ShareAppUrl'
+import QRCode from 'qrcode'
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="bg-white rounded-2xl shadow-sm p-5 space-y-3">
@@ -15,7 +17,20 @@ const Row = ({ label, description }: { label: React.ReactNode; description: stri
   </div>
 )
 
-export default function StaffGuidePage() {
+const Step = ({ num, children }: { num: number; children: React.ReactNode }) => (
+  <div className="flex items-start gap-3">
+    <span className="shrink-0 w-6 h-6 rounded-full bg-blue-500 text-white text-xs font-bold flex items-center justify-center mt-0.5">
+      {num}
+    </span>
+    <p className="text-sm text-gray-700 leading-relaxed">{children}</p>
+  </div>
+)
+
+export default async function StaffGuidePage() {
+  // 生徒に渡すこのアプリのURL（本番・開発でそれぞれの環境のURLになる）
+  const appUrl = `${(process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')}/`
+  const qrSvg = await QRCode.toString(appUrl, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })
+
   return (
     <div className="min-h-screen bg-gray-50 animate-page-in">
       <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
@@ -41,22 +56,7 @@ export default function StaffGuidePage() {
             description="一度も申告操作されていない日"
           />
           <p className="text-xs text-gray-500 leading-relaxed">
-            ※ アンバー色のセルは生徒がまだアプリを操作していない日です。スタッフが状況確認の際の目安にしてください。
-          </p>
-          <p className="text-xs text-gray-500 leading-relaxed">
-            ※ 生徒の申告はボタンをタップした時点で自動保存されます。保存ボタンはありません。
-          </p>
-        </Section>
-
-        <Section title="合計行">
-          <p className="text-sm text-gray-700 leading-relaxed">
-            各列の上部に寮ごとの朝食・夕食の申告人数合計が表示されます。食材の手配や発注の目安にご活用ください。
-          </p>
-        </Section>
-
-        <Section title="今日・明日のサマリー">
-          <p className="text-sm text-gray-700 leading-relaxed">
-            一覧の上に、今日・明日の寮ごとの朝食・夕食の人数が大きく表示されます。スマートフォンでは2枚のカード、PC・タブレットでは横長の1行で表示されます。
+            ※ 黄色のセルは生徒がまだアプリを操作していない日です。スタッフが状況確認の際の目安にしてください。
           </p>
         </Section>
 
@@ -81,16 +81,53 @@ export default function StaffGuidePage() {
           </div>
         </Section>
 
-        <Section title="生徒の削除と在籍に戻す">
+        <Section title="新入生が入寮した時">
           <p className="text-sm text-gray-700 leading-relaxed">
-            退寮した生徒は、詳細画面の「このユーザーを削除する」で一覧から外します。削除した生徒はログインできなくなりますが、登録情報や食事の履歴は残り、一覧の下の「削除済みの生徒」から確認できます。
+            生徒の登録は、生徒が自分のスマートフォンで行います。スタッフは登録を案内し、足りない情報を補います。
+          </p>
+          <div className="space-y-3">
+            <Step num={1}>下のボタンでこのアプリのURLをコピーし、LINEで生徒に送ります。その場で渡すときは、QRコードを表示して生徒のカメラで読み取ってもらうこともできます。</Step>
+            <div className="pl-9">
+              <ShareAppUrl url={appUrl} qrSvg={qrSvg} />
+            </div>
+            <Step num={2}>
+              生徒がURLを開き、LINEでログインして「寮生として登録する」を選びます。氏名・ふりがな・携帯番号・所属寮・部活・入学年度を入力して登録すると、すぐに食事の申告ができるようになります。
+            </Step>
+            <Step num={3}>
+              生徒に、このアプリをホーム画面に追加してもらいます（生徒の画面のヘッダーにある「ホーム画面に追加」ボタンから追加できます）。
+            </Step>
+            <Step num={4}>
+              申告一覧表に生徒が表示されたことを確認し、生徒名をタップして部屋番号など、生徒が入力しない項目を入力します。
+            </Step>
+            <Step num={5}>
+              弁当を注文できるようにするには、これまでどおり弁当注文アプリの生徒の名簿に登録したうえで、このアプリの「弁当注文の管理」を開きます。開くと自動で照合されます。「確認が必要な生徒」に出たときは、名簿から本人を選んでください。
+            </Step>
+          </div>
+          <p className="text-xs text-gray-500 leading-relaxed">
+            ※ 弁当の公開設定が「選んだ生徒だけ」のときは、公開設定の一覧でその生徒をオンにしないと、注文ボタンが表示されません。
+          </p>
+          <p className="text-xs text-gray-500 leading-relaxed">
+            ※ 氏名・ふりがな・携帯番号の入力の決まりは、上の「生徒情報の管理」と同じです。生徒が間違えて登録したときは、詳細画面で直せます。
+          </p>
+        </Section>
+
+        <Section title="卒業生が退寮した時">
+          <div className="space-y-3">
+            <Step num={1}>申告一覧表で退寮する生徒の名前をタップし、詳細画面を開きます。</Step>
+            <Step num={2}>
+              画面の下の「このユーザーを削除する」を押し、確認が2回出るので、どちらも「削除する」を押します。生徒は一覧から外れ、このアプリにログインできなくなります。
+            </Step>
+            <Step num={3}>これまでどおり、弁当注文アプリの生徒の名簿でも退寮の処理をします。</Step>
+          </div>
+          <p className="text-sm text-gray-700 leading-relaxed">
+            削除した生徒の登録情報や食事の履歴は消えずに残り、申告一覧表の下の「削除済みの生徒」から確認できます。
           </p>
           <div className="space-y-2 text-sm text-gray-700 leading-relaxed">
             <p>
-              <span className="font-bold">在籍に戻す</span>…削除済みの生徒の詳細画面から戻せます。生徒が同じLINEアカウントでログインし直すと、元のデータにそのままつながります。
+              <span className="font-bold">間違えて削除したとき</span>…「削除済みの生徒」から生徒を開き、「在籍に戻す」を押します。生徒が同じLINEアカウントでログインし直すと、元のデータにそのままつながります。
             </p>
             <p>
-              <span className="font-bold">完全に削除する</span>…削除済みの生徒のデータを消します。元に戻せません。
+              <span className="font-bold">データも消したいとき</span>…「削除済みの生徒」から生徒を開き、「完全に削除する」を押します。登録情報や食事の履歴がすべて消え、元に戻せません。
             </p>
           </div>
           <p className="text-xs text-gray-500 leading-relaxed">
@@ -100,8 +137,8 @@ export default function StaffGuidePage() {
 
         <Section title="弁当注文の管理">
           <p className="text-sm text-gray-700 leading-relaxed">
-            生徒は寮アプリから翌日分の弁当を注文できます（前日の18時〜24時）。
-            寮アプリで受けた注文は、タブレットで使っている「弁当注文アプリ」に自動で記録されます。そのため、毎日の注文一覧や毎月の請求書は、これまでどおり弁当注文アプリで確認できます。
+            生徒はこのアプリから翌日分の弁当を注文できます（前日の18時〜24時）。
+            このアプリで受けた注文は、タブレットで使っている「弁当注文アプリ」に自動で記録されます。そのため、毎日の注文一覧や毎月の請求書は、これまでどおり弁当注文アプリで確認できます。
           </p>
           <p className="text-sm text-gray-700 leading-relaxed">
             ヘッダー左側の「弁当注文の管理」ボタンから、次のものを確認・設定します。
@@ -114,18 +151,18 @@ export default function StaffGuidePage() {
               <span className="font-bold">公開設定</span>…生徒の画面に弁当の注文ボタンを出すかどうかを決めます。「公開しない」「選んだ生徒だけ」「全員に公開」から選びます。「全員に公開」は確認のあとに切り替わります。先生（部活が「教師」）は対象外です。
             </p>
             <p>
-              <span className="font-bold">弁当注文アプリへの送信</span>…寮アプリで受けた注文のうち、通信の不具合などで弁当注文アプリに記録できなかったものが一覧に出ます。「まとめて再送する」で送り直してください。送れていない注文があると、管理画面のヘッダーに赤い件数表示が出ます。
+              <span className="font-bold">弁当注文アプリへの送信</span>…このアプリで受けた注文のうち、通信の不具合などで弁当注文アプリに記録できなかったものが一覧に出ます。「まとめて再送する」で送り直してください。送れていない注文があると、管理画面のヘッダーに赤い件数表示が出ます。
             </p>
             <p>
-              <span className="font-bold">名簿の照合</span>…寮アプリに登録した生徒が、弁当注文アプリの生徒の名簿の誰にあたるかを、電話番号（一致しなければふりがな）で自動的に照らし合わせます。照合できた生徒だけが弁当を注文できます（請求書を正しい生徒に付けるため）。
+              <span className="font-bold">名簿の照合</span>…このアプリに登録した生徒が、弁当注文アプリの生徒の名簿の誰にあたるかを、電話番号（一致しなければふりがな）で自動的に照らし合わせます。照合できた生徒だけが弁当を注文できます（請求書を正しい生徒に付けるため）。
               「確認が必要な生徒」が出たときは、名簿から本人を選んでください。照合先が間違っていたときは「照合済みの生徒」から変更できます。
             </p>
           </div>
           <p className="text-xs text-gray-500 leading-relaxed">
-            ※ 24時以降の変更・取消の連絡を受けたときは、寮アプリでは直せません。これまでどおり、弁当注文アプリで直接修正してください。
+            ※ 24時以降の変更・取消の連絡を受けたときは、このアプリでは直せません。これまでどおり、弁当注文アプリで直接修正してください。
           </p>
           <p className="text-xs text-gray-500 leading-relaxed">
-            ※ 生徒の氏名・ふりがな・電話番号・在籍の変更は、弁当注文アプリの生徒の名簿で行ってください。照合はその名簿をもとに行います。なお、弁当注文アプリの名簿の電話番号は保護者（請求先）の番号、寮アプリの携帯番号は生徒本人の番号です。
+            ※ 生徒の氏名・ふりがな・電話番号・在籍の変更は、弁当注文アプリの生徒の名簿で行ってください。照合はその名簿をもとに行います。なお、弁当注文アプリの名簿の電話番号は保護者（請求先）の番号、このアプリの携帯番号は生徒本人の番号です。
           </p>
         </Section>
 
