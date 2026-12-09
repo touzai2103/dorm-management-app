@@ -158,7 +158,7 @@ export default async function AdminPage() {
             return (
               <div key={date} className="bg-white rounded-2xl shadow-sm p-4">
                 <div className="flex items-center gap-3 mb-3">
-                  <div className={`w-14 h-14 rounded-xl flex items-center justify-center text-lg font-bold shrink-0 ${
+                  <div className={`w-14 h-14 rounded-full flex items-center justify-center text-lg font-bold shrink-0 ${
                     i === 0 ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-600'
                   }`}>
                     {i === 0 ? '今日' : '明日'}
@@ -187,6 +187,42 @@ export default async function AdminPage() {
                     </div>
                   )
                 })}
+              </div>
+            )
+          })}
+        </div>
+
+        {/* PC・タブレットで表示：今日・明日のサマリーを1行にまとめる */}
+        <div className="hidden md:flex bg-white rounded-2xl shadow-sm divide-x divide-gray-100">
+          {[today, addDays(today, 1)].map((date, i) => {
+            const { short, dow } = formatDateLabel(date)
+            return (
+              <div key={date} className="flex-1 flex items-center gap-5 px-5 py-4 min-w-0">
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center text-base font-bold ${
+                    i === 0 ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-600'
+                  }`}>
+                    {i === 0 ? '今日' : '明日'}
+                  </div>
+                  <div className="text-3xl font-bold text-gray-900 leading-none whitespace-nowrap">
+                    {short}<span className="ml-1 text-sm font-normal text-gray-500">({dow})</span>
+                  </div>
+                </div>
+                <div className="flex flex-1 flex-col items-start gap-2 lg:flex-row lg:items-center lg:justify-around lg:gap-4">
+                  {sortedDormEntries.map(({ name: dorm, students: dStudents }) => {
+                    const bf = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.breakfast).length
+                    const dn = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.dinner).length
+                    return (
+                      <div key={dorm} className="flex items-baseline gap-3 whitespace-nowrap">
+                        <span className="text-xs text-gray-400">{dorm}</span>
+                        <span className="text-xs text-gray-400">朝食</span>
+                        <span className="text-3xl font-bold text-gray-800 leading-none">{bf}</span>
+                        <span className="text-xs text-gray-400">夕食</span>
+                        <span className="text-3xl font-bold text-gray-800 leading-none">{dn}</span>
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             )
           })}

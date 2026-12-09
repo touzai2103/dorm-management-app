@@ -62,9 +62,6 @@ export default async function StudentGuidePage() {
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 leading-relaxed">
             {deadlineExample()}
           </div>
-          <p className="text-sm text-gray-700 leading-relaxed">
-            締切後にどうしても変更が必要な場合は、<span className="font-bold text-gray-900">グループLINEでスタッフに申請</span>してください。
-          </p>
         </Section>
 
         {showBento && <Section title="昼食（弁当）の注文">
