@@ -11,11 +11,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: '#f9fafb',
     theme_color: '#ebe7df',
     icons: [
-      {
-        src: '/logo.png',
-        sizes: 'any',
-        type: 'image/png',
-      },
+      // ホーム画面に追加したときのアイコン（Android）。iPhone は app/apple-icon.png を使う
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
   }
 }
