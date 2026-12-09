@@ -5,6 +5,7 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import AdminMgmt from './components/AdminMgmt'
 import StudentRows from './components/StudentRows'
 import DeletedStudentsSection from './components/DeletedStudentsSection'
+import TableScrollBox from './components/TableScrollBox'
 import { fetchEnrolledStudentsInListOrder, fetchDeletedStudentsInListOrder } from '@/utils/studentOrder'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -108,7 +109,11 @@ export default async function AdminPage() {
   })
   const nameColWidth = Math.max(
     60,
-    ...['氏名', '合計', ...allStudents.map(s => s.name), ...clubHeaderLabels].map(estimateTextWidth)
+    ...['合計', ...allStudents.map(s => s.name), ...clubHeaderLabels].map(estimateTextWidth),
+    // 左上の見出し：寮の名前（text-lg なので約1.5倍）と、その下の人数
+    ...sortedDormEntries.map(({ name, students: dStudents }) =>
+      Math.max(Math.ceil(estimateTextWidth(name) * 1.5), estimateTextWidth(`${dStudents.length}人`))
+    ),
   ) + 24
 
   return (
@@ -141,12 +146,7 @@ export default async function AdminPage() {
           >
             使い方ガイド
           </a>
-          <a
-            href="/api/admin/csv"
-            className="hidden md:block rounded-full border border-gray-400 px-3 py-1.5 text-xs text-gray-600 hover:border-gray-600 hover:text-gray-800 hover:bg-gray-100 active:scale-95 active:bg-gray-200 transition-all"
-          >
-            CSV出力
-          </a>
+          {/* CSV出力（/api/admin/csv）は使われていないため休眠中。再開するときはここにボタンを戻す */}
         </div>
       </header>
 
@@ -229,36 +229,35 @@ export default async function AdminPage() {
         </div>
 
         {sortedDormEntries.map(({ name: dormitory, students: dStudents }) => (
-          <div key={dormitory} className="bg-[#ebe7df] rounded-xl shadow-sm overflow-hidden">
-            <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-              <span className="text-sm font-bold text-gray-700">{dormitory}</span>
-              <span className="text-xs text-gray-400 ml-2">{dStudents.length}人</span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="text-xs border-collapse w-full">
+          <div key={dormitory} className="bg-[#ebe7df] rounded-xl border border-gray-400/60 shadow-sm overflow-hidden">
+            <TableScrollBox storageKey={dormitory}>
+              <table className="text-xs border-separate border-spacing-0 w-full">
                 <thead>
                   <tr>
                     <th
                       style={{ width: nameColWidth, minWidth: nameColWidth }}
-                      className="sticky left-0 z-10 bg-gray-50 border-b border-r border-gray-100 px-3 py-2 text-left font-medium text-gray-500 whitespace-nowrap"
+                      className="sticky left-0 top-0 z-20 bg-gray-50 border-b border-r border-gray-200 px-3 py-2 text-center whitespace-nowrap"
                     >
-                      氏名
+                      {/* 「氏名」の見出しは見ればわかるので、寮の名前と人数を置く（表の上の見出し帯はなくした） */}
+                      <div className="text-lg font-bold leading-tight text-gray-800">{dormitory}</div>
+                      <div className="text-xs font-normal text-gray-500">{dStudents.length}人</div>
                     </th>
                     {dates.map(date => {
                       const { short, dow } = formatDateLabel(date)
-                      const isWeekend = dow === '土' || dow === '日'
                       return (
                         <th
                           key={date}
-                          className={`border-b border-r border-gray-100 px-1 py-1.5 text-center font-medium min-w-[52px] ${
-                            isWeekend ? 'text-blue-400' : 'text-gray-500'
+                          className={`sticky top-0 z-10 bg-gray-50 border-b border-r border-gray-200 px-0 py-1.5 text-center font-medium min-w-[52px] ${
+                            dow === '土' ? 'text-blue-500' : dow === '日' ? 'text-red-500' : 'text-gray-500'
                           }`}
                         >
                           <div className="font-bold text-sm">{short}</div>
                           <div className="text-[10px]">({dow})</div>
-                          <div className="flex justify-center gap-0.5 mt-1 text-gray-400 font-normal">
-                            <span>朝</span><span>|</span><span>夕</span>
+                          {/* 下の ●・✕ と縦の位置がそろうよう、セルと同じ並べ方（左右に均等、間に区切り）にする */}
+                          <div className="flex items-center w-full mt-1 text-gray-400 font-normal">
+                            <span className="flex-1 text-center">朝</span>
+                            <span className="text-gray-300">|</span>
+                            <span className="flex-1 text-center">夕</span>
                           </div>
                         </th>
                       )
@@ -266,10 +265,10 @@ export default async function AdminPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="bg-gray-50 border-b-2 border-gray-200">
+                  <tr className="bg-gray-50">
                     <td
                       style={{ width: nameColWidth, minWidth: nameColWidth }}
-                      className="sticky left-0 z-10 bg-gray-50 border-r border-gray-200 px-3 py-2 font-bold text-gray-600 whitespace-nowrap"
+                      className="sticky left-0 z-10 bg-gray-50 border-b-2 border-r border-gray-200 px-3 py-2 font-bold text-gray-600 whitespace-nowrap text-right"
                     >
                       合計
                     </td>
@@ -277,7 +276,7 @@ export default async function AdminPage() {
                       const bf = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.breakfast).length
                       const dn = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.dinner).length
                       return (
-                        <td key={date} className="border-r border-gray-200 p-0 text-center">
+                        <td key={date} className="border-b-2 border-r border-gray-200 p-0 text-center">
                           <div className="flex justify-center items-center w-full py-2 text-base">
                             <span className={`flex-1 text-center ${bf > 0 ? 'text-gray-800 font-bold' : 'text-gray-400'}`}>{bf}</span>
                             <span className="text-gray-300">|</span>
@@ -295,7 +294,7 @@ export default async function AdminPage() {
                   />
                 </tbody>
               </table>
-            </div>
+            </TableScrollBox>
           </div>
         ))}
 

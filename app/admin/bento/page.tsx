@@ -123,7 +123,7 @@ async function LinkSection({ excludedTeacherCount, isViewer }: { excludedTeacher
     }
   } catch (e) {
     console.error('[BentoAdminPage] link load error:', e)
-    return <ErrorBox text="弁当アプリ（AppSheet）の名簿、または寮アプリの生徒を読み込めませんでした。時間をおいてページを開き直してください。" />
+    return <ErrorBox text="弁当注文アプリの名簿、または寮アプリの生徒を読み込めませんでした。時間をおいてページを開き直してください。" />
   }
   return <StudentLinkPanel data={data} isViewer={isViewer} />
 }

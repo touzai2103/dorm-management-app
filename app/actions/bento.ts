@@ -35,7 +35,7 @@ export async function linkStudentManually(
     appsheetStudents = await fetchAppSheetStudents()
   } catch (e) {
     console.error('[linkStudentManually] AppSheet read error:', e)
-    return { error: '弁当アプリ（AppSheet）の名簿を読み込めませんでした。' }
+    return { error: '弁当注文アプリの名簿を読み込めませんでした。' }
   }
   const target = appsheetStudents.find(s => s.id === appsheetId)
   if (!target || !target.isEnrolled) return { error: '名簿で在籍中の生徒ではありません' }

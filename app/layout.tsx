@@ -21,7 +21,9 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  title: "学生寮 食事申告アプリ",
+  title: "DORM",
+  // iPhoneで「ホーム画面に追加」したときの名前
+  appleWebApp: { title: "DORM" },
   description: "私たちの生活は誰かの仕事で成り立っています",
 };
 

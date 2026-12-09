@@ -63,7 +63,7 @@ export default function StudentRows({
               setNavigatingId(s.id)
               router.push(`/admin/students/${s.id}`)
             }}
-            className={`cursor-pointer transition-all duration-150 ${
+            className={`group cursor-pointer transition-all duration-150 ${
               isNavigating
                 ? 'bg-gray-200 opacity-50'
                 : `${baseRow} hover:bg-blue-50/40`
@@ -76,7 +76,7 @@ export default function StudentRows({
                 minWidth: nameColWidth,
               }}
               className={`sticky left-0 z-10 border-r border-gray-100 px-3 py-2 font-medium text-gray-800 whitespace-nowrap transition-all duration-150 ${
-                isNavigating ? 'bg-gray-200' : `${baseSticky} group-hover:bg-blue-50/40`
+                isNavigating ? 'bg-gray-200' : `${baseSticky} group-hover:bg-[#f9fbff]`
               }`}
             >
               {s.name}
