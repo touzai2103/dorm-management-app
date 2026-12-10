@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { BACK_BUTTON_CLASS, BackChevron } from '@/app/components/BackLink'
 
@@ -35,8 +36,18 @@ const AndroidIcon = () => (
   </svg>
 )
 
+// LINEアプリの中のブラウザ（「ホーム画面に追加」がない）で開いているか
+function isLineInAppBrowser(): boolean {
+  return / Line\//i.test(navigator.userAgent)
+}
+
 export default function InstallPage() {
   const router = useRouter()
+  // LINEの中で開いているときだけ、外のブラウザで開き直すためのURLを入れる
+  const [externalUrl, setExternalUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (isLineInAppBrowser()) setExternalUrl(`${window.location.origin}/?openExternalBrowser=1`)
+  }, [])
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -58,6 +69,20 @@ export default function InstallPage() {
         </header>
 
         <div className="p-4 space-y-4">
+          {externalUrl && (
+            <div role="alert" className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 space-y-2 text-sm text-amber-800">
+              <p className="font-bold">LINEの中で開いているため、このままではホーム画面に追加できません。</p>
+              <p>下のボタンを押して、Safari や Chrome で開き直してください。開かないときは、画面右下（または右上）のメニューから「ブラウザで開く」を選んでください。</p>
+              {/* openExternalBrowser=1 を付けたURLは、LINEがアプリの外のブラウザで開く（画面内の移動ではなく、ページを読み込み直す必要があるため a を使う） */}
+              <a
+                href={externalUrl}
+                className="block w-full rounded-xl bg-blue-600 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-700 active:scale-95 active:bg-blue-800 transition-all duration-100"
+              >
+                Safari・Chromeで開き直す
+              </a>
+            </div>
+          )}
+
           <p className="text-sm text-gray-500">
             このアプリをスマートフォンのホーム画面に追加すると、アプリのように起動できます。お使いのOS・ブラウザに合った手順をご確認ください。
           </p>
