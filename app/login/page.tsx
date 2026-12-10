@@ -1,5 +1,14 @@
 import Image from 'next/image'
 
+// 画面には英語のエラー名を出さず、ふつうの言葉で案内する
+const ERROR_MESSAGES: Record<string, string> = {
+  invalid_state:
+    'ログインを確認できませんでした。Safari（またはChrome）でこのページを開き直し、もう一度「LINEでログイン」を押してください。',
+  line_cancelled: 'LINEでのログインが取り消されました。もう一度「LINEでログイン」を押してください。',
+}
+const DEFAULT_ERROR_MESSAGE =
+  'ログインできませんでした。少し時間をおいて、もう一度「LINEでログイン」を押してください。'
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -25,8 +34,11 @@ export default async function LoginPage({
         </div>
 
         {error && (
-          <div className="text-sm text-red-600 bg-red-50 rounded-lg px-4 py-2 text-center">
-            エラー: {error}
+          <div
+            role="alert"
+            className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-2"
+          >
+            {ERROR_MESSAGES[error] ?? DEFAULT_ERROR_MESSAGE}
           </div>
         )}
 

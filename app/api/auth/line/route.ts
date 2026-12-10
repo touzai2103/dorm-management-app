@@ -1,6 +1,9 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // retry=1：別のブラウザに戻ってきたため、コールバックから自動でやり直したとき
+  const isRetry = request.nextUrl.searchParams.get('retry') === '1'
+
   const state = crypto.randomUUID()
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
 
@@ -22,5 +25,17 @@ export async function GET() {
     maxAge: 300,
     path: '/',
   })
+  if (isRetry) {
+    // やり直しは1回だけ（失敗が続いても行ったり来たりしないように）
+    response.cookies.set('line_oauth_retry', '1', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 300,
+      path: '/',
+    })
+  } else {
+    response.cookies.delete('line_oauth_retry')
+  }
   return response
 }
