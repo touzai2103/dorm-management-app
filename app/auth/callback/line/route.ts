@@ -9,8 +9,21 @@ export async function GET(request: NextRequest) {
 
   console.log('[LINE callback] code:', !!code, 'state match:', state === storedState, 'storedState:', !!storedState)
 
+  // LINEの画面で「キャンセル」などを押したとき
+  if (searchParams.get('error')) {
+    return NextResponse.redirect(`${origin}/login?error=line_cancelled`)
+  }
+
   if (!code || !state || state !== storedState) {
-    return NextResponse.redirect(`${origin}/login?error=invalid_state`)
+    // iPhoneなどでは、LINEアプリで承認したあと、ログインを始めたのとは別のブラウザ
+    // （普段使うブラウザやLINEの中のブラウザ）に戻ってくることがあり、state の Cookie がない。
+    // 受け取ったコードは使わずに捨て、戻ってきたこのブラウザで最初からやり直す（1回だけ）。
+    if (!request.cookies.get('line_oauth_retry')) {
+      return NextResponse.redirect(`${origin}/api/auth/line?retry=1`)
+    }
+    const response = NextResponse.redirect(`${origin}/login?error=invalid_state`)
+    response.cookies.delete('line_oauth_retry')
+    return response
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
@@ -77,5 +90,6 @@ export async function GET(request: NextRequest) {
   // Supabase がトークンを検証し /auth/callback?code=... へ転送してくれる
   const response = NextResponse.redirect(linkData.properties.action_link)
   response.cookies.delete('line_oauth_state')
+  response.cookies.delete('line_oauth_retry')
   return response
 }
