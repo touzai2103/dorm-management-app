@@ -27,8 +27,9 @@ const Step = ({ num, children }: { num: number; children: React.ReactNode }) => 
 )
 
 export default async function StaffGuidePage() {
-  // 生徒に渡すこのアプリのURL（本番・開発でそれぞれの環境のURLになる）
-  const appUrl = `${(process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')}/`
+  // 生徒に渡すこのアプリのURL（本番・開発でそれぞれの環境のURLになる）。
+  // openExternalBrowser=1 を付けると、LINEで押したときにLINEの中ではなく Safari・Chrome で開く（ホーム画面に追加できるように）
+  const appUrl = `${(process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')}/?openExternalBrowser=1`
   const qrSvg = await QRCode.toString(appUrl, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })
 
   return (
