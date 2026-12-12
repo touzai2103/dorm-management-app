@@ -115,7 +115,7 @@
   - 変換中（`isComposing`）は保存を予約せず、変換が確定したとき（`onCompositionEnd`）に保存する。
   - 保存し終わっても、フォームを作り直さない（`key` に保存した値を入れない。人やデータごとのIDだけにする）。作り直すと、変換中の文字が勝手に確定したり、入力中の欄から抜けたりする。
 - **指で広げて拡大できるようにする。** `viewport` に `maximumScale` や `userScalable: false` を付けない（文字が小さくて読みにくい人のため）。
-  - iPhone は16pxより小さい文字の入力欄を押すと画面を自動で拡大するので、スマホ・タブレットでは入力欄の文字を16pxにしている（`app/globals.css`）。入力欄に `text-sm` などを付けても、スマホでは16pxになる。
+  - iPhone・iPad は16pxより小さい文字の入力欄を押すと画面を自動で拡大するので、iPhone・iPad では入力欄の文字を16pxにしている（`app/globals.css`、`@supports (-webkit-touch-callout: none)` で見分ける）。入力欄に `text-sm` などを付けても、iPhone・iPad では16pxになる。
   - 押す部品はダブルタップでの拡大を止めている（`touch-action: manipulation`、`app/globals.css`）。トグルなどをすばやく押しても画面が拡大しない。
 
 ## 文字・言葉

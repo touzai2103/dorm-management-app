@@ -27,10 +27,11 @@ input, select, textarea {
 }
 
 /* 指で広げて拡大できるようにしている（layout.tsx の viewport）。そのうえで：
-   - iPhone は16pxより小さい文字の入力欄を押すと画面を自動で拡大するので、スマホ・タブレットでは入力欄の文字を16pxにする
-     （Tailwind の text-sm などより優先させるため、@layer の外に書いている）
+   - iPhone・iPad は16pxより小さい文字の入力欄を押すと画面を自動で拡大するので、iPhone・iPad では入力欄の文字を16pxにする
+     （-webkit-touch-callout は iPhone・iPad の Safari だけが持つ。iPad はキーボードやトラックパッドをつなぐと
+     pointer: coarse に当たらないことがあるため、こちらで見分ける。Tailwind の text-sm などより優先させるため、@layer の外に書いている）
    - ボタンをすばやく2回押したときに拡大しないよう、押す部品はダブルタップでの拡大を止める（指で広げる拡大はできる） */
-@media (pointer: coarse) {
+@supports (-webkit-touch-callout: none) {
   input, select, textarea {
     font-size: 16px;
   }
