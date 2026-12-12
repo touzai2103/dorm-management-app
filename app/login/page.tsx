@@ -7,7 +7,7 @@ const ERROR_MESSAGES: Record<string, LoginError> = {
   invalid_state: {
     message: 'ログインを確認できませんでした。下のボタンからやり直してください。',
     steps: [
-      '下の「Safari・Chromeでログインし直す」を押す',
+      '下の「もう一度ログインする」を押す',
       'LINEの画面が出たら「許可する」を押す',
     ],
     retryButton: true,
@@ -67,10 +67,10 @@ export default async function LoginPage({
                   href="/api/auth/line?openExternalBrowser=1"
                   className="mt-3 block w-full rounded-xl bg-blue-600 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-700 active:scale-95 active:bg-blue-800 transition-all duration-100"
                 >
-                  Safari・Chromeでログインし直す
+                  もう一度ログインする
                 </a>
                 <p className="mt-2 text-xs">
-                  LINEの中で開いていて、ボタンを押しても Safari・Chrome が開かないときは、画面右下（または右上）のメニューから「ブラウザで開く」を選んでください。
+                  ボタンを押しても画面が変わらないときは、画面の右下（または右上）のメニューから「ブラウザで開く」を選んでください。
                 </p>
               </>
             )}
