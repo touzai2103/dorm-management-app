@@ -189,6 +189,20 @@ export default async function StaffGuidePage() {
           </p>
         </Section>
 
+        <Section title="生徒がLINEのアカウントを作り直したとき">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            機種変更などでLINEのアカウントを新しく作り直すと、このアプリでは別の人として扱われ、登録の画面になります。そのまま登録しようとしても、携帯番号が元の登録と重なるため登録できません。次の手順で、元のデータ（食事の申告や弁当の注文の記録）につなぎ直します。
+          </p>
+          <div className="space-y-3">
+            <Step num={1}>一覧からその生徒を開き、「このユーザーを削除する」を押します。</Step>
+            <Step num={2}>「削除済みの生徒」からその生徒を開き、「在籍に戻す」を押します。</Step>
+            <Step num={3}>生徒に、新しいLINEのアカウントでログインしてもらい、登録の画面で元と同じ氏名・携帯番号を入力して「登録する」を押してもらいます。元のデータにそのままつながります。</Step>
+          </div>
+          <p className="text-xs text-gray-500 leading-relaxed">
+            ※ 氏名・携帯番号が元の登録と少しでも違うと、つながりません。管理画面で元の登録を確かめてから伝えてください。
+          </p>
+        </Section>
+
         <Section title="ホーム画面への追加">
           <p className="text-sm text-gray-700 leading-relaxed">
             下のボタンから、スマートフォンのホーム画面にショートカットを追加できます。次回からはアプリのように素早く開けます。

@@ -25,6 +25,7 @@ export async function signInWithGoogle() {
 
 export async function signOut() {
   const supabase = await createClient()
-  await supabase.auth.signOut()
+  // この端末だけログアウトする（初期設定の global だと、ほかの端末のログインもすべて消える）
+  await supabase.auth.signOut({ scope: 'local' })
   redirect('/login')
 }
