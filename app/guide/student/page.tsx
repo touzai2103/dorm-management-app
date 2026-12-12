@@ -68,7 +68,7 @@ export default async function StudentGuidePage() {
           <p className="text-sm text-gray-700 leading-relaxed">
             弁当は <span className="font-bold text-gray-900">前日の18時から24時まで</span>、<span className="font-bold text-gray-900">翌日の分だけ</span> 注文できます。
           </p>
-          <Step num={1} text="カレンダーの「明日」の行にある「🍱 弁当を注文する」ボタンをタップします（18時より前は「受付は18時から」と表示され、押せません）。" />
+          <Step num={1} text="カレンダーの「明日」の行にある「🍱 弁当を注文する」ボタンをタップします（18時より前は「弁当注文 受付は18時から」と表示され、押せません）。" />
           <Step num={2} text="メニューごとに「＋」「−」で数量を選びます。下に合計金額が表示されます。" />
           <Step num={3} text="「注文する」をタップすると注文完了です。カレンダーのボタンが「注文済み（点数・金額）」に変わります。" />
           <p className="text-sm text-gray-700 leading-relaxed">
@@ -76,11 +76,16 @@ export default async function StudentGuidePage() {
           </p>
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 leading-relaxed space-y-1">
             <p>・<span className="font-bold">24時を過ぎると、変更・取消はできません。</span>注文内容をよく確認してから保存してください。</p>
-            <p>・同じ日の分をタブレットですでに注文している場合は、このアプリからは注文できません。</p>
+            <p>・土日など弁当のない日の分は、メニューが表示されず注文できません。</p>
+            <p>・同じ日の分をタブレットですでに注文している場合は、このアプリからは注文できません（二重の注文を防ぐため）。</p>
+            <p>・アプリが使えないときは、これまでどおりタブレットでも注文できます。</p>
             <p>・「注文できません」と表示される場合は、スタッフに確認してください。</p>
           </div>
           <p className="text-sm text-gray-700 leading-relaxed">
             注文画面の下には、過去1週間の注文履歴と今月の弁当代の目安が表示されます。履歴と目安にはタブレットからの注文やスタッフが修正した内容も反映されます。目安は確定した金額ではありません。
+          </p>
+          <p className="text-sm text-gray-700 leading-relaxed">
+            カレンダーの「今日」の行には、今日の弁当の注文内容が表示されます。
           </p>
         </Section>}
 
@@ -100,6 +105,9 @@ export default async function StudentGuidePage() {
         <Section title="ログアウト">
           <p className="text-sm text-gray-700 leading-relaxed">
             ふだんはログアウトする必要はありません。違うLINEアカウントでログインしてしまったときや、うまく動かないときにログインし直す場合に使ってください。
+          </p>
+          <p className="text-sm text-gray-700 leading-relaxed">
+            ログインし直すときにうまくいかない場合は、Safari（またはChrome）でこのアプリを開き直してから「LINEでログイン」を押してください。
           </p>
           <form action={signOut}>
             <button

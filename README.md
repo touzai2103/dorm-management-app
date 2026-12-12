@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DORM
 
-## Getting Started
+寮生が朝食・夕食の申告と、昼食の弁当の注文を、自分のスマホから行うためのアプリです。スタッフは申告の一覧の確認や、寮生の情報の管理に使います。
 
-First, run the development server:
+## できること
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+**寮生**
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- 朝食・夕食の申告（2日前の24時まで）
+- 昼食の弁当の注文（前日の18時〜24時に、翌日の分だけ）
+- LINEでログイン。ホーム画面に追加すると、アプリのように開ける
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**スタッフ**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- 申告の一覧の確認と、寮生の代わりの変更
+- 寮生・スタッフの登録と管理
+- 「弁当注文の管理」：公開設定、今日の弁当のまとめ、名簿との照合、送信の失敗の確認
 
-## Learn More
+## 使っているもの
 
-To learn more about Next.js, take a look at the following resources:
+- Next.js 15（App Router）、React、Tailwind CSS
+- Supabase（データベースとログイン）
+- LINEログイン
+- Google Sheets API（弁当の注文を AppSheet のスプレッドシートに書き込む）
+- Vercel（公開）
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 資料
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| 資料 | 中身 |
+| --- | --- |
+| [docs/bento-order.md](docs/bento-order.md) | 弁当注文機能の仕組みと決まり |
+| [docs/design-guidelines.md](docs/design-guidelines.md) | 画面の色・部品・操作感・言葉づかいの決まり。画面を足したり直したりするときは、先に読む |
+| [docs/student-guide.md](docs/student-guide.md) | 寮生用の使い方ガイドの内容 |
 
-## Deploy on Vercel
+## 開発の始め方
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. `npm install` で依存パッケージを入れる
+2. `.env.local` に環境変数を書く（名前は [docs/bento-order.md の「環境変数」](docs/bento-order.md#環境変数) を参照）。開発では、本番ではなく開発用の Supabase と AppSheet の複製を指す
+3. `npm run dev` で開発用サーバーを起動し、http://localhost:3000 を開く
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+本番に出すのは、main に取り込んだときだけです（Vercel が自動で公開します）。

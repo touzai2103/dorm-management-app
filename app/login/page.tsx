@@ -1,13 +1,26 @@
 import Image from 'next/image'
 
-// 画面には英語のエラー名を出さず、ふつうの言葉で案内する
-const ERROR_MESSAGES: Record<string, string> = {
-  invalid_state:
-    'ログインを確認できませんでした。Safari（またはChrome）でこのページを開き直し、もう一度「LINEでログイン」を押してください。',
-  line_cancelled: 'LINEでのログインが取り消されました。もう一度「LINEでログイン」を押してください。',
+// 画面には英語のエラー名を出さず、ふつうの言葉で、何をすればよいかを案内する
+type LoginError = { message: string; steps?: string[]; retryButton?: boolean }
+const ERROR_MESSAGES: Record<string, LoginError> = {
+  // LINEで承認したあと、ログインを始めたのとは別のブラウザに戻った（自動のやり直しでも通らなかった）
+  invalid_state: {
+    message: 'ログインを確認できませんでした。下のボタンからやり直してください。',
+    steps: [
+      '下の「もう一度ログインする」を押す',
+      'LINEの画面が出たら「許可する」を押す',
+    ],
+    retryButton: true,
+  },
+  // LINEの画面で「キャンセル」などを押した
+  line_cancelled: {
+    message: 'LINEでのログインが取り消されました。ログインするには、下の「LINEでログイン」を押し、LINEの画面で「許可する」を押してください。',
+  },
 }
-const DEFAULT_ERROR_MESSAGE =
-  'ログインできませんでした。少し時間をおいて、もう一度「LINEでログイン」を押してください。'
+// LINEやログインの仕組みとのやりとりの失敗（一時的なもの）
+const DEFAULT_ERROR: LoginError = {
+  message: 'ログインできませんでした。少し時間をおいて、下の「LINEでログイン」をもう一度押してください。何度やってもできないときは、寮のスタッフに伝えてください。',
+}
 
 export default async function LoginPage({
   searchParams,
@@ -36,9 +49,31 @@ export default async function LoginPage({
         {error && (
           <div
             role="alert"
-            className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-2"
+            className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3 leading-relaxed"
           >
-            {ERROR_MESSAGES[error] ?? DEFAULT_ERROR_MESSAGE}
+            <p>{(ERROR_MESSAGES[error] ?? DEFAULT_ERROR).message}</p>
+            {ERROR_MESSAGES[error]?.steps && (
+              <ol className="mt-2 list-decimal pl-5 space-y-1">
+                {ERROR_MESSAGES[error].steps!.map(step => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            )}
+            {ERROR_MESSAGES[error]?.retryButton && (
+              <>
+                {/* openExternalBrowser=1：LINEの中で押すと、LINEが Safari・Chrome で開く。
+                    行き先はログインの開始なので、開いたブラウザでそのままログインをやり直す（Safari・Chromeで押したときも同じ） */}
+                <a
+                  href="/api/auth/line?openExternalBrowser=1"
+                  className="mt-3 block w-full rounded-xl bg-blue-600 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-700 active:scale-95 active:bg-blue-800 transition-all duration-100"
+                >
+                  もう一度ログインする
+                </a>
+                <p className="mt-2 text-xs">
+                  ボタンを押しても画面が変わらないときは、画面の右下（または右上）のメニューから「ブラウザで開く」を選んでください。
+                </p>
+              </>
+            )}
           </div>
         )}
 

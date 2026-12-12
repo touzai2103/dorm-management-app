@@ -17,7 +17,8 @@ const geistMono = Geist_Mono({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
+  // 拡大を止める maximumScale は付けない（指で広げて拡大できるようにする）。
+  // 入力欄を押したときの iPhone の自動拡大は、globals.css で入力欄の文字を16pxにして防いでいる
 }
 
 export const metadata: Metadata = {
