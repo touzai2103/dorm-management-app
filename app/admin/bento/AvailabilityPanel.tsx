@@ -103,7 +103,7 @@ export default function AvailabilityPanel({
               setConfirmingAll(false)
               changeMode(m.value)
             }}
-            className={`text-left rounded-lg border px-3 py-2 transition-colors disabled:cursor-not-allowed ${
+            className={`text-left rounded-lg border px-3 py-2 active:scale-95 transition-all duration-100 disabled:cursor-not-allowed ${
               current === m.value ? 'border-orange-500 bg-orange-50' : 'border-gray-200 hover:bg-gray-50'
             }`}
           >

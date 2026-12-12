@@ -127,7 +127,7 @@ export default async function AdminPage() {
             弁当注文の管理
           </Link>
           {(unsentBentoCount ?? 0) > 0 && (
-            <Link href="/admin/bento" className="text-xs bg-red-600 text-white rounded-full px-2 py-0.5 font-medium shrink-0">
+            <Link href="/admin/bento" className="text-xs bg-red-600 text-white rounded-full px-2 py-0.5 font-medium shrink-0 active:scale-95 active:bg-red-800 transition-all duration-100">
               弁当{unsentBentoCount}件送信失敗
             </Link>
           )}

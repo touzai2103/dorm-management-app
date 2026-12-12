@@ -68,7 +68,7 @@ function Toggle({
       type="button"
       onClick={onChange}
       disabled={disabled}
-      className="flex flex-col items-center gap-1"
+      className="flex flex-col items-center gap-1 active:scale-95 transition-transform duration-100"
     >
       <span className="text-xs text-gray-500">{label}</span>
       <div
@@ -205,7 +205,7 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
         className="fixed inset-x-0 z-20 mx-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-red-600 px-4 py-3 text-sm font-medium text-white shadow-lg flex items-start gap-3"
       >
         <span className="flex-1">{saveError}</span>
-        <button type="button" onClick={() => setSaveError(null)} className="shrink-0 text-white/80 hover:text-white" aria-label="閉じる">✕</button>
+        <button type="button" onClick={() => setSaveError(null)} className="shrink-0 rounded-full px-1 text-white/80 hover:text-white active:scale-90 active:bg-white/20 transition-all duration-100" aria-label="閉じる">✕</button>
       </div>
     )}
     <div className="divide-y divide-gray-100">

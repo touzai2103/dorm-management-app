@@ -65,9 +65,9 @@
 
 | 種類 | 指定 |
 |---|---|
-| 主な操作（画面の決定） | `w-full rounded-xl bg-blue-600 py-3 text-sm font-medium text-white hover:bg-blue-700 active:bg-blue-800 disabled:opacity-60` |
+| 主な操作（画面の決定） | `w-full rounded-xl bg-blue-600 py-3 text-sm font-medium text-white hover:bg-blue-700 active:scale-95 active:bg-blue-800 transition-all duration-100 disabled:opacity-60` |
 | 取り消せない操作 | 上の青を赤（`red-600` / `700` / `800`）に替える |
-| やめる・キャンセル | `rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50` |
+| やめる・キャンセル | `rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 active:scale-95 active:bg-gray-100 transition-all duration-100` |
 | ヘッダーの補助ボタン（使い方ガイドなど） | 丸い枠：`rounded-full border border-gray-400 px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100 active:scale-95 active:bg-gray-200` |
 | 小さな件数表示 | `rounded-full px-2 py-0.5 text-xs font-medium text-white`＋意味の色（赤＝失敗、アンバー＝承認待ち） |
 
@@ -107,6 +107,8 @@
 - **押したら必ず反応させる。** 押せるものには、押した瞬間の変化を付ける。
   - 基本：`active:scale-95`＋押下時の色（`active:bg-…`）
   - 小さなボタン（戻るボタンなど）：`active:scale-90 active:bg-black/10`
+  - 一覧の行・折りたたみの見出し（縮めると不自然なもの）：押下時の背景色だけ（`active:bg-gray-200` など）
+  - トグル・件数表示のリンク・文字だけのボタンも例外にしない。画面を足したり直したりしたら、押せるものすべてに `active:` が付いているかを確かめる
   - 動きの速さは `transition-all duration-100`〜`200`。トグルの切り替えは `300ms`。
 - 画面を開いたときは、ページ全体に `animate-page-in`（0.18秒のフェードイン）を付ける。
 - 失敗して元に戻すときは、一瞬で戻さない（人の目には振動したようにしか見えない）。少し待ってから、ゆっくり戻す（`MealCalendar` では最短0.9秒）。

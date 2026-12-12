@@ -44,7 +44,7 @@ export default function InlineConfirmButton({
         type="button"
         onClick={() => setStepIndex(0)}
         disabled={pending}
-        className={`w-full rounded-xl py-3 text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed transition-colors ${solid}`}
+        className={`w-full rounded-xl py-3 text-sm font-medium active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-100 ${solid}`}
       >
         {pending ? pendingLabel : label}
       </button>
@@ -69,7 +69,7 @@ export default function InlineConfirmButton({
         <button
           type="button"
           onClick={() => setStepIndex(null)}
-          className="flex-1 py-2.5 text-sm rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
+          className="flex-1 py-2.5 text-sm rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 active:scale-95 active:bg-gray-100 transition-all duration-100"
         >
           キャンセル
         </button>
@@ -83,7 +83,7 @@ export default function InlineConfirmButton({
               setStepIndex(stepIndex + 1)
             }
           }}
-          className={`flex-1 py-2.5 text-sm rounded-xl font-medium transition-colors ${solid}`}
+          className={`flex-1 py-2.5 text-sm rounded-xl font-medium active:scale-95 transition-all duration-100 ${solid}`}
         >
           {step.confirmLabel}
         </button>

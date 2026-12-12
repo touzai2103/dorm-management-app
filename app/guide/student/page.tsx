@@ -107,7 +107,7 @@ export default async function StudentGuidePage() {
             ふだんはログアウトする必要はありません。違うLINEアカウントでログインしてしまったときや、うまく動かないときにログインし直す場合に使ってください。
           </p>
           <p className="text-sm text-gray-700 leading-relaxed">
-            ログインし直すときにうまくいかない場合は、Safari（またはChrome）でこのアプリを開き直してから「LINEでログイン」を押してください。
+            ログインし直すときにうまくいかない場合は、LINEで送られてきたこのアプリのURLから開き直して、「LINEでログイン」を押してください。
           </p>
           <form action={signOut}>
             <button

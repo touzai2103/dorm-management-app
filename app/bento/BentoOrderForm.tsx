@@ -92,7 +92,7 @@ export default function BentoOrderForm({
           return (
             <li
               key={m.id}
-              className={`bg-white rounded-xl shadow-sm px-4 py-3 flex items-center gap-3 ${q > 0 ? 'ring-2 ring-orange-400' : ''}`}
+              className={`rounded-xl shadow-sm px-4 py-3 flex items-center gap-3 transition-colors ${q > 0 ? 'bg-orange-50 ring-2 ring-orange-400' : 'bg-white'}`}
             >
               <div className="flex-1 min-w-0">
                 <div className={`text-sm font-medium ${isUnavailable ? 'text-gray-400 line-through' : 'text-gray-900'}`}>
@@ -108,17 +108,18 @@ export default function BentoOrderForm({
                   aria-label={`${m.name}を1つ減らす`}
                   disabled={disabled || q === 0}
                   onClick={() => setQuantity(m.id, q - 1)}
-                  className="w-9 h-9 rounded-full border border-gray-300 text-lg text-gray-700 disabled:opacity-30 active:bg-gray-100"
+                  className="w-9 h-9 rounded-full border border-gray-300 bg-white text-lg text-gray-700 disabled:opacity-30 active:scale-90 active:bg-gray-100 transition-all duration-100"
                 >
                   −
                 </button>
-                <span className="w-6 text-center text-base font-bold text-gray-900">{q}</span>
+                {/* 選んだメニューだけ数字を目立たせる（0は薄く） */}
+                <span className={`w-6 text-center text-base ${q > 0 ? 'font-bold text-orange-600' : 'text-gray-300'}`}>{q}</span>
                 <button
                   type="button"
                   aria-label={`${m.name}を1つ増やす`}
                   disabled={disabled || isUnavailable || q >= MAX_QUANTITY}
                   onClick={() => setQuantity(m.id, q + 1)}
-                  className="w-9 h-9 rounded-full border border-orange-400 text-lg text-orange-600 disabled:opacity-30 active:bg-orange-50"
+                  className="w-9 h-9 rounded-full border border-orange-400 bg-white text-lg text-orange-600 disabled:opacity-30 active:scale-90 active:bg-orange-100 transition-all duration-100"
                 >
                   ＋
                 </button>
@@ -158,7 +159,7 @@ export default function BentoOrderForm({
                   type="button"
                   disabled={pending}
                   onClick={() => setConfirmingCancel(false)}
-                  className="flex-1 rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-700"
+                  className="flex-1 rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-700 hover:bg-gray-50 active:scale-95 active:bg-gray-100 transition-all duration-100"
                 >
                   やめる
                 </button>
@@ -169,7 +170,7 @@ export default function BentoOrderForm({
                     setQuantities({})
                     submit({}, '注文を取り消しました')
                   }}
-                  className="flex-1 rounded-lg bg-red-600 py-2 text-sm text-white disabled:opacity-40"
+                  className="flex-1 rounded-lg bg-red-600 py-2 text-sm text-white hover:bg-red-700 active:scale-95 active:bg-red-800 transition-all duration-100 disabled:opacity-40"
                 >
                   取り消す
                 </button>
@@ -180,7 +181,7 @@ export default function BentoOrderForm({
               type="button"
               disabled={pending}
               onClick={() => setConfirmingCancel(true)}
-              className="w-full rounded-xl border border-red-300 py-2.5 text-sm text-red-600 disabled:opacity-40"
+              className="w-full rounded-xl border border-red-300 py-2.5 text-sm text-red-600 hover:bg-red-50 active:scale-95 active:bg-red-100 transition-all duration-100 disabled:opacity-40"
             >
               注文を取り消す
             </button>

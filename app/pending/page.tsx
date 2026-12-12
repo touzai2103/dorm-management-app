@@ -35,7 +35,7 @@ export default async function PendingPage() {
         <form action={signOut} className="pt-2">
           <button
             type="submit"
-            className="text-sm text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-sm text-gray-400 hover:text-gray-600 active:text-gray-800 active:scale-95 transition-all duration-100"
           >
             ログアウト
           </button>
