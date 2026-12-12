@@ -138,13 +138,13 @@ export default async function AdminPage() {
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <a
+          <Link
             href="/guide/staff"
             className="rounded-full border border-gray-400 px-3 py-1.5 text-xs text-gray-600 hover:border-gray-600 hover:text-gray-800 hover:bg-gray-100 active:scale-95 active:bg-gray-200 transition-all"
             aria-label="使い方ガイド"
           >
             使い方ガイド
-          </a>
+          </Link>
           {/* CSV出力（/api/admin/csv）は使われていないため休眠中。再開するときはここにボタンを戻す */}
         </div>
       </header>

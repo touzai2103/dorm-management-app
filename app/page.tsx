@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { redirect } from 'next/navigation'
@@ -114,13 +115,13 @@ export default async function Home() {
             <div className="shrink-0">
               <JSTClock />
             </div>
-            <a
+            <Link
               href="/guide/student"
               className="shrink-0 rounded-full border border-gray-400 px-3 py-1.5 text-xs text-gray-600 hover:border-gray-600 hover:text-gray-800 hover:bg-gray-100 active:scale-95 active:bg-gray-200 transition-all"
               aria-label="使い方ガイド"
             >
               使い方ガイド
-            </a>
+            </Link>
           </div>
         </header>
 
