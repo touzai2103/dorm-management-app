@@ -5,8 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 // ホーム画面に追加したアプリ（PWA）でのLINEログイン。
 //
 // iPhoneでは、LINEアプリで許可したあとの画面が Safari・Chrome で開き、アプリとはCookieが別になる。
-// そこでアプリでは、LINEのログイン画面を別の画面で開き、アプリ自身はこの画面に残って、
-// ログインが届いたか（/api/auth/line/handoff）を確かめ続ける。届いたらホームへ進む。
+// そこでアプリでは、LINEアプリでログインしてもらい、アプリに戻ってきたときに
+// ログインが届いたか（/api/auth/line/handoff）を確かめる。届いたらホームへ進む。
 // ブラウザで開いているときは、これまでどおり同じ画面でLINEのログインへ進む。
 
 type Status = 'idle' | 'waiting' | 'done'
@@ -80,7 +80,24 @@ export function LineLoginProvider({ children }: { children: React.ReactNode }) {
     check().then(() => prepare())
   }, [check, prepare])
 
-  // 待っているあいだは、数秒ごとと、アプリに戻ってきたときに確かめる
+  // アプリに戻ってきたとき（LINEアプリやブラウザから切り替えたとき、重なった画面を閉じたとき）は、
+  // 押したかどうかにかかわらず確かめる（iPhoneがアプリの画面を読み込み直した場合も、ここと最初の確認で拾う）
+  useEffect(() => {
+    if (!standalone) return
+    const onReturn = () => {
+      if (document.visibilityState === 'visible') check()
+    }
+    document.addEventListener('visibilitychange', onReturn)
+    window.addEventListener('focus', onReturn)
+    window.addEventListener('pageshow', onReturn)
+    return () => {
+      document.removeEventListener('visibilitychange', onReturn)
+      window.removeEventListener('focus', onReturn)
+      window.removeEventListener('pageshow', onReturn)
+    }
+  }, [standalone, check])
+
+  // 待っているあいだは、数秒ごとに確かめる
   useEffect(() => {
     if (status !== 'waiting') return
     const timer = setInterval(() => {
@@ -92,18 +109,7 @@ export function LineLoginProvider({ children }: { children: React.ReactNode }) {
       }
       check()
     }, POLL_MS)
-    const onReturn = () => {
-      if (document.visibilityState === 'visible') check()
-    }
-    document.addEventListener('visibilitychange', onReturn)
-    window.addEventListener('focus', onReturn)
-    window.addEventListener('pageshow', onReturn)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', onReturn)
-      window.removeEventListener('focus', onReturn)
-      window.removeEventListener('pageshow', onReturn)
-    }
+    return () => clearInterval(timer)
   }, [status, check, prepare])
 
   const start = useCallback(() => {
@@ -118,7 +124,12 @@ export function LineLoginProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
-// LINEでログインするボタン。アプリでは、用意したURLを別の画面で開く。
+// LINEでログインするボタン。
+// アプリでは、前もって用意したLINEのログイン画面のURLを、そのまま押してもらう。
+// iPhoneでは、LINEのURLを直接押すとLINEアプリが開き、アプリの画面はこのまま残る。
+// （別の画面（target="_blank"）で開くと、アプリの上に空のブラウザの画面が重なって残ってしまった。
+//   また、サーバーを経由して移ると、LINEアプリが開かずアプリの中でLINEの画面に移ってしまう）
+// URLを用意できるまでは押せない（用意する前のふつうのログインに進むと、引き継ぎができないため）。
 export function LineLoginLink({
   href,
   className,
@@ -129,9 +140,16 @@ export function LineLoginLink({
   children: React.ReactNode
 }) {
   const ctx = useContext(LineLoginContext)
-  if (ctx?.standalone && ctx.url) {
+  if (ctx?.standalone) {
+    if (!ctx.url) {
+      return (
+        <span aria-disabled="true" className={`${className} opacity-60`}>
+          {children}
+        </span>
+      )
+    }
     return (
-      <a href={ctx.url} target="_blank" rel="noopener" onClick={ctx.start} className={className}>
+      <a href={ctx.url} onClick={ctx.start} className={className}>
         {children}
       </a>
     )
