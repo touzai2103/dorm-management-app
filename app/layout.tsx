@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import NoZoomOnInput from "./components/NoZoomOnInput";
 import ScrollRestorer from "./components/ScrollRestorer";
 import PullToRefresh from "./components/PullToRefresh";
 
@@ -18,7 +19,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   // 拡大を止める maximumScale は付けない（指で広げて拡大できるようにする）。
-  // 入力欄を押したときの iPhone の自動拡大は、globals.css で入力欄の文字を16pxにして防いでいる
+  // 入力欄を押したときの iPhone の自動拡大は、NoZoomOnInput（入力中だけ拡大を止める）で防いでいる
 }
 
 export const metadata: Metadata = {
@@ -41,6 +42,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <ScrollRestorer />
         <PullToRefresh />
+        <NoZoomOnInput />
         {children}
       </body>
     </html>
