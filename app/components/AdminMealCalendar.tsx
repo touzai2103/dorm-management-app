@@ -54,7 +54,7 @@ function Toggle({
       type="button"
       onClick={onChange}
       disabled={disabled}
-      className="flex flex-col items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+      className="flex flex-col items-center gap-1 active:scale-95 transition-transform duration-100 disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <span className="text-xs text-gray-500">{label}</span>
       <div

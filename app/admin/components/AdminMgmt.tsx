@@ -79,7 +79,7 @@ export default function AdminMgmt({
                           type="button"
                           onClick={() => { setError(null); setActive({ type: 'approve', authUid: p.auth_uid }) }}
                           disabled={isPending}
-                          className="px-3 py-1.5 text-xs rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-60 transition-colors"
+                          className="px-3 py-1.5 text-xs rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 active:scale-95 active:bg-blue-800 disabled:opacity-60 transition-all duration-100"
                         >
                           承認
                         </button>
@@ -87,7 +87,7 @@ export default function AdminMgmt({
                           type="button"
                           onClick={() => { setError(null); setActive({ type: 'deny', authUid: p.auth_uid }) }}
                           disabled={isPending}
-                          className="px-3 py-1.5 text-xs rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-60 transition-colors"
+                          className="px-3 py-1.5 text-xs rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 active:scale-95 active:bg-gray-100 disabled:opacity-60 transition-all duration-100"
                         >
                           却下
                         </button>
@@ -107,7 +107,7 @@ export default function AdminMgmt({
                           type="button"
                           onClick={() => setActive(null)}
                           disabled={isPending}
-                          className="flex-1 py-2 text-sm rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-60 transition-colors"
+                          className="flex-1 py-2 text-sm rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 active:scale-95 active:bg-gray-100 disabled:opacity-60 transition-all duration-100"
                         >
                           キャンセル
                         </button>
@@ -115,7 +115,7 @@ export default function AdminMgmt({
                           type="button"
                           onClick={() => run(() => denyPendingAdmin(p.auth_uid))}
                           disabled={isPending}
-                          className="flex-1 py-2 text-sm rounded-xl bg-red-600 text-white font-medium hover:bg-red-700 disabled:opacity-60 transition-colors"
+                          className="flex-1 py-2 text-sm rounded-xl bg-red-600 text-white font-medium hover:bg-red-700 active:scale-95 active:bg-red-800 disabled:opacity-60 transition-all duration-100"
                         >
                           {isPending ? '却下中...' : '却下する'}
                         </button>
@@ -135,7 +135,7 @@ export default function AdminMgmt({
                           type="button"
                           onClick={() => run(() => approvePendingAdmin(p.auth_uid, 'viewer'))}
                           disabled={isPending}
-                          className="flex-1 py-2 text-sm rounded-xl border border-gray-300 bg-white text-gray-700 font-medium hover:bg-gray-50 disabled:opacity-60 transition-colors"
+                          className="flex-1 py-2 text-sm rounded-xl border border-gray-300 bg-white text-gray-700 font-medium hover:bg-gray-50 active:scale-95 active:bg-gray-100 disabled:opacity-60 transition-colors"
                         >
                           閲覧者
                         </button>
@@ -143,7 +143,7 @@ export default function AdminMgmt({
                           type="button"
                           onClick={() => run(() => approvePendingAdmin(p.auth_uid, 'admin'))}
                           disabled={isPending}
-                          className="flex-1 py-2 text-sm rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-60 transition-colors"
+                          className="flex-1 py-2 text-sm rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 active:scale-95 active:bg-blue-800 disabled:opacity-60 transition-all duration-100"
                         >
                           管理者
                         </button>
@@ -152,7 +152,7 @@ export default function AdminMgmt({
                         type="button"
                         onClick={() => setActive(null)}
                         disabled={isPending}
-                        className="w-full py-1.5 text-xs text-gray-500 hover:text-gray-700 transition-colors"
+                        className="w-full py-1.5 text-xs text-gray-500 hover:text-gray-700 active:text-gray-900 active:bg-gray-100 rounded-lg transition-colors"
                       >
                         キャンセル
                       </button>
@@ -176,7 +176,7 @@ export default function AdminMgmt({
               <li key={a.auth_uid}>
                 <Link
                   href={`/admin/staff/${a.auth_uid}`}
-                  className="px-4 py-3 flex items-center justify-between group hover:bg-white/50 transition-colors"
+                  className="px-4 py-3 flex items-center justify-between group hover:bg-white/50 active:bg-white/80 transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${

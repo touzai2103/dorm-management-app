@@ -225,7 +225,7 @@ function StaffEditFormInner({
               type="button"
               onClick={() => handleSetRole(value)}
               disabled={isViewer || rolePending || staff.role === value}
-              className={`flex-1 py-3 text-sm rounded-xl border transition-colors font-medium ${
+              className={`flex-1 py-3 text-sm rounded-xl border active:scale-95 transition-all duration-100 font-medium ${
                 staff.role === value
                   ? 'bg-orange-500 text-white border-orange-500'
                   : 'border-gray-200 text-gray-600 hover:bg-orange-50'

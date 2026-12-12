@@ -158,7 +158,7 @@ export default function BentoOrderForm({
                   type="button"
                   disabled={pending}
                   onClick={() => setConfirmingCancel(false)}
-                  className="flex-1 rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-700"
+                  className="flex-1 rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-700 hover:bg-gray-50 active:scale-95 active:bg-gray-100 transition-all duration-100"
                 >
                   やめる
                 </button>
@@ -169,7 +169,7 @@ export default function BentoOrderForm({
                     setQuantities({})
                     submit({}, '注文を取り消しました')
                   }}
-                  className="flex-1 rounded-lg bg-red-600 py-2 text-sm text-white disabled:opacity-40"
+                  className="flex-1 rounded-lg bg-red-600 py-2 text-sm text-white hover:bg-red-700 active:scale-95 active:bg-red-800 transition-all duration-100 disabled:opacity-40"
                 >
                   取り消す
                 </button>
@@ -180,7 +180,7 @@ export default function BentoOrderForm({
               type="button"
               disabled={pending}
               onClick={() => setConfirmingCancel(true)}
-              className="w-full rounded-xl border border-red-300 py-2.5 text-sm text-red-600 disabled:opacity-40"
+              className="w-full rounded-xl border border-red-300 py-2.5 text-sm text-red-600 hover:bg-red-50 active:scale-95 active:bg-red-100 transition-all duration-100 disabled:opacity-40"
             >
               注文を取り消す
             </button>

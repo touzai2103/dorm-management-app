@@ -68,7 +68,7 @@ export default function PurgeStudentButton({
           type="button"
           onClick={() => setOpen(false)}
           disabled={purging}
-          className="flex-1 py-2.5 text-sm rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
+          className="flex-1 py-2.5 text-sm rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 active:scale-95 active:bg-gray-100 transition-all duration-100"
         >
           キャンセル
         </button>

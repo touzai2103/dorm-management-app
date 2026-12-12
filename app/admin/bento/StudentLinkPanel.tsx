@@ -239,7 +239,7 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
 
       {data.unmatchedAppSheet.length > 0 && (
         <details className="group bg-white rounded-xl shadow-sm overflow-hidden">
-          <summary className="px-4 py-2.5 bg-gray-50 cursor-pointer select-none text-sm font-bold text-gray-700">
+          <summary className="px-4 py-2.5 bg-gray-50 cursor-pointer select-none text-sm font-bold text-gray-700 active:bg-gray-200 transition-colors">
             寮アプリに登録されていない名簿の生徒
             <span className="text-xs font-normal text-gray-400 ml-2">{data.unmatchedAppSheet.length}人</span>
           </summary>
@@ -259,7 +259,7 @@ export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelDa
 
       {data.linked.length > 0 && (
         <details className="group bg-white rounded-xl shadow-sm overflow-hidden">
-          <summary className="px-4 py-2.5 bg-gray-50 cursor-pointer select-none text-sm font-bold text-gray-700">
+          <summary className="px-4 py-2.5 bg-gray-50 cursor-pointer select-none text-sm font-bold text-gray-700 active:bg-gray-200 transition-colors">
             照合済みの生徒
             <span className="text-xs font-normal text-gray-400 ml-2">{data.linked.length}人</span>
           </summary>
