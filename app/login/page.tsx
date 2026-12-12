@@ -1,16 +1,16 @@
 import Image from 'next/image'
 
 // 画面には英語のエラー名を出さず、ふつうの言葉で、何をすればよいかを案内する
-type LoginError = { message: string; steps?: string[] }
+type LoginError = { message: string; steps?: string[]; retryButton?: boolean }
 const ERROR_MESSAGES: Record<string, LoginError> = {
   // LINEで承認したあと、ログインを始めたのとは別のブラウザに戻った（自動のやり直しでも通らなかった）
   invalid_state: {
-    message: 'ログインを確認できませんでした。次の手順でやり直してください。',
+    message: 'ログインを確認できませんでした。下のボタンからやり直してください。',
     steps: [
-      'この画面を閉じる',
-      'LINEで送られてきたこのアプリのURLを押す（SafariかChromeで開きます）',
-      '開いた画面で「LINEでログイン」を1回だけ押し、LINEの画面で「許可する」を押す',
+      '下の「Safari・Chromeでログインし直す」を押す',
+      'LINEの画面が出たら「許可する」を押す',
     ],
+    retryButton: true,
   },
   // LINEの画面で「キャンセル」などを押した
   line_cancelled: {
@@ -58,6 +58,21 @@ export default async function LoginPage({
                   <li key={step}>{step}</li>
                 ))}
               </ol>
+            )}
+            {ERROR_MESSAGES[error]?.retryButton && (
+              <>
+                {/* openExternalBrowser=1：LINEの中で押すと、LINEが Safari・Chrome で開く。
+                    行き先はログインの開始なので、開いたブラウザでそのままログインをやり直す（Safari・Chromeで押したときも同じ） */}
+                <a
+                  href="/api/auth/line?openExternalBrowser=1"
+                  className="mt-3 block w-full rounded-xl bg-blue-600 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-700 active:scale-95 active:bg-blue-800 transition-all duration-100"
+                >
+                  Safari・Chromeでログインし直す
+                </a>
+                <p className="mt-2 text-xs">
+                  LINEの中で開いていて、ボタンを押しても Safari・Chrome が開かないときは、画面右下（または右上）のメニューから「ブラウザで開く」を選んでください。
+                </p>
+              </>
             )}
           </div>
         )}

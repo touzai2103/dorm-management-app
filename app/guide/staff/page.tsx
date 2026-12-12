@@ -179,7 +179,7 @@ export default async function StaffGuidePage() {
             ログインに失敗すると、ログイン画面に赤い枠で理由が表示されます。次の順に試してもらってください。
           </p>
           <div className="space-y-3">
-            <Step num={1}>LINEの中で開いている場合は、Safari（またはChrome）で開き直します。上の「新入生が入寮した時」でコピーしたURLをLINEで押すと、Safari・Chromeで開きます。</Step>
+            <Step num={1}>画面に「Safari・Chromeでログインし直す」ボタンが出ていれば、それを押して、LINEの画面で「許可する」を押します。ボタンが出ていなければ、上の「新入生が入寮した時」でコピーしたURLをLINEで押して、Safari・Chromeで開き直します。</Step>
             <Step num={2}>「LINEでログイン」を1回だけ押し、LINEの画面で「許可する」を押します。</Step>
             <Step num={3}>それでもだめなときは、表示された文と機種（iPhone・Android）、使ったブラウザを控えて、アプリの担当者に伝えてください。</Step>
           </div>
