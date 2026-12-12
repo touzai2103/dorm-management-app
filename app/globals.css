@@ -15,6 +15,12 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* 画面の幅からはみ出したものがあっても、横にずれたり、iPhone が全体を縮めて表示したりしないようにする。
+   hidden ではなく clip にする（hidden だと body がスクロールする箱になり、ヘッダーの sticky が効かなくなるため） */
+html, body {
+  overflow-x: clip;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

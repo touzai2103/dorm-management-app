@@ -116,6 +116,7 @@
   - 保存し終わっても、フォームを作り直さない（`key` に保存した値を入れない。人やデータごとのIDだけにする）。作り直すと、変換中の文字が勝手に確定したり、入力中の欄から抜けたりする。
 - **指で広げて拡大できるようにする。** `viewport` に `maximumScale` や `userScalable: false` を付けない（文字が小さくて読みにくい人のため）。
   - iPhone・iPad は16pxより小さい文字の入力欄を押すと画面を自動で拡大するので、iPhone・iPad では入力欄の文字を16pxにしている（`app/globals.css`、`@supports (-webkit-touch-callout: none)` で見分ける）。入力欄に `text-sm` などを付けても、iPhone・iPad では16pxになる。
+  - 画面の幅からはみ出したものがあると、iPhone は全体を縮めて表示し、入力欄を押したときに拡大してしまう。`html, body` に `overflow-x: clip` を付けて、横のはみ出しを切っている（`hidden` にすると sticky のヘッダーが効かなくなるので使わない）。それでも、横にはみ出す部品は作らない（長い英数字は折り返す、`shrink-0` を並べすぎない）。
   - 押す部品はダブルタップでの拡大を止めている（`touch-action: manipulation`、`app/globals.css`）。トグルなどをすばやく押しても画面が拡大しない。
 
 ## 文字・言葉
