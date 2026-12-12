@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import NoZoomOnInput from "./components/NoZoomOnInput";
+import CleanExternalBrowserParam from "./components/CleanExternalBrowserParam";
 import ScrollRestorer from "./components/ScrollRestorer";
 import PullToRefresh from "./components/PullToRefresh";
 
@@ -43,6 +44,7 @@ export default function RootLayout({
         <ScrollRestorer />
         <PullToRefresh />
         <NoZoomOnInput />
+        <CleanExternalBrowserParam />
         {children}
       </body>
     </html>

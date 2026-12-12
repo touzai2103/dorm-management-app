@@ -112,7 +112,7 @@ export default async function StudentGuidePage() {
           <form action={signOut}>
             <button
               type="submit"
-              className="w-full rounded-xl border border-gray-300 py-2.5 text-sm text-gray-600 hover:bg-gray-50 active:bg-gray-100"
+              className="w-full rounded-xl border border-gray-300 py-2.5 text-sm text-gray-600 hover:bg-gray-50 active:scale-95 active:bg-gray-100 transition-all duration-100"
             >
               ログアウト
             </button>

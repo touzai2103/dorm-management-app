@@ -2,6 +2,7 @@ import BackLink from '@/app/components/BackLink'
 import AddToHomeButton from '@/app/components/AddToHomeButton'
 import ShareAppUrl from '@/app/components/ShareAppUrl'
 import QRCode from 'qrcode'
+import { signOut } from '@/app/actions/auth'
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="bg-white rounded-2xl shadow-sm p-5 space-y-3">
@@ -207,6 +208,20 @@ export default async function StaffGuidePage() {
             <p><span className="font-bold">管理者</span>…すべての操作が可能</p>
             <p><span className="font-bold">閲覧者</span>…申告一覧・弁当注文の管理の閲覧のみ可能</p>
           </div>
+        </Section>
+
+        <Section title="ログアウト">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            ふだんはログアウトする必要はありません。違うLINEアカウントでログインしてしまったときや、うまく動かないときにログインし直す場合に使ってください。
+          </p>
+          <form action={signOut}>
+            <button
+              type="submit"
+              className="w-full rounded-xl border border-gray-300 py-2.5 text-sm text-gray-600 hover:bg-gray-50 active:scale-95 active:bg-gray-100 transition-all duration-100"
+            >
+              ログアウト
+            </button>
+          </form>
         </Section>
       </div>
     </div>
