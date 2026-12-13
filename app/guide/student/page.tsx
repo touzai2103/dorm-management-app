@@ -41,7 +41,7 @@ export default async function StudentGuidePage() {
   const showBento = !!student && (await isBentoEnabledFor(admin, student.id))
 
   return (
-    <div className="min-h-screen bg-gray-50 animate-page-in">
+    <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
       <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
         <BackLink href="/" />
         <h1 className="text-base font-bold text-gray-900">使い方ガイド</h1>
