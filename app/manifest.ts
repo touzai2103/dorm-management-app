@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#f9fafb',
+    background_color: '#a9b4ba',
     theme_color: '#ebe7df',
     icons: [
       // ホーム画面に追加したときのアイコン（Android）。iPhone は app/apple-icon.png を使う

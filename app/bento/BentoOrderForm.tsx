@@ -129,14 +129,14 @@ export default function BentoOrderForm({
         })}
       </ul>
 
-      <div className="sticky bottom-0 bg-gray-50 pt-2 pb-4 space-y-2">
+      <div className="sticky bottom-0 bg-[#a9b4ba] pt-2 pb-4 space-y-2">
         <div className="flex justify-between items-baseline px-1">
-          <span className="text-sm text-gray-600">合計 {count}点</span>
+          <span className="text-sm text-gray-800">合計 {count}点</span>
           <span className="text-2xl font-bold text-gray-900">{yen(total)}</span>
         </div>
 
         {message && (
-          <p className={`text-sm ${message.type === 'ok' ? 'text-green-700' : 'text-red-600'}`}>{message.text}</p>
+          <p role={message.type === 'ok' ? 'status' : 'alert'} className={`rounded-lg border px-3 py-2 text-sm ${message.type === 'ok' ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700'}`}>{message.text}</p>
         )}
 
         {isOpen && (
@@ -181,7 +181,7 @@ export default function BentoOrderForm({
               type="button"
               disabled={pending}
               onClick={() => setConfirmingCancel(true)}
-              className="w-full rounded-xl border border-red-300 py-2.5 text-sm text-red-600 hover:bg-red-50 active:scale-95 active:bg-red-100 transition-all duration-100 disabled:opacity-40"
+              className="w-full rounded-xl border border-red-300 bg-white py-2.5 text-sm text-red-600 hover:bg-red-50 active:scale-95 active:bg-red-100 transition-all duration-100 disabled:opacity-40"
             >
               注文を取り消す
             </button>

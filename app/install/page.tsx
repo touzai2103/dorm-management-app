@@ -160,7 +160,7 @@ export default function InstallPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 animate-page-in">
+    <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
       <div className="max-w-lg mx-auto">
         <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
           <button type="button" onClick={handleBack} className={BACK_BUTTON_CLASS}>
@@ -185,7 +185,7 @@ export default function InstallPage() {
             </div>
           )}
 
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-gray-700">
             このアプリをスマートフォンのホーム画面に追加すると、アプリのように起動できます。
           </p>
 
