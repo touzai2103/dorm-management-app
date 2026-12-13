@@ -13,7 +13,7 @@ function formatDate(dateStr: string): string {
 // （メニュー・注文履歴は弁当注文アプリから読むため、表示まで1〜2秒かかることがある）
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#a9b4ba]">
       <div className="max-w-lg mx-auto">
         <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
           <BackLink href="/" />
@@ -22,11 +22,11 @@ export default function Loading() {
 
         <main className="px-4 py-4 space-y-5" aria-busy="true">
           <div>
-            <div className="text-xs text-gray-500">お届け日</div>
+            <div className="text-xs text-gray-700">お届け日</div>
             <div className="text-2xl font-bold text-gray-900">{formatDate(bentoTargetDate())}</div>
-            <p className="text-xs text-gray-500 mt-1">受付は前日の18時から24時までです。</p>
+            <p className="text-xs text-gray-700 mt-1">受付は前日の18時から24時までです。</p>
           </div>
-          <p className="text-center text-sm text-gray-500">メニューを読み込んでいます…</p>
+          <p className="text-center text-sm text-gray-700">メニューを読み込んでいます…</p>
           <div className="space-y-2">
             {[0, 1, 2, 3].map(i => (
               <div key={i} className="h-16 rounded-xl bg-white shadow-sm animate-pulse" />

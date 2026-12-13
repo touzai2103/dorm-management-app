@@ -31,15 +31,15 @@ export default async function LoginPage({
   const { error } = await searchParams
   return (
     <LineLoginProvider>
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 animate-page-in">
+      <div className="min-h-screen flex items-center justify-center bg-[#a9b4ba] animate-page-in">
         <div className="max-w-sm w-full space-y-8 p-8 bg-white rounded-2xl shadow-lg">
           <div className="text-center">
             <Image
-              src="/logo.png"
+              src="/icon-192.png"
               alt="アプリロゴ"
               width={80}
               height={80}
-              className="mx-auto mb-4"
+              className="mx-auto mb-4 rounded-2xl shadow-sm"
               priority
             />
             <h1 className="text-2xl font-bold text-gray-900">DORM</h1>

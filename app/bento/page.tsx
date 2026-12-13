@@ -179,7 +179,7 @@ export default async function BentoPage() {
     .map(r => ({ id: r.menu_item, name: menuNames.get(r.menu_item) ?? '（終了したメニュー）', price: r.unit_price, unavailable: true }))
 
   return (
-    <div className="min-h-screen bg-gray-50 animate-page-in">
+    <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
       <div className="max-w-lg mx-auto">
         <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
           <BackLink href="/" />
@@ -189,9 +189,9 @@ export default async function BentoPage() {
 
         <main className="px-4 py-4 space-y-5">
           <div>
-            <div className="text-xs text-gray-500">お届け日</div>
+            <div className="text-xs text-gray-700">お届け日</div>
             <div className="text-2xl font-bold text-gray-900">{formatDate(targetDate)}</div>
-            <p className="text-xs text-gray-500 mt-1">受付は前日の18時から24時までです。</p>
+            <p className="text-xs text-gray-700 mt-1">受付は前日の18時から24時までです。</p>
           </div>
 
           {loadError ? (

@@ -59,7 +59,7 @@ export default async function StaffDetailPage({
   const nextStaff = currentIndex < staffList.length - 1 ? staffList[currentIndex + 1] : null
 
   return (
-    <div className="min-h-screen bg-gray-50 animate-page-in">
+    <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
       <KeyboardNav
         prevHref={prevStaff ? `/admin/staff/${prevStaff.auth_uid}` : undefined}
         nextHref={nextStaff ? `/admin/staff/${nextStaff.auth_uid}` : undefined}

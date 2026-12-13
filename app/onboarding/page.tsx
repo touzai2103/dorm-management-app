@@ -8,11 +8,11 @@ export default async function OnboardingPage() {
   if (!user) redirect('/login')
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 animate-page-in">
+    <div className="min-h-screen bg-[#a9b4ba] flex items-center justify-center px-4 animate-page-in">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center">
           <h1 className="text-xl font-bold text-gray-900">はじめまして</h1>
-          <p className="mt-2 text-sm text-gray-500">あなたの立場を選んでください</p>
+          <p className="mt-2 text-sm text-gray-700">あなたの立場を選んでください</p>
         </div>
         <div className="space-y-3">
           <Link

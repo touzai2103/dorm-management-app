@@ -104,7 +104,7 @@ export default async function StudentDetailPage({
   const nextStudent = currentIndex < studentList.length - 1 ? studentList[currentIndex + 1] : null
 
   return (
-    <div className="min-h-screen bg-gray-50 animate-page-in">
+    <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
       <KeyboardNav
         prevHref={prevStudent ? `/admin/students/${prevStudent.id}` : undefined}
         nextHref={nextStudent ? `/admin/students/${nextStudent.id}` : undefined}
