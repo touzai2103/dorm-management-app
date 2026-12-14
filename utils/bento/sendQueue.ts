@@ -138,7 +138,8 @@ export async function processQueueItem(
 // 注文直後の送信。失敗したら間をあけて数回やり直す（読み取り回数の上限に当たったときに備えて長めに待つ）。
 // 送れたら、ほかに送れずに残っている注文も少しずつ送る（18時台の集中で失敗したものを自然に解消するため）
 export async function processWithRetry(admin: SupabaseClient, studentId: string, orderDate: string) {
-  const waits = [0, 3000, 10000, 30000]
+  // 回数の上限は1分ごとに元に戻るので、最後は60秒あける（生徒には先に返事をしているので、待っても影響しない）
+  const waits = [0, 3000, 10000, 30000, 60000]
   for (const wait of waits) {
     if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
     if (await processQueueItem(admin, studentId, orderDate)) {

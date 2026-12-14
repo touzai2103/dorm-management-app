@@ -9,6 +9,8 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
+  cachedWithFallback,
+  ORDER_CHECK_WAIT_MS,
   fetchAppSheetClubsCached,
   fetchAppSheetMenuCached,
   fetchAppSheetStudentsCached,
@@ -39,6 +41,16 @@ function requireEnv(name: string): string {
   if (!value) throw new Error(`${name} が設定されていません`)
   return value
 }
+
+// 注文を受け付ける直前の「タブレットからすでに注文しているか」の確認用（app/actions/bentoOrder.ts）。
+// 受付開始直後に注文が集中しても読み取りの上限に当たらないよう、サーバー1台あたり20秒だけ覚えておく。
+// 上限に当たって読めないときは、前に読めた内容で確かめる（cachedWithFallback）。
+// そのため、タブレットで注文した直後に寮アプリからも注文すると、二重注文を見逃すことがある（まれなので許す）
+export const readOrdersTableForCheck = cachedWithFallback(20 * 1000, ORDER_CHECK_WAIT_MS, async () => {
+  const orders = await readTable(requireEnv('APPSHEET_SHEET_ID_ORDERS'), '注文')
+  requireColumns(orders, ORDER_COLUMNS)
+  return orders
+})
 
 export async function readOrderTables(): Promise<{ orders: SheetTable; details: SheetTable }> {
   const [orders, details] = await Promise.all([
