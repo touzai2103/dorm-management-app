@@ -5,7 +5,10 @@
 //   spreadsheets.values.append() は対象シートで書き込み列がずれる不具合がある。
 //   書き込むときは必ず行数を数えて次の行番号を求め、範囲を明示して values.update() を使うこと。
 
-import { google, sheets_v4 } from 'googleapis'
+// googleapis（Googleの全サービスの詰め合わせ）ではなく、スプレッドシートだけを切り出した部品を使う。
+// 詰め合わせは読み込むだけで時間がかかり、サーバーが休んだあとの最初の表示が遅くなるため。
+// Gmail・ドライブなどが必要になったら @googleapis/gmail・@googleapis/drive を足す
+import { auth as googleAuth, sheets, sheets_v4 } from '@googleapis/sheets'
 
 const SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
 
@@ -18,13 +21,13 @@ export function getSheetsClient(): sheets_v4.Sheets {
   if (!raw) throw new Error('GOOGLE_SERVICE_ACCOUNT_KEY が設定されていません')
 
   const key = JSON.parse(raw) as { client_email: string; private_key: string }
-  const auth = new google.auth.JWT({
+  const auth = new googleAuth.JWT({
     email: key.client_email,
     key: key.private_key,
     scopes: SCOPES,
   })
 
-  cachedSheets = google.sheets({ version: 'v4', auth })
+  cachedSheets = sheets({ version: 'v4', auth })
   return cachedSheets
 }
 

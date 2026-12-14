@@ -1,16 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 import "./globals.css";
 import NoZoomOnInput from "./components/NoZoomOnInput";
 import CleanExternalBrowserParam from "./components/CleanExternalBrowserParam";
 import ScrollRestorer from "./components/ScrollRestorer";
 import PullToRefresh from "./components/PullToRefresh";
+import splashScreens from "./splash-screens.json";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
+// 文字の形は端末に入っているものを使う（app/globals.css の body）。読み込むのは時計の数字の形（font-mono）だけ
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -38,8 +35,19 @@ export default function RootLayout({
   return (
     <html
       lang="ja"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistMono.variable} h-full antialiased`}
+      // 見た目の色の指定（CSS）が届く前でも白くならないよう、背景の色だけ直接書いておく（app/globals.css と同じ色）
+      style={{ backgroundColor: '#a9b4ba' }}
     >
+      <head>
+        {/* ホーム画面のアプリ（iPhone・iPad）を起動したとき、サーバーの応答を待つあいだに出す画像。
+            ないと真っ白な画面で止まって見える。画像は scripts/generate-splash.mjs で作る（端末の大きさごと）。
+            metadata に書くと、このバージョンの Next.js では body の後ろのほうに遅れて出るため、head に直接書く。
+            iOS は「ホーム画面に追加」したときに画像を覚えるので、追加し直すまで反映されない */}
+        {splashScreens.map(s => (
+          <link key={s.url} rel="apple-touch-startup-image" href={s.url} media={s.media} />
+        ))}
+      </head>
       <body className="min-h-full flex flex-col">
         <ScrollRestorer />
         <PullToRefresh />

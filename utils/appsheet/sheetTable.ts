@@ -6,7 +6,7 @@
 //     差し込みにしておけば、読み込んだあとに AppSheet が同じ位置へ行を足していても上書きせずに済む
 //   ・更新・削除の直前には、その行のID（A列）が想定どおりかを読み直して確かめる
 
-import type { sheets_v4 } from 'googleapis'
+import type { sheets_v4 } from '@googleapis/sheets'
 import { getSheetsClient } from './client'
 
 export type SheetTable = {
