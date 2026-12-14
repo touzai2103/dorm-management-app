@@ -3,6 +3,7 @@
 import { Suspense, useState, useTransition } from 'react'
 import { adminUpsertMealDeclaration } from '@/app/actions/admin'
 import TodayBentoDigest, { type TodayBento } from '@/app/components/TodayBentoDigest'
+import MealToggle from '@/app/components/MealToggle'
 
 type DayDeclaration = { breakfast: boolean; dinner: boolean }
 type Props = {
@@ -36,43 +37,6 @@ function formatDate(dateStr: string, today: string) {
   const isTomorrow = dateStr === addDays(today, 1)
   const label = isToday ? '今日' : isTomorrow ? '明日' : ''
   return { label, dayOfWeek, mmdd: `${m}/${d}` }
-}
-
-function Toggle({
-  label,
-  value,
-  onChange,
-  disabled = false,
-}: {
-  label: string
-  value: boolean
-  onChange: () => void
-  disabled?: boolean
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onChange}
-      disabled={disabled}
-      className="flex flex-col items-center gap-1 active:scale-95 transition-transform duration-100 disabled:opacity-50 disabled:cursor-not-allowed"
-    >
-      <span className="text-xs text-gray-500">{label}</span>
-      <div
-        className={`relative w-12 h-6 rounded-full transition-colors duration-200 cursor-pointer ${
-          value ? 'bg-green-500' : 'bg-gray-200'
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-all duration-200 ${
-            value ? 'left-6' : 'left-0.5'
-          }`}
-        />
-      </div>
-      <span className={`text-xs font-medium ${value ? 'text-green-600' : 'text-gray-400'}`}>
-        {value ? '食べる' : '食べない'}
-      </span>
-    </button>
-  )
 }
 
 export default function AdminMealCalendar({ studentId, declarations, today, readOnly = false, todayBento = null }: Props) {
@@ -133,17 +97,19 @@ export default function AdminMealCalendar({ studentId, declarations, today, read
               </div>
             )}
             <div className="flex gap-4 shrink-0">
-              <Toggle
+              <MealToggle
                 label="朝食"
                 value={decl.breakfast}
                 onChange={() => handleToggle(date, 'breakfast')}
                 disabled={readOnly}
+                className="disabled:opacity-50 disabled:cursor-not-allowed"
               />
-              <Toggle
+              <MealToggle
                 label="夕食"
                 value={decl.dinner}
                 onChange={() => handleToggle(date, 'dinner')}
                 disabled={readOnly}
+                className="disabled:opacity-50 disabled:cursor-not-allowed"
               />
             </div>
           </div>
