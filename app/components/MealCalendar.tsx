@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { upsertMealDeclaration, type MealSaveResult } from '@/app/actions/meals'
 import { msUntilNextBentoBoundary } from '@/utils/bento/schedule'
 import TodayBentoDigest, { type TodayBento } from '@/app/components/TodayBentoDigest'
+import MealToggle from '@/app/components/MealToggle'
 
 export type BentoSummary = {
   isOpen: boolean
@@ -50,45 +51,6 @@ function formatDate(dateStr: string, today: string) {
   const isTomorrow = dateStr === addDays(today, 1)
   const label = isToday ? '今日' : isTomorrow ? '明日' : ''
   return { label, dayOfWeek, mmdd: `${m}/${d}` }
-}
-
-function Toggle({
-  label,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string
-  value: boolean
-  disabled: boolean
-  onChange: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onChange}
-      disabled={disabled}
-      className="flex flex-col items-center gap-1 active:scale-95 transition-transform duration-100"
-    >
-      <span className="text-xs text-gray-500">{label}</span>
-      <div
-        className={`relative w-12 h-6 rounded-full transition-colors duration-300 ${
-          value ? 'bg-green-500' : 'bg-gray-200'
-        } ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
-      >
-        <span
-          className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-all duration-300 ${
-            value ? 'left-6' : 'left-0.5'
-          }`}
-        />
-      </div>
-      <span
-        className={`text-xs font-medium ${value ? 'text-green-600' : 'text-gray-400'}`}
-      >
-        {value ? '食べる' : '食べない'}
-      </span>
-    </button>
-  )
 }
 
 // 「明日」の行に出す昼食（弁当）ボタン。注文できるのは常に翌日分だけなので、他の日には出さない
@@ -259,13 +221,13 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
               </>
             )}
             <div className={`flex gap-4 shrink-0 ${past ? 'opacity-50' : ''}`}>
-              <Toggle
+              <MealToggle
                 label="朝食"
                 value={decl.breakfast}
                 disabled={past}
                 onChange={() => handleToggle(date, 'breakfast')}
               />
-              <Toggle
+              <MealToggle
                 label="夕食"
                 value={decl.dinner}
                 disabled={past}
