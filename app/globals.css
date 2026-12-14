@@ -121,6 +121,26 @@ a, button, input, select, textarea, label, summary, [role="button"] {
 
 .animate-bump-a { animation: bump-a 0.5s ease-out; }
 .animate-bump-b { animation: bump-b 0.5s ease-out; }
+
+/* トグルの上の「朝食・夕食」の文字用。小さい文字なので大きめに膨らませ、少し跳ね上げる */
+@keyframes label-bump-a {
+  0%   { transform: translateY(0) scale(1); }
+  35%  { transform: translateY(-5px) scale(1.7); }
+  60%  { transform: translateY(1px) scale(0.85); }
+  80%  { transform: translateY(-1px) scale(1.1); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes label-bump-b {
+  0%   { transform: translateY(0) scale(1); }
+  35%  { transform: translateY(-5px) scale(1.7); }
+  60%  { transform: translateY(1px) scale(0.85); }
+  80%  { transform: translateY(-1px) scale(1.1); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.animate-label-bump-a { animation: label-bump-a 0.55s ease-out; }
+.animate-label-bump-b { animation: label-bump-b 0.55s ease-out; }
 .animate-pop-in { animation: pop-in 0.4s ease-out; }
 
 /* 横に広いカード用の控えめな膨らみ（弁当のメニュー） */
@@ -177,7 +197,7 @@ a, button, input, select, textarea, label, summary, [role="button"] {
 
 /* 端末で「視差効果を減らす」を選んでいる人には、大きな動きを出さない */
 @media (prefers-reduced-motion: reduce) {
-  .animate-bump-a, .animate-bump-b, .animate-pop-in, .animate-card-bump-a, .animate-card-bump-b, .animate-count-up, .animate-count-down, .animate-count-up-sm, .animate-count-down-sm,
+  .animate-bump-a, .animate-bump-b, .animate-label-bump-a, .animate-label-bump-b, .animate-pop-in, .animate-card-bump-a, .animate-card-bump-b, .animate-count-up, .animate-count-down, .animate-count-up-sm, .animate-count-down-sm,
   .animate-breathe, .animate-float-z1, .animate-float-z2, .animate-float-z3, .animate-dot-hop {
     animation: none;
   }

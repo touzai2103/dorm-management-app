@@ -5,7 +5,7 @@ import { useState } from 'react'
 // 食事の「食べる・食べない」のトグル（生徒の画面と管理画面の代理変更で共通）。
 // 押したことがはっきり伝わるよう、大きめに動かす：
 //   ・つまみが行き過ぎて戻るように弾んで動く
-//   ・トグル全体がぽんと膨らんで戻る
+//   ・トグル全体と上の「朝食・夕食」の文字がぽんと膨らんで戻る
 //   ・下の「食べる／食べない」の文字が弾んで出る
 // 開いた直後は動かさず、押したときだけ動かす（押した回数 bump を数え、0 のあいだは動きを付けない）。
 // 膨らむ動きは、つまみのすべる動きを途切れさせないよう、作り直さずに動きの名前を交互に替えてやり直す。
@@ -30,6 +30,7 @@ export default function MealToggle({
   }
 
   const pop = bump === 0 ? '' : bump % 2 === 1 ? 'animate-bump-a' : 'animate-bump-b'
+  const labelPop = bump === 0 ? '' : bump % 2 === 1 ? 'animate-label-bump-a' : 'animate-label-bump-b'
 
   return (
     <button
@@ -39,7 +40,7 @@ export default function MealToggle({
       aria-pressed={value}
       className={`flex flex-col items-center gap-1 active:scale-90 transition-transform duration-100 ${className}`}
     >
-      <span className="text-xs text-gray-500">{label}</span>
+      <span className={`inline-block text-xs text-gray-500 ${labelPop}`}>{label}</span>
       <div className={`relative ${pop}`}>
         <div
           className={`relative w-12 h-6 rounded-full transition-colors duration-300 ${
