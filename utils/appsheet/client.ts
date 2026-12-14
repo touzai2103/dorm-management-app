@@ -12,6 +12,40 @@ import { auth as googleAuth, sheets, sheets_v4 } from '@googleapis/sheets'
 
 const SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
 
+// ---- 回数の上限に当たったときのやり直し ----
+// Google Sheets API は、このアプリ全体（サービスアカウント1つ）で読み取り・書き込みとも1分あたり60回まで。
+// 18時の受付開始直後に注文が集中して上限に当たる（429）と、すぐには失敗にせず、間をあけてやり直す。
+//   ・429 は「実行されずに断られた」ので、書き込みでもやり直してよい
+//   ・サーバー側の不調（5xx）や通信の失敗は、読み取りだけやり直す（書き込みは実行済みかもしれず、二重に書くおそれがあるため）
+// 待ち時間は 2・5・10・20 秒（合計 約37秒）に、ばらつき（最大1秒）を足す。同時に断られた注文が一斉にやり直して、また当たるのを避ける
+const RETRY_WAITS_MS = [2000, 5000, 10000, 20000]
+
+type RetryableError = {
+  config?: { method?: string; retryConfig?: { currentRetryAttempt?: number } }
+  response?: { status?: number }
+}
+
+function shouldRetrySheetsRequest(err: RetryableError): boolean {
+  const attempt = err.config?.retryConfig?.currentRetryAttempt ?? 0
+  if (attempt >= RETRY_WAITS_MS.length) return false
+  const status = err.response?.status
+  if (status === 429) return true
+  const isRead = (err.config?.method ?? 'GET').toUpperCase() === 'GET'
+  return isRead && (status === undefined || status >= 500)
+}
+
+export const RETRY_CONFIG = {
+  retry: RETRY_WAITS_MS.length,
+  noResponseRetries: RETRY_WAITS_MS.length,
+  shouldRetry: (err: RetryableError) => shouldRetrySheetsRequest(err),
+  retryBackoff: (err: RetryableError) => {
+    // 待つ前に回数が1つ増えているので、1回目のやり直しは 1 になっている
+    const attempt = (err.config?.retryConfig?.currentRetryAttempt ?? 1) - 1
+    const wait = RETRY_WAITS_MS[Math.max(0, Math.min(attempt, RETRY_WAITS_MS.length - 1))] + Math.random() * 1000
+    return new Promise<void>(resolve => setTimeout(resolve, wait))
+  },
+}
+
 let cachedSheets: sheets_v4.Sheets | null = null
 
 export function getSheetsClient(): sheets_v4.Sheets {
@@ -27,7 +61,7 @@ export function getSheetsClient(): sheets_v4.Sheets {
     scopes: SCOPES,
   })
 
-  cachedSheets = sheets({ version: 'v4', auth })
+  cachedSheets = sheets({ version: 'v4', auth, retry: true, retryConfig: RETRY_CONFIG })
   return cachedSheets
 }
 
@@ -171,7 +205,6 @@ export function serviceAccountEmail(): string {
 // ---- 読み取り回数を減らすための短時間キャッシュ ----
 // Google Sheets API の読み取りは1分あたり60回まで。18時の受付開始直後に注文が集中しても上限に届かないよう、
 // すぐには変わらない名簿・部活・メニュー名は少しの間サーバーのメモリに覚えておく。
-// （注文を受け付ける直前のメニューの有効確認は、キャッシュを使わず fetchStudentMenu で読み直す）
 
 export function cached<T>(ttlMs: number, load: () => Promise<T>): () => Promise<T> {
   let entry: { at: number; value: Promise<T> } | null = null
@@ -185,6 +218,39 @@ export function cached<T>(ttlMs: number, load: () => Promise<T>): () => Promise<
   }
 }
 
-export const fetchAppSheetStudentsCached = cached(60 * 1000, fetchAppSheetStudents)
+// 注文の受付で使う読み取り用。覚えている時間を過ぎたら読み直すが、waitMs 待っても読めない（上限に当たってやり直し中など）ときは、
+// 前に読めた内容を返して先に進む（読み直しはそのまま続け、読めたら次から使う）。
+// 生徒が「注文する」を押したとき、スプレッドシートが混んでいても待たせず、失敗させないため。
+// まだ一度も読めていない（サーバーが起きた直後など）ときだけは、読めるまで待つ
+export function cachedWithFallback<T>(ttlMs: number, waitMs: number, load: () => Promise<T>): () => Promise<T> {
+  let lastGood: { at: number; value: T } | null = null
+  let inFlight: Promise<T> | null = null
+  function refresh(): Promise<T> {
+    if (!inFlight) {
+      inFlight = load()
+        .then(value => { lastGood = { at: Date.now(), value }; return value })
+        .finally(() => { inFlight = null })
+    }
+    return inFlight
+  }
+  return async () => {
+    if (lastGood && Date.now() - lastGood.at < ttlMs) return lastGood.value
+    const fresh = refresh()
+    if (!lastGood) return fresh
+    const fallback = lastGood.value
+    fresh.catch(() => {}) // 待つのをやめたあとの失敗で、処理が止まらないようにする
+    const timeout = new Promise<T>(resolve => setTimeout(() => resolve(fallback), waitMs))
+    return Promise.race([fresh.catch(() => fallback), timeout])
+  }
+}
+
+// 受付で待つのは最大4秒
+export const ORDER_CHECK_WAIT_MS = 4000
+
+export const fetchAppSheetStudentsCached = cachedWithFallback(60 * 1000, ORDER_CHECK_WAIT_MS, fetchAppSheetStudents)
 export const fetchAppSheetClubsCached = cached(10 * 60 * 1000, fetchAppSheetClubs)
 export const fetchAppSheetMenuCached = cached(60 * 1000, fetchAppSheetMenu)
+
+// 注文を受け付ける直前のメニューの有効確認用（app/actions/bentoOrder.ts）。
+// 受付開始直後に注文が集中しても、サーバー1台あたり20秒に1回しか読まない。止めたメニューが反映されるまで最大20秒かかる
+export const fetchStudentMenuForOrder = cachedWithFallback(20 * 1000, ORDER_CHECK_WAIT_MS, fetchStudentMenu)

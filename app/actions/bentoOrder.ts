@@ -3,9 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { createAdminClient } from '@/utils/supabase/admin'
-import { fetchStudentMenu, serviceAccountEmail } from '@/utils/appsheet/client'
-import { hasOtherOrder } from '@/utils/appsheet/orderSync'
-import { readTable } from '@/utils/appsheet/sheetTable'
+import { fetchStudentMenuForOrder, serviceAccountEmail } from '@/utils/appsheet/client'
+import { hasOtherOrder, readOrdersTableForCheck } from '@/utils/appsheet/orderSync'
 import { enqueue, processWithRetry } from '@/utils/bento/sendQueue'
 import { bentoTargetDate, isBentoOrderOpen } from '@/utils/bento/schedule'
 import { checkBentoEligibility, getCurrentBentoStudent } from '@/utils/bento/student'
@@ -46,7 +45,7 @@ export async function saveBentoOrder(
     const targetDate = bentoTargetDate()
     const [eligibility, ordersTable] = await Promise.all([
       checkBentoEligibility(student),
-      readTable(process.env.APPSHEET_SHEET_ID_ORDERS!, '注文'),
+      readOrdersTableForCheck(),
     ])
     if (!eligibility.ok) return { ok: false, error: eligibility.reason }
 
@@ -60,8 +59,8 @@ export async function saveBentoOrder(
 
     let items: BentoOrderItem[] = []
     if (quantities.size > 0) {
-      // 送信直前にメニューを読み直し、無効になったメニューは受け付けない
-      const menu = new Map((await fetchStudentMenu()).map(m => [m.id, m]))
+      // 送信直前にメニューを確かめ、無効になったメニューは受け付けない（読み取りの上限対策で20秒だけ覚えたものを使う）
+      const menu = new Map((await fetchStudentMenuForOrder()).map(m => [m.id, m]))
       const unavailable = [...quantities.keys()].filter(id => !menu.has(id))
       if (unavailable.length > 0) {
         return {
