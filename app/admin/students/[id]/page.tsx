@@ -233,6 +233,21 @@ export default async function StudentDetailPage({
             )}
           </div>
 
+          {duty && (
+            <DutyAdminSection
+              key={dutyMonth}
+              studentId={student.id}
+              enabled={duty.enabled}
+              month={dutyMonth}
+              today={today}
+              records={duty.records}
+              closed={duty.closed}
+              logs={duty.logs}
+              isViewer={isCurrentUserViewer || isDeleted}
+              unavailable={duty.unavailable}
+            />
+          )}
+
           {!isDeleted && (
             <div className="bg-white rounded-xl shadow-sm overflow-hidden">
               <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
@@ -247,21 +262,6 @@ export default async function StudentDetailPage({
                 todayBento={todayBento}
               />
             </div>
-          )}
-
-          {duty && (
-            <DutyAdminSection
-              key={dutyMonth}
-              studentId={student.id}
-              enabled={duty.enabled}
-              month={dutyMonth}
-              today={today}
-              records={duty.records}
-              closed={duty.closed}
-              logs={duty.logs}
-              isViewer={isCurrentUserViewer || isDeleted}
-              unavailable={duty.unavailable}
-            />
           )}
 
           <div className="bg-white rounded-xl shadow-sm overflow-hidden">
