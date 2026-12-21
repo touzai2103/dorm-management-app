@@ -43,6 +43,6 @@ export async function loadTeacherDutySummary(
     todayCells: cells[today] ?? emptyDay(),
     todayEditable: !closed.has(thisMonth),
     monthNights: mine.length,
-    missingCount: countMissing(cells, openDates),
+    missingCount: countMissing(cells, openDates, teacher.id),
   }
 }

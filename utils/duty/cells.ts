@@ -21,11 +21,14 @@ export function buildCells(records: RecordLike[]): Record<string, DutyDayCellMap
 }
 
 // 記録のないマス（日付×寮）の数
-export function countMissing(cells: Record<string, DutyDayCellMap>, dates: string[]): number {
+// 記録のない日・寮の数。自分がどちらかの寮で記録した日は、もう一方を押せないので数えない
+export function countMissing(cells: Record<string, DutyDayCellMap>, dates: string[], myId: string): number {
   let n = 0
   for (const date of dates) {
+    const day = cells[date]
+    if (DUTY_DORMS.some(({ code }) => day?.[code]?.teacherId === myId)) continue
     for (const { code } of DUTY_DORMS) {
-      if (!cells[date]?.[code]) n++
+      if (!day?.[code]) n++
     }
   }
   return n
