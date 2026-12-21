@@ -109,7 +109,6 @@ export default function DutyDayButtons({
             return (
               <div key={code} className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 px-2 ${pad} text-center text-gray-300`} aria-disabled="true">
                 <span className="block text-sm font-bold">{label}</span>
-                {!hideHint && <span className="block text-xs">　</span>}
               </div>
             )
           }
