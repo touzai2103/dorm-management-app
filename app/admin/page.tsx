@@ -4,6 +4,7 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import AdminMgmt from './components/AdminMgmt'
 import StudentRows from './components/StudentRows'
+import StickyDateTable from './components/StickyDateTable'
 import DeletedStudentsSection from './components/DeletedStudentsSection'
 import { fetchEnrolledStudentsInListOrder, fetchDeletedStudentsInListOrder } from '@/utils/studentOrder'
 
@@ -117,7 +118,8 @@ export default async function AdminPage() {
 
   return (
     <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
-      <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-2">
+      {/* 上向きの影：端末によってヘッダーの上にすき間ができても、下を流れる行を見せない */}
+      <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 shadow-[0_-40px_0_#ebe7df] flex items-center gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {/* 弁当注文の管理は、右側の補助ボタン（ガイド・CSVなど）とは別の役割の機能なので左に分けて目立たせる */}
           <Link
@@ -228,73 +230,61 @@ export default async function AdminPage() {
         </div>
 
         {sortedDormEntries.map(({ name: dormitory, students: dStudents }) => (
-          <div key={dormitory} className="bg-[#ebe7df] rounded-xl border border-gray-400/60 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="text-xs border-separate border-spacing-0 w-full">
-                <thead>
-                  <tr>
-                    <th
-                      style={{ width: nameColWidth, minWidth: nameColWidth }}
-                      className="sticky left-0 z-10 bg-gray-50 border-b border-r border-gray-200 px-3 py-2 text-center whitespace-nowrap"
-                    >
-                      {/* 「氏名」の見出しは見ればわかるので、寮の名前と人数を置く（表の上の見出し帯はなくした） */}
-                      <div className="text-lg font-bold leading-tight text-gray-800">{dormitory}</div>
-                      <div className="text-xs font-normal text-gray-500">{dStudents.length}人</div>
-                    </th>
-                    {dates.map(date => {
-                      const { short, dow } = formatDateLabel(date)
-                      return (
-                        <th
-                          key={date}
-                          className={`bg-gray-50 border-b border-r border-gray-200 px-0 py-1.5 text-center font-medium min-w-[52px] ${
-                            dow === '土' ? 'text-blue-500' : dow === '日' ? 'text-red-500' : 'text-gray-500'
-                          }`}
-                        >
-                          <div className="font-bold text-sm">{short}</div>
-                          <div className="text-[10px]">({dow})</div>
-                          {/* 下の ●・✕ と縦の位置がそろうよう、セルと同じ並べ方（左右に均等、間に区切り）にする */}
-                          <div className="flex items-center w-full mt-1 text-gray-400 font-normal">
-                            <span className="flex-1 text-center">朝</span>
-                            <span className="text-gray-300">|</span>
-                            <span className="flex-1 text-center">夕</span>
-                          </div>
-                        </th>
-                      )
-                    })}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="bg-gray-50">
-                    <td
-                      style={{ width: nameColWidth, minWidth: nameColWidth }}
-                      className="sticky left-0 z-10 bg-gray-50 border-b-2 border-r border-gray-200 px-3 py-2 font-bold text-gray-600 whitespace-nowrap text-right"
-                    >
-                      合計
-                    </td>
-                    {dates.map(date => {
-                      const bf = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.breakfast).length
-                      const dn = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.dinner).length
-                      return (
-                        <td key={date} className="border-b-2 border-r border-gray-200 p-0 text-center">
-                          <div className="flex justify-center items-center w-full py-2 text-base">
-                            <span className={`flex-1 text-center ${bf > 0 ? 'text-gray-800 font-bold' : 'text-gray-400'}`}>{bf}</span>
-                            <span className="text-gray-300">|</span>
-                            <span className={`flex-1 text-center ${dn > 0 ? 'text-gray-800 font-bold' : 'text-gray-400'}`}>{dn}</span>
-                          </div>
-                        </td>
-                      )
-                    })}
-                  </tr>
-                  <StudentRows
-                    students={dStudents}
-                    declMap={declRecord}
-                    dates={dates}
-                    nameColWidth={nameColWidth}
-                  />
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <StickyDateTable
+            key={dormitory}
+            title={dormitory}
+            subtitle={`${dStudents.length}人`}
+            nameColWidth={nameColWidth}
+            dateCount={dates.length}
+            dateHeaders={dates.map(date => {
+              const { short, dow } = formatDateLabel(date)
+              return (
+                <th
+                  key={date}
+                  className={`bg-gray-50 border-b border-r border-gray-200 px-0 py-1.5 text-center font-medium ${
+                    dow === '土' ? 'text-blue-500' : dow === '日' ? 'text-red-500' : 'text-gray-500'
+                  }`}
+                >
+                  <div className="font-bold text-sm">{short}</div>
+                  <div className="text-[10px]">({dow})</div>
+                  {/* 下の ●・✕ と縦の位置がそろうよう、セルと同じ並べ方（左右に均等、間に区切り）にする */}
+                  <div className="flex items-center w-full mt-1 text-gray-400 font-normal">
+                    <span className="flex-1 text-center">朝</span>
+                    <span className="text-gray-300">|</span>
+                    <span className="flex-1 text-center">夕</span>
+                  </div>
+                </th>
+              )
+            })}
+          >
+            <tr className="bg-gray-50">
+              <td
+                style={{ width: nameColWidth, minWidth: nameColWidth }}
+                className="sticky left-0 z-10 bg-gray-50 border-b-2 border-r border-gray-200 px-3 py-2 font-bold text-gray-600 whitespace-nowrap text-right"
+              >
+                合計
+              </td>
+              {dates.map(date => {
+                const bf = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.breakfast).length
+                const dn = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.dinner).length
+                return (
+                  <td key={date} className="border-b-2 border-r border-gray-200 p-0 text-center">
+                    <div className="flex justify-center items-center w-full py-2 text-base">
+                      <span className={`flex-1 text-center ${bf > 0 ? 'text-gray-800 font-bold' : 'text-gray-400'}`}>{bf}</span>
+                      <span className="text-gray-300">|</span>
+                      <span className={`flex-1 text-center ${dn > 0 ? 'text-gray-800 font-bold' : 'text-gray-400'}`}>{dn}</span>
+                    </div>
+                  </td>
+                )
+              })}
+            </tr>
+            <StudentRows
+              students={dStudents}
+              declMap={declRecord}
+              dates={dates}
+              nameColWidth={nameColWidth}
+            />
+          </StickyDateTable>
         ))}
 
         <DeletedStudentsSection students={deletedStudents} />
