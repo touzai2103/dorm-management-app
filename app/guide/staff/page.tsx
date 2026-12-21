@@ -181,7 +181,7 @@ export default async function StaffGuidePage() {
           </p>
           <div className="space-y-2 text-sm text-gray-700 leading-relaxed">
             <p>
-              <span className="font-bold">準備</span>…先生の詳細画面（部活が「教師」の人）の「当直」の欄で「当直あり」をオンにすると、その先生のホームに当直のボタンが出ます。
+              <span className="font-bold">準備</span>…先生の詳細画面（部活が「教師」の人）の「当直」の欄で「ホーム画面の当直ボタン」を「出す」にすると、その先生のホームに当直のボタンが出ます。
             </p>
             <p>
               <span className="font-bold">先生の画面</span>…ホームの「今日」の行の当直ボタン、または一覧の上の「当直」の帯から開く当直のページで記録します。記録できるのは今月の分で、毎月3日までは前の月の分もできます。押し間違えたときは、もう一度押すと取り消せます。記録のない日があると「未記録」と出ます。

@@ -149,32 +149,55 @@ export default function DutyAdminSection({
 
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-      <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100 flex items-center justify-between gap-3">
+      <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
         <span className="text-sm font-bold text-gray-700">当直</span>
-        <label className="flex items-center gap-2 text-xs text-gray-700">
-          <span>{enabledState ? '当直あり（ボタンを出す）' : '当直なし'}</span>
-          <input
-            type="checkbox"
-            className="w-5 h-5 accent-purple-600"
-            checked={enabledState}
-            disabled={isViewer || togglePending}
-            aria-label="当直あり"
-            onChange={e => {
-              const next = e.target.checked
-              setEnabledState(next)
-              setError(null)
-              startToggle(async () => {
-                const result = await setDutyEnabled(studentId, next)
-                if (!result.ok) {
-                  setEnabledState(!next)
-                  setError(result.message)
-                  return
-                }
-                router.refresh()
-              })
-            }}
-          />
-        </label>
+      </div>
+
+      {/* 当直あり／なし：どちらが選ばれているかが一目でわかるよう、2つのボタンで切り替える */}
+      <div className="px-4 py-3 border-b border-gray-100">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm text-gray-700">ホーム画面の当直ボタン</span>
+          <div role="radiogroup" aria-label="当直のボタン" className="inline-flex rounded-lg bg-gray-100 p-0.5">
+            {([true, false] as const).map(value => {
+              const selected = enabledState === value
+              return (
+                <button
+                  key={String(value)}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={isViewer || togglePending}
+                  onClick={() => {
+                    if (selected) return
+                    setEnabledState(value)
+                    setError(null)
+                    startToggle(async () => {
+                      const result = await setDutyEnabled(studentId, value)
+                      if (!result.ok) {
+                        setEnabledState(!value)
+                        setError(result.message)
+                        return
+                      }
+                      router.refresh()
+                    })
+                  }}
+                  className={`px-4 py-1.5 rounded-md text-sm font-bold transition active:scale-95 disabled:active:scale-100 ${
+                    selected
+                      ? value ? 'bg-purple-600 text-white shadow-sm' : 'bg-white text-gray-700 shadow-sm'
+                      : 'text-gray-400 hover:text-gray-600'
+                  } ${isViewer ? 'cursor-default' : ''}`}
+                >
+                  {value ? '出す' : '出さない'}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        <p className="mt-1.5 text-xs text-gray-500">
+          {enabledState
+            ? 'この先生のホーム画面に当直のボタンが出ています。'
+            : 'この先生のホーム画面に当直のボタンは出ません。当直をする先生なら「出す」にしてください。'}
+        </p>
       </div>
 
       <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-gray-100">
