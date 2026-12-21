@@ -23,6 +23,7 @@ export default function DutyDayButtons({
   editable,
   highlightMissing,
   size = 'md',
+  hideHint = false,
 }: {
   date: string
   cells: DutyDayCellMap
@@ -30,6 +31,8 @@ export default function DutyDayButtons({
   editable: boolean
   highlightMissing: boolean
   size?: 'md' | 'lg'
+  // ホームの今日の行では「押して記録」などの説明を出さず、寮の名前だけにする
+  hideHint?: boolean
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -106,7 +109,7 @@ export default function DutyDayButtons({
             return (
               <div key={code} className={`rounded-xl border border-dashed border-gray-300 px-2 ${pad} text-center text-gray-300`} aria-disabled="true">
                 <span className="block text-sm font-bold">{label}</span>
-                <span className="block text-xs">　</span>
+                {!hideHint && <span className="block text-xs">　</span>}
               </div>
             )
           }
@@ -131,7 +134,9 @@ export default function DutyDayButtons({
               }`}
             >
               <span className="block text-sm font-bold">{label}</span>
-              <span className="block text-xs">{busy ? '記録しています…' : highlightMissing ? '未記録・押して記録' : '押して記録'}</span>
+              {(!hideHint || busy) && (
+                <span className="block text-xs">{busy ? '記録しています…' : highlightMissing ? '未記録・押して記録' : '押して記録'}</span>
+              )}
             </button>
           )
         })}

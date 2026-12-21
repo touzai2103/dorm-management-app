@@ -158,7 +158,7 @@ export default async function Home() {
                 未記録 {duty.missingCount}件
               </span>
             )}
-            <span className="text-xs text-purple-700 shrink-0" aria-hidden="true">›</span>
+            <span className="text-xs font-bold rounded-full bg-purple-600 px-3 py-1 text-white shadow-sm shrink-0">記録の一覧 ›</span>
           </Link>
         )}
 
