@@ -175,6 +175,32 @@ export default async function StaffGuidePage() {
           </p>
         </Section>
 
+        <Section title="男子寮の当直の記録">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            コーポUM・コーポ二本木に泊まった先生が、自分のスマホで当直を記録します。泊まった夜の日付で記録し、同じ日・同じ寮には1人しか記録できません（先に記録した先生がいれば、あとから押した先生には名前が表示されます）。
+          </p>
+          <div className="space-y-2 text-sm text-gray-700 leading-relaxed">
+            <p>
+              <span className="font-bold">準備</span>…先生の詳細画面（部活が「教師」の人）の「当直」の欄で「当直あり」をオンにすると、その先生のホームに当直のボタンが出ます。
+            </p>
+            <p>
+              <span className="font-bold">先生の画面</span>…ホームの「今日」の行の当直ボタン、または一覧の上の「当直」の帯から開く当直のページで記録します。記録できるのは今月の分で、毎月3日までは前の月の分もできます。押し間違えたときは、もう一度押すと取り消せます。記録のない日があると「未記録」と出ます。
+            </p>
+            <p>
+              <span className="font-bold">集計と締め</span>…管理画面のヘッダーの「当直」ボタンから、月ごとに先生ごとの泊数・謝礼と、日ごとの当直を確認できます。支払いの前に「締める」を押すと、先生の画面からその月を変えられなくなります。
+            </p>
+            <p>
+              <span className="font-bold">あとからの修正</span>…先生の詳細画面の「当直」の欄で、記録の追加・寮の変更・削除ができます（締めた月も直せます）。変更はすべて変更履歴に残ります。
+            </p>
+            <p>
+              <span className="font-bold">印刷</span>…当直のページの「印刷用のページ」から、これまでの紙と同じ形（A4横）で印刷・PDFに保存できます。備考の欄に出す内容は、当直のページの「備考」に書きます。
+            </p>
+            <p>
+              <span className="font-bold">謝礼の額</span>…当直のページの下の「当直の設定」で、いつの当直から何円にするかを決めます。すでに記録した当直の額は変わりません。
+            </p>
+          </div>
+        </Section>
+
         <Section title="生徒がログインできないとき">
           <p className="text-sm text-gray-700 leading-relaxed">
             ログインに失敗すると、ログイン画面に赤い枠で理由が表示されます。次の順に試してもらってください。
