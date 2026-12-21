@@ -90,7 +90,7 @@ export default function DutyDayButtons({
                 type="button"
                 disabled={!editable || pending}
                 onClick={() => setConfirmDorm(confirmDorm === code ? null : code)}
-                className={`rounded-xl border-2 border-purple-500 bg-purple-50 px-2 ${pad} text-purple-700 active:scale-95 active:bg-purple-100 transition-all duration-100 disabled:cursor-default disabled:active:scale-100`}
+                className={`flex flex-col items-center justify-center rounded-xl border-2 border-purple-500 bg-purple-50 px-2 ${pad} text-purple-700 active:scale-95 active:bg-purple-100 transition-all duration-100 disabled:cursor-default disabled:active:scale-100`}
               >
                 <span className="block text-sm font-bold">{label}</span>
                 <span className="block text-xs">{busy ? '取り消しています…' : '✓ 当直済み'}</span>
@@ -99,7 +99,7 @@ export default function DutyDayButtons({
           }
           if (cell) {
             return (
-              <div key={code} className={`rounded-xl bg-gray-100 px-2 ${pad} text-center text-gray-500`} aria-disabled="true">
+              <div key={code} className={`flex flex-col items-center justify-center rounded-xl bg-gray-100 px-2 ${pad} text-center text-gray-500`} aria-disabled="true">
                 <span className="block text-sm font-bold">{label}</span>
                 <span className="block text-xs truncate">{teacherLabel(cell.teacherName)}</span>
               </div>
@@ -107,7 +107,7 @@ export default function DutyDayButtons({
           }
           if (hasMine) {
             return (
-              <div key={code} className={`rounded-xl border border-dashed border-gray-300 px-2 ${pad} text-center text-gray-300`} aria-disabled="true">
+              <div key={code} className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 px-2 ${pad} text-center text-gray-300`} aria-disabled="true">
                 <span className="block text-sm font-bold">{label}</span>
                 {!hideHint && <span className="block text-xs">　</span>}
               </div>
@@ -115,7 +115,7 @@ export default function DutyDayButtons({
           }
           if (!editable) {
             return (
-              <div key={code} className={`rounded-xl border border-dashed border-gray-300 px-2 ${pad} text-center text-gray-400`} aria-disabled="true">
+              <div key={code} className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 px-2 ${pad} text-center text-gray-400`} aria-disabled="true">
                 <span className="block text-sm font-bold">{label}</span>
                 <span className="block text-xs">記録なし</span>
               </div>
@@ -127,7 +127,7 @@ export default function DutyDayButtons({
               type="button"
               disabled={pending}
               onClick={() => record(code)}
-              className={`rounded-xl border-2 px-2 ${pad} active:scale-95 transition-all duration-100 disabled:opacity-60 disabled:cursor-not-allowed ${
+              className={`flex flex-col items-center justify-center rounded-xl border-2 px-2 ${pad} active:scale-95 transition-all duration-100 disabled:opacity-60 disabled:cursor-not-allowed ${
                 highlightMissing
                   ? 'border-amber-400 bg-amber-50 text-amber-800 active:bg-amber-100'
                   : 'border-purple-300 bg-white text-purple-700 hover:bg-purple-50 active:bg-purple-100'
