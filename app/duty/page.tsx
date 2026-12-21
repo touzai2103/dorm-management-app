@@ -50,7 +50,6 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
   const startedAt = firstDate ?? today
   const cells = buildCells(records ?? [])
   const mine = (records ?? []).filter(r => r.teacher_student_id === teacher.id)
-  const monthFee = mine.reduce((sum, r) => sum + r.fee_yen, 0)
   const isClosed = closed.has(month)
   const dates = datesOfMonth(month).filter(d => d <= today).reverse()
   const anyEditable = dates.some(d => canTeacherEdit(d, today, closed))
@@ -87,7 +86,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
           <section className="bg-white rounded-xl shadow-sm px-4 py-3 space-y-1">
             <p className="text-sm text-gray-800">
               {teacherLabel(teacher.name)}の{formatMonth(month)}の当直：
-              <span className="font-bold text-purple-700"> {mine.length}泊・{monthFee.toLocaleString('ja-JP')}円</span>
+              <span className="font-bold text-purple-700"> {mine.length}泊</span>
             </p>
             {isClosed ? (
               <p className="text-xs text-gray-500">この月は締められています。直すときは寮の管理者に伝えてください。</p>

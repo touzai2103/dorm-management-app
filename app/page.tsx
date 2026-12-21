@@ -151,7 +151,7 @@ export default async function Home() {
           >
             <span className="text-xs font-bold text-purple-700 shrink-0">当直</span>
             <span className="text-xs text-purple-700 flex-1 min-w-0">
-              今月 {duty.monthNights}泊・{duty.monthFee.toLocaleString('ja-JP')}円
+              今月 {duty.monthNights}泊
             </span>
             {duty.missingCount > 0 && (
               <span className="text-xs rounded-full bg-amber-500 px-2 py-0.5 font-medium text-white shrink-0">

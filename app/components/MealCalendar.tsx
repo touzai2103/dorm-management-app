@@ -194,7 +194,7 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
           >
             {/* 締切後は日付とトグルだけ薄くする（明日の行の弁当ボタンは朝夕食の締切と関係なく使えるため） */}
             {/* 弁当ボタンのある行は、ボタンが日付とトグルのちょうど真ん中に来るよう、日付の幅を中身に合わせて両側に同じ余白を置く */}
-            <div className={`${showBento || showTodayBento || showDuty ? 'shrink-0' : 'flex-1'} min-w-[72px] ${past ? 'opacity-50' : ''}`}>
+            <div className={`${showBento || showTodayBento ? 'shrink-0' : 'flex-1'} min-w-[72px] ${past ? 'opacity-50' : ''}`}>
               <div className={`text-xl font-bold whitespace-nowrap ${dateColor}`}>
                 {mmdd}
                 <span>({dayOfWeek})</span>

@@ -14,6 +14,7 @@ function teacherLabel(name: string) {
 // ・空き＝押すとすぐ記録（押し間違いは取り消しで直せるので確認は挟まない）
 // ・自分の記録＝紫で「当直済み」。押すと取り消しの確認
 // ・ほかの先生の記録＝灰色で名前を出し、押せない
+// ・自分がもう一方の寮で記録した日＝薄い点線で押せない
 // ・記録のない過ぎた日＝アンバーの枠で「未記録」（押し忘れに気づけるように）
 export default function DutyDayButtons({
   date,
@@ -36,6 +37,8 @@ export default function DutyDayButtons({
   const [confirmDorm, setConfirmDorm] = useState<DutyDorm | null>(null)
   const [error, setError] = useState<string | null>(null)
   const pad = size === 'lg' ? 'py-3' : 'py-2'
+  // 1人が同じ夜に2つの寮で当直することはないので、自分の記録がある日はもう一方を押せなくする
+  const hasMine = DUTY_DORMS.some(({ code }) => cells[code]?.teacherId === myId)
 
   function record(dorm: DutyDorm) {
     setError(null)
@@ -96,6 +99,14 @@ export default function DutyDayButtons({
               <div key={code} className={`rounded-xl bg-gray-100 px-2 ${pad} text-center text-gray-500`} aria-disabled="true">
                 <span className="block text-sm font-bold">{label}</span>
                 <span className="block text-xs truncate">{teacherLabel(cell.teacherName)}</span>
+              </div>
+            )
+          }
+          if (hasMine) {
+            return (
+              <div key={code} className={`rounded-xl border border-dashed border-gray-300 px-2 ${pad} text-center text-gray-300`} aria-disabled="true">
+                <span className="block text-sm font-bold">{label}</span>
+                <span className="block text-xs">　</span>
               </div>
             )
           }

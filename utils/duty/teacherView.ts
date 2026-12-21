@@ -11,7 +11,6 @@ export type TeacherDutySummary = {
   todayCells: DutyDayCellMap
   todayEditable: boolean
   monthNights: number
-  monthFee: number
   // 記録できる期間（今月、3日までは前の月も）のうち、使い始めた日から昨日までで記録のないマスの数
   missingCount: number
 }
@@ -44,7 +43,6 @@ export async function loadTeacherDutySummary(
     todayCells: cells[today] ?? emptyDay(),
     todayEditable: !closed.has(thisMonth),
     monthNights: mine.length,
-    monthFee: mine.reduce((sum, r) => sum + r.fee_yen, 0),
     missingCount: countMissing(cells, openDates),
   }
 }
