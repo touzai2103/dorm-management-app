@@ -7,8 +7,6 @@ import { upsertMealDeclaration, type MealSaveResult } from '@/app/actions/meals'
 import { msUntilNextBentoBoundary } from '@/utils/bento/schedule'
 import TodayBentoDigest, { type TodayBento } from '@/app/components/TodayBentoDigest'
 import MealToggle from '@/app/components/MealToggle'
-import DutyTodayButton from '@/app/components/DutyTodayButton'
-import type { TeacherDutySummary } from '@/utils/duty/teacherView'
 
 export type BentoSummary = {
   isOpen: boolean
@@ -25,8 +23,6 @@ type Props = {
   bento: BentoSummary | null
   // 今日の弁当の注文（読み込み中の Promise）。弁当が公開されていない生徒は null
   todayBento: Promise<TodayBento | null> | null
-  // 当直ありの先生だけ（今日の行に当直ボタンを出す）。ほかの人は null
-  duty?: TeacherDutySummary | null
 }
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -89,7 +85,7 @@ function BentoButton({ bento }: { bento: BentoSummary }) {
   )
 }
 
-export default function MealCalendar({ studentId, declarations, today, bento, todayBento, duty = null }: Props) {
+export default function MealCalendar({ studentId, declarations, today, bento, todayBento }: Props) {
   const [state, setState] = useState(declarations)
   const [isSaving, startTransition] = useTransition()
   // 引っ張って更新（router.refresh）でサーバーから新しいデータが届いたら反映する
@@ -185,7 +181,6 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
         const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'
         const showBento = bento !== null && date === addDays(today, 1)
         const showTodayBento = todayBento !== null && date === today
-        const showDuty = duty !== null && date === today
 
         return (
           <div
@@ -218,7 +213,6 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
                 </Suspense>
               </div>
             )}
-            {showDuty && <DutyTodayButton today={today} duty={duty!} />}
             {showBento && (
               <>
                 <div className="flex-1" aria-hidden="true" />

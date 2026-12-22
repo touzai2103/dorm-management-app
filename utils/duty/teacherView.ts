@@ -1,15 +1,13 @@
 // 先生の画面（ホームの今日の行・一覧の上の案内・当直のページ）に出す当直の情報（サーバー専用）
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { buildCells, countMissing, emptyDay, type DutyDayCellMap } from './cells'
+import { buildCells, countMissing } from './cells'
 import { datesOfMonth, firstDate, monthOf } from './dates'
 import { teacherOpenMonths } from './rules'
 import { fetchClosedMonths, fetchFirstDutyDate, fetchRecordsBetween, type DutyTeacher } from './server'
 
 export type TeacherDutySummary = {
   teacherId: string
-  todayCells: DutyDayCellMap
-  todayEditable: boolean
   monthNights: number
   // 記録できる期間（今月、3日までは前の月も）のうち、使い始めた日から昨日までで記録のないマスの数
   missingCount: number
@@ -40,8 +38,6 @@ export async function loadTeacherDutySummary(
 
   return {
     teacherId: teacher.id,
-    todayCells: cells[today] ?? emptyDay(),
-    todayEditable: !closed.has(thisMonth),
     monthNights: mine.length,
     missingCount: countMissing(cells, openDates, teacher.id),
   }

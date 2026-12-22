@@ -77,3 +77,9 @@ export function weekdayColor(date: string): string {
   const w = weekdayOf(date)
   return w === '土' ? 'text-blue-500' : w === '日' ? 'text-red-500' : 'text-gray-500'
 }
+
+export function addDays(date: string, n: number): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}

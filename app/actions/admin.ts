@@ -210,10 +210,42 @@ export async function purgeStudent(
     .eq('student_id', studentId)
     .maybeSingle()
 
+  // 消してはいけない記録（お金に関わる記録）がある人は、何も消さないうちに止める。
+  // 以前は食事の履歴を消してから生徒本体の削除で失敗し、途中まで消えていた
+  const blockers: { table: string; reason: string }[] = [
+    { table: 'bento_orders', reason: '弁当の注文の記録' },
+    { table: 'bento_sync_queue', reason: '弁当注文アプリへの送信待ち' },
+    { table: 'duty_records', reason: '当直の記録' },
+  ]
+  for (const { table, reason } of blockers) {
+    const { count, error } = await admin
+      .from(table)
+      .select('*', { count: 'exact', head: true })
+      .eq(table === 'duty_records' ? 'teacher_student_id' : 'student_id', studentId)
+    // 表がまだない環境（本番でSQLを実行する前など）は、記録がないものとして進める
+    if (error && !isMissingTable(error)) {
+      console.error(`[purgeStudent] ${table} check error:`, JSON.stringify(error))
+      return { error: '削除に失敗しました。もう一度お試しください。' }
+    }
+    if ((count ?? 0) > 0) {
+      return {
+        error: `${reason}があるため、完全には削除できません。記録は集計や支払いに使うため残します。「削除」した状態のままなら、一覧や画面には出ません。`,
+      }
+    }
+  }
+
   // 関連データを先に削除してから生徒本体を削除する
-  for (const table of ['meal_change_logs', 'meal_declarations', 'student_auth_links'] as const) {
-    const { error } = await admin.from(table).delete().eq('student_id', studentId)
-    if (error) {
+  // （当直の変更履歴は、当直の記録がない人だけここまで来るので、一緒に消してよい）
+  const related = [
+    { table: 'meal_change_logs', column: 'student_id' },
+    { table: 'meal_declarations', column: 'student_id' },
+    { table: 'bento_enabled_students', column: 'student_id' },
+    { table: 'duty_change_logs', column: 'teacher_student_id' },
+    { table: 'student_auth_links', column: 'student_id' },
+  ]
+  for (const { table, column } of related) {
+    const { error } = await admin.from(table).delete().eq(column, studentId)
+    if (error && !isMissingTable(error)) {
       console.error(`[purgeStudent] ${table} delete error:`, JSON.stringify(error))
       return { error: '削除に失敗しました。もう一度お試しください。' }
     }
@@ -475,4 +507,9 @@ export async function adminUpsertMealDeclaration(
   revalidatePath('/')
   revalidatePath('/admin')
   revalidatePath(`/admin/students/${studentId}`)
+}
+
+// 表がまだない（その機能のSQLを実行していない）ときのエラー
+function isMissingTable(error: { code?: string }): boolean {
+  return error.code === '42P01' || error.code === 'PGRST205'
 }

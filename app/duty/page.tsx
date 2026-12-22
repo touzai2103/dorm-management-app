@@ -6,7 +6,7 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { buildCells, emptyDay } from '@/utils/duty/cells'
 import { PREV_MONTH_GRACE_DAYS } from '@/utils/duty/constants'
-import { addMonths, datesOfMonth, formatMonth, isMonth, jstToday, monthOf, weekdayColor, weekdayOf } from '@/utils/duty/dates'
+import { addDays, addMonths, datesOfMonth, formatMonth, isMonth, jstToday, monthOf, weekdayColor, weekdayOf } from '@/utils/duty/dates'
 import { canTeacherEdit } from '@/utils/duty/rules'
 import { fetchClosedMonths, fetchDutyTeacher, fetchFirstDutyDate, fetchMonthRecords, teacherLabel } from '@/utils/duty/server'
 
@@ -37,6 +37,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
   if (!teacher) redirect('/')
 
   const today = jstToday()
+  const yesterday = addDays(today, -1)
   const thisMonth = monthOf(today)
   // 見られるのは今月まで（未来の月は出さない）
   const month = isMonth(m) && m <= thisMonth ? m : thisMonth
@@ -114,8 +115,12 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                         {Number(date.slice(5, 7))}/{Number(date.slice(8))}
                         <span className={`text-sm ${weekdayColor(date)}`}>({weekdayOf(date)})</span>
                       </div>
+                      {/* 泊まった夜の日付で記録するので、翌朝に開いても迷わないよう「今夜」「昨夜」と添える */}
                       {date === today && (
-                        <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">今日</span>
+                        <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">今夜</span>
+                      )}
+                      {date === yesterday && (
+                        <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded">昨夜</span>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">

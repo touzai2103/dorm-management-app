@@ -156,8 +156,8 @@ export default function DutyAdminSection({
       {/* 当直あり／なし：どちらが選ばれているかが一目でわかるよう、2つのボタンで切り替える */}
       <div className="px-4 py-3 border-b border-gray-100">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-gray-700">ホーム画面の当直ボタン</span>
-          <div role="radiogroup" aria-label="当直のボタン" className="inline-flex rounded-lg bg-gray-100 p-0.5">
+          <span className="text-sm text-gray-700">当直をする先生</span>
+          <div role="radiogroup" aria-label="当直をする先生" className="inline-flex rounded-lg bg-gray-100 p-0.5">
             {([true, false] as const).map(value => {
               const selected = enabledState === value
               return (
@@ -187,7 +187,7 @@ export default function DutyAdminSection({
                       : 'text-gray-400 hover:text-gray-600'
                   } ${isViewer ? 'cursor-default' : ''}`}
                 >
-                  {value ? '出す' : '出さない'}
+                  {value ? 'あり' : 'なし'}
                 </button>
               )
             })}
@@ -195,8 +195,8 @@ export default function DutyAdminSection({
         </div>
         <p className="mt-1.5 text-xs text-gray-500">
           {enabledState
-            ? 'この先生のホーム画面に当直のボタンが出ています。'
-            : 'この先生のホーム画面に当直のボタンは出ません。当直をする先生なら「出す」にしてください。'}
+            ? 'この先生のホームに当直の帯が出て、当直のページで記録できます。'
+            : 'この先生には当直の画面は出ません。当直をする先生なら「あり」にしてください。'}
         </p>
       </div>
 
