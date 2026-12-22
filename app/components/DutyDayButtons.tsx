@@ -12,7 +12,7 @@ function teacherLabel(name: string) {
 
 // 1日分の「コーポUM」「コーポ二本木」の2つのボタン（先生のホームの今日の行と、当直のページで共通）
 // ・空き＝押すとすぐ記録（押し間違いは取り消しで直せるので確認は挟まない）
-// ・自分の記録＝紫の枠と、左上の角に小さな「✓」（名前の幅を変えず1行に収めるため）。押すと取り消しの確認（「押して記録」「当直済み」の文字は出さない）
+// ・自分の記録＝紫の塗りつぶしに白い文字。押すと取り消しの確認（「押して記録」「当直済み」の文字は出さない）
 // ・ほかの先生の記録＝灰色で名前を出し、押せない
 // ・自分がもう一方の寮で記録した日＝薄い点線で押せない
 // ・記録のない過ぎた日＝アンバーの枠（押し忘れに気づけるように）
@@ -87,33 +87,32 @@ export default function DutyDayButtons({
                 type="button"
                 disabled={!editable || pending}
                 onClick={() => setConfirmDorm(confirmDorm === code ? null : code)}
-                className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-purple-500 bg-purple-50 px-2 ${pad} text-purple-700 active:scale-95 active:bg-purple-100 transition-all duration-100 disabled:cursor-default disabled:active:scale-100`}
+                className={`flex flex-col items-center justify-center rounded-xl border-2 border-purple-600 bg-purple-600 px-1 min-[360px]:px-2 ${pad} text-white shadow-sm active:scale-95 active:bg-purple-800 transition-all duration-100 disabled:cursor-default disabled:active:scale-100`}
               >
-                <span aria-hidden="true" className="absolute top-1 left-1.5 text-xs font-bold leading-none">✓</span>
-                <span className="block text-sm font-bold whitespace-nowrap">{label}</span>
+                <span className="block text-xs min-[360px]:text-sm font-bold whitespace-nowrap">{label}</span>
                 {busy && <span className="block text-xs">取り消しています…</span>}
               </button>
             )
           }
           if (cell) {
             return (
-              <div key={code} className={`flex flex-col items-center justify-center rounded-xl bg-gray-100 px-2 ${pad} text-center text-gray-500`} aria-disabled="true">
-                <span className="block text-sm font-bold">{label}</span>
+              <div key={code} className={`flex flex-col items-center justify-center rounded-xl bg-gray-100 px-1 min-[360px]:px-2 ${pad} text-center text-gray-500`} aria-disabled="true">
+                <span className="block text-xs min-[360px]:text-sm font-bold whitespace-nowrap">{label}</span>
                 <span className="block text-xs truncate">{teacherLabel(cell.teacherName)}</span>
               </div>
             )
           }
           if (hasMine) {
             return (
-              <div key={code} className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 px-2 ${pad} text-center text-gray-300`} aria-disabled="true">
-                <span className="block text-sm font-bold">{label}</span>
+              <div key={code} className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 px-1 min-[360px]:px-2 ${pad} text-center text-gray-300`} aria-disabled="true">
+                <span className="block text-xs min-[360px]:text-sm font-bold whitespace-nowrap">{label}</span>
               </div>
             )
           }
           if (!editable) {
             return (
-              <div key={code} className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 px-2 ${pad} text-center text-gray-400`} aria-disabled="true">
-                <span className="block text-sm font-bold">{label}</span>
+              <div key={code} className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 px-1 min-[360px]:px-2 ${pad} text-center text-gray-400`} aria-disabled="true">
+                <span className="block text-xs min-[360px]:text-sm font-bold whitespace-nowrap">{label}</span>
                 <span className="block text-xs">記録なし</span>
               </div>
             )
@@ -124,13 +123,13 @@ export default function DutyDayButtons({
               type="button"
               disabled={pending}
               onClick={() => record(code)}
-              className={`flex flex-col items-center justify-center rounded-xl border-2 px-2 ${pad} active:scale-95 transition-all duration-100 disabled:opacity-60 disabled:cursor-not-allowed ${
+              className={`flex flex-col items-center justify-center rounded-xl border-2 px-1 min-[360px]:px-2 ${pad} active:scale-95 transition-all duration-100 disabled:opacity-60 disabled:cursor-not-allowed ${
                 highlightMissing
                   ? 'border-amber-400 bg-amber-50 text-amber-800 active:bg-amber-100'
                   : 'border-purple-300 bg-white text-purple-700 hover:bg-purple-50 active:bg-purple-100'
               }`}
             >
-              <span className="block text-sm font-bold">{label}</span>
+              <span className="block text-xs min-[360px]:text-sm font-bold whitespace-nowrap">{label}</span>
               {busy && <span className="block text-xs">記録しています…</span>}
             </button>
           )
