@@ -47,22 +47,6 @@ function MealCount({ count, className }: { count: number | null; className: stri
   return <span className={`inline-block font-bold text-gray-800 leading-none ${className}`}>{count}</span>
 }
 
-// スマートフォンのまとめの1行（例：男子寮 41朝 38夕）。両方止まる日は「閉寮」を1つだけ出す
-function CompactMeals({ dorm, breakfast, dinner }: { dorm: string; breakfast: number | null; dinner: number | null }) {
-  const pill = 'rounded-lg bg-gray-200 px-1.5 py-1 text-xs text-gray-600 leading-none'
-  const meal = (label: string, count: number | null) => count === null
-    ? <span className={pill}>{label} 閉寮</span>
-    : <span><span className="text-2xl font-bold leading-none text-gray-900">{count}</span><span className="ml-0.5">{label}</span></span>
-  return (
-    <p className="mt-1.5 flex min-h-7 flex-wrap items-center gap-x-1 whitespace-nowrap text-sm text-gray-800">
-      <span>{dorm}</span>
-      {breakfast === null && dinner === null
-        ? <span className={pill}>閉寮</span>
-        : <>{meal('朝', breakfast)}{meal('夕', dinner)}</>}
-    </p>
-  )
-}
-
 // 一覧表の合計のマス
 function TotalCount({ count }: { count: number | null }) {
   if (count === null) return <span className="flex-1 self-stretch flex items-center justify-center rounded bg-gray-200 text-xs text-gray-500">閉</span>
@@ -136,21 +120,46 @@ export default async function AdminPage() {
       <AdminHeader active="meals" badges={badges} />
 
       <div className="px-4 pt-6 pb-4 space-y-6">
-        {/* スマートフォンで表示：今日・明日のまとめを1枚のカードに収める */}
-        <div className="md:hidden grid grid-cols-2 gap-3 rounded-xl bg-white shadow-sm px-4 py-3">
-          {[today, addDays(today, 1)].map((date, i) => (
-            <div key={date} className="min-w-0">
-              <p className="text-xs text-gray-500">{i === 0 ? '今日' : '明日'} {formatDateLabel(date).short}</p>
-              {sortedDormEntries.map(({ name: dorm, students: dStudents }) => (
-                <CompactMeals
-                  key={dorm}
-                  dorm={dorm}
-                  breakfast={countMeal(dorm, dStudents, date, 'breakfast')}
-                  dinner={countMeal(dorm, dStudents, date, 'dinner')}
-                />
-              ))}
-            </div>
-          ))}
+        {/* モバイルのみ表示：今日・明日のサマリー */}
+        <div className="md:hidden grid grid-cols-2 gap-3">
+          {[today, addDays(today, 1)].map((date, i) => {
+            const { short, dow } = formatDateLabel(date)
+            return (
+              <div key={date} className="bg-white rounded-2xl shadow-sm p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center text-base font-bold shrink-0 ${
+                    i === 0 ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-600'
+                  }`}>
+                    {i === 0 ? '今日' : '明日'}
+                  </div>
+                  <div className="flex-1 flex flex-col items-center">
+                    {/* 「12/22」のような長い日付がカードからはみ出さないよう、画面の幅に合わせて縮める */}
+                    <div className="text-[min(7.4vw,2.25rem)] font-bold text-gray-900 leading-none">{short}</div>
+                    <div className="text-sm text-gray-500 mt-1">({dow})</div>
+                  </div>
+                </div>
+                {sortedDormEntries.map(({ name: dorm, students: dStudents }) => {
+                  const bf = countMeal(dorm, dStudents, date, 'breakfast')
+                  const dn = countMeal(dorm, dStudents, date, 'dinner')
+                  return (
+                    <div key={dorm} className="border-t border-gray-100 pt-3 mt-3">
+                      <div className="text-xs text-gray-400 mb-2">{dorm}</div>
+                      <div className="grid grid-cols-2 text-center">
+                        <div>
+                          <div className="flex h-9 items-center justify-center"><MealCount count={bf} className="text-4xl" /></div>
+                          <div className="text-xs text-gray-400 mt-1">朝食</div>
+                        </div>
+                        <div>
+                          <div className="flex h-9 items-center justify-center"><MealCount count={dn} className="text-4xl" /></div>
+                          <div className="text-xs text-gray-400 mt-1">夕食</div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })}
         </div>
 
         {/* PC・タブレットで表示：今日・明日のサマリーを1行にまとめる */}
