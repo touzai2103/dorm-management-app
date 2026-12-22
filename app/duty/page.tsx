@@ -5,10 +5,9 @@ import DutyDayButtons from '@/app/components/DutyDayButtons'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { buildCells, emptyDay } from '@/utils/duty/cells'
-import { PREV_MONTH_GRACE_DAYS } from '@/utils/duty/constants'
-import { addDays, addMonths, datesOfMonth, dayOf, formatMonth, isMonth, jstHour, jstToday, monthOf, weekdayColor, weekdayOf } from '@/utils/duty/dates'
+import { addDays, addMonths, datesOfMonth, dayOf, formatMonth, isMonth, jstHour, jstToday, monthOf, weekdayOf } from '@/utils/duty/dates'
 import { canTeacherEdit, TONIGHT_OPENS_HOUR } from '@/utils/duty/rules'
-import { fetchClosedMonths, fetchDutyTeacher, fetchFirstDutyDate, fetchMonthRecords, teacherLabel } from '@/utils/duty/server'
+import { fetchClosedMonths, fetchDutyTeacher, fetchFirstDutyDate, fetchMonthRecords } from '@/utils/duty/server'
 
 // ログイン中の先生ごとに内容が変わるため、毎回その場で作る
 export const dynamic = 'force-dynamic'
@@ -68,78 +67,67 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
           <h1 className="text-base font-bold text-gray-900 flex-1">当直の記録</h1>
         </header>
 
-        <div className="p-4 space-y-4">
-          <nav className="flex items-center justify-between gap-2" aria-label="月の切り替え">
-            <Link
-              href={`/duty?m=${addMonths(month, -1)}`}
-              className="rounded-full border border-gray-500 bg-white/70 px-3 py-1.5 text-xs text-gray-700 hover:bg-white active:scale-95 active:bg-gray-200 transition-all duration-100"
-            >
-              ‹ 前の月
-            </Link>
-            <span className="text-base font-bold text-gray-900">{formatMonth(month)}</span>
+        {/* ホームの紫の帯と同じ形：月の切り替えと泊数を1行に、説明は小さく */}
+        <div className="px-4 py-2.5 bg-purple-50 border-b border-purple-100 space-y-1.5">
+          <nav className="flex items-center gap-2" aria-label="月の切り替え">
+            <Link href={`/duty?m=${addMonths(month, -1)}`} className="rounded-full border border-purple-300 bg-white px-3 py-1 text-xs text-purple-700 hover:bg-purple-50 active:scale-95 active:bg-purple-100 transition-all duration-100 shrink-0" aria-label="前の月">‹</Link>
+            <span className="text-sm font-bold text-purple-800">{formatMonth(month)}</span>
             {month < thisMonth ? (
-              <Link
-                href={`/duty?m=${addMonths(month, 1)}`}
-                className="rounded-full border border-gray-500 bg-white/70 px-3 py-1.5 text-xs text-gray-700 hover:bg-white active:scale-95 active:bg-gray-200 transition-all duration-100"
-              >
-                次の月 ›
-              </Link>
+              <Link href={`/duty?m=${addMonths(month, 1)}`} className="rounded-full border border-purple-300 bg-white px-3 py-1 text-xs text-purple-700 hover:bg-purple-50 active:scale-95 active:bg-purple-100 transition-all duration-100 shrink-0" aria-label="次の月">›</Link>
             ) : (
-              <span className="px-3 py-1.5 text-xs text-transparent select-none" aria-hidden="true">次の月 ›</span>
+              <span className="px-3 py-1 text-xs text-transparent select-none" aria-hidden="true">›</span>
             )}
+            <span className="ml-auto text-xs text-purple-700 shrink-0">{mine.length}泊</span>
           </nav>
-
-          <section className="bg-white rounded-xl shadow-sm px-4 py-3 space-y-1">
-            <p className="text-sm text-gray-800">
-              {teacherLabel(teacher.name)}の{formatMonth(month)}の当直：
-              <span className="font-bold text-purple-700"> {mine.length}泊</span>
+          {isClosed ? (
+            <p className="text-xs text-purple-700">この月は締められています。直すときは寮の管理者に伝えてください。</p>
+          ) : anyEditable ? (
+            <p className="text-xs text-purple-700 leading-relaxed">
+              泊まった夜の日付の寮を押します。もう一度押すと取り消せます。
+              {month === thisMonth && dayOf(today) === 1 && '昨夜（前の月の末日）の分は「‹」で前の月を開いて記録します。'}
             </p>
-            {isClosed ? (
-              <p className="text-xs text-gray-500">この月は締められています。直すときは寮の管理者に伝えてください。</p>
-            ) : anyEditable ? (
-              <p className="text-xs text-gray-500">
-                泊まった夜の日付で記録します。記録できるのは今月の分です（毎月{PREV_MONTH_GRACE_DAYS}日までは前の月の分も）。押し間違えたら、もう一度押すと取り消せます。
-                {month === thisMonth && dayOf(today) === 1 && '昨夜（前の月の末日）の分は「前の月」で記録します。'}
-              </p>
-            ) : (
-              <p className="text-xs text-gray-500">この月は記録できる期間を過ぎています。直すときは寮の管理者に伝えてください。</p>
-            )}
-          </section>
+          ) : (
+            <p className="text-xs text-purple-700">この月は記録できる期間を過ぎています。直すときは寮の管理者に伝えてください。</p>
+          )}
+        </div>
 
+        <div>
           {records === null ? (
             <p role="alert" className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
               当直の記録を読み込めませんでした。時間をおいてページを開き直してください。
             </p>
           ) : (
-            <ul className="bg-white rounded-xl shadow-sm divide-y divide-gray-100 overflow-hidden">
+            <ul>
               {dates.map((date, idx) => {
                 const editable = canTeacherEdit(date, today, closed, hour)
                 return (
-                  <li key={date} className={`px-4 py-3 flex items-center gap-3 ${idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'}`}>
-                    <div className="w-16 shrink-0">
-                      <div className="text-lg font-bold text-gray-900 whitespace-nowrap">
+                  <li key={date} className={`px-4 py-3 flex items-center gap-4 ${idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'}`}>
+                    {/* 日付はホームの食事の一覧と同じ書き方（土日は日付ごと青・赤） */}
+                    <div className="flex-1 min-w-[72px]">
+                      <div className={`text-xl font-bold whitespace-nowrap ${dateColor(date)}`}>
                         {Number(date.slice(5, 7))}/{Number(date.slice(8))}
-                        <span className={`text-sm ${weekdayColor(date)}`}>({weekdayOf(date)})</span>
+                        <span>({weekdayOf(date)})</span>
                       </div>
+                      <div className="flex items-center gap-1.5 mt-0.5">
                       {/* 泊まった夜の日付で記録するので、翌朝に開いても迷わないよう「今夜」「昨夜」と添える */}
                       {date === today && (
                         <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">今夜</span>
                       )}
-                      {date === today && tonightLocked && (
-                        <div className="text-[10px] text-gray-500 mt-0.5 whitespace-nowrap">正午から記録</div>
-                      )}
                       {date === yesterday && (
                         <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded">昨夜</span>
                       )}
+                      {date === today && tonightLocked && (
+                        <span className="text-xs text-gray-400 whitespace-nowrap">正午から</span>
+                      )}
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
+                    <div className="shrink-0">
                       <DutyDayButtons
                         date={date}
                         cells={cells[date] ?? emptyDay()}
                         myId={teacher.id}
                         editable={editable}
                         highlightMissing={editable && date < today && date >= startedAt}
-                        opensLater={date === today && tonightLocked}
                       />
                     </div>
                   </li>
@@ -151,4 +139,10 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
       </div>
     </div>
   )
+}
+
+// ホームの食事の一覧と同じ色（土曜は青、日曜は赤、平日は濃い灰色）
+function dateColor(date: string): string {
+  const w = weekdayOf(date)
+  return w === '土' ? 'text-blue-500' : w === '日' ? 'text-red-500' : 'text-gray-900'
 }

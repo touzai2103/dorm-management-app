@@ -3,7 +3,7 @@
 export type DutyDorm = 'um' | 'nihongi'
 
 // 並び順もこの順（画面・集計・印刷）
-// short はホームの今日の行の小さなボタン用の略称
+// short は当直のページの小さなボタン用の略称
 export const DUTY_DORMS: { code: DutyDorm; label: string; short: string }[] = [
   { code: 'um', label: 'コーポUM', short: 'UM' },
   { code: 'nihongi', label: 'コーポ二本木', short: '二本木' },

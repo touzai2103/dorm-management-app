@@ -22,24 +22,18 @@ export default function DutyDayButtons({
   myId,
   editable,
   highlightMissing,
-  size = 'md',
-  opensLater = false,
 }: {
   date: string
   cells: DutyDayCellMap
   myId: string
   editable: boolean
   highlightMissing: boolean
-  size?: 'md' | 'lg'
-  // 今夜の分で、正午になれば押せるもの（「記録なし」と出すと漏れに見えるため、名前だけにする）
-  opensLater?: boolean
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [busyDorm, setBusyDorm] = useState<DutyDorm | null>(null)
   const [confirmDorm, setConfirmDorm] = useState<DutyDorm | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const pad = size === 'lg' ? 'py-3' : 'py-2'
   // 1人が同じ夜に2つの寮で当直することはないので、自分の記録がある日はもう一方を押せなくする
   const hasMine = DUTY_DORMS.some(({ code }) => cells[code]?.teacherId === myId)
 
@@ -77,10 +71,12 @@ export default function DutyDayButtons({
     })
   }
 
+  // ホームの弁当ボタンと同じ大きさ（小さめの角丸・text-xs）。どの日の行でも幅をそろえる
+  const box = 'w-16 h-11 shrink-0 flex flex-col items-center justify-center rounded-xl px-1 text-xs font-bold leading-tight transition-all duration-100'
+
   return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2">
-        {DUTY_DORMS.map(({ code, label }) => {
+    <div className="flex flex-wrap justify-end gap-2">
+        {DUTY_DORMS.map(({ code, label, short }) => {
           const cell = cells[code]
           const busy = pending && busyDorm === code
           if (cell && cell.teacherId === myId) {
@@ -88,35 +84,27 @@ export default function DutyDayButtons({
               <button
                 key={code}
                 type="button"
+                aria-label={`${label}（自分の当直・押すと取り消し）`}
                 disabled={!editable || pending}
                 onClick={() => setConfirmDorm(confirmDorm === code ? null : code)}
-                className={`flex flex-col items-center justify-center rounded-xl border-2 border-purple-600 bg-purple-600 px-1 min-[360px]:px-2 ${pad} text-white shadow-sm active:scale-95 active:bg-purple-800 transition-all duration-100 disabled:cursor-default disabled:active:scale-100`}
+                className={`${box} bg-purple-600 text-white shadow-sm active:scale-95 active:bg-purple-800 disabled:cursor-default disabled:active:scale-100 ${busy ? 'opacity-60' : ''}`}
               >
-                <span className="block text-xs min-[360px]:text-sm font-bold whitespace-nowrap">{label}</span>
-                {busy && <span className="block text-xs">取り消しています…</span>}
+                {short}
               </button>
             )
           }
           if (cell) {
             return (
-              <div key={code} className={`flex flex-col items-center justify-center rounded-xl bg-gray-100 px-1 min-[360px]:px-2 ${pad} text-center text-gray-500`} aria-disabled="true">
-                <span className="block text-xs min-[360px]:text-sm font-bold whitespace-nowrap">{label}</span>
-                <span className="block text-xs truncate">{teacherLabel(cell.teacherName)}</span>
+              <div key={code} className={`${box} bg-gray-100 text-gray-500`} aria-label={`${label}（${teacherLabel(cell.teacherName)}）`}>
+                <span>{short}</span>
+                <span className="block max-w-full truncate text-[10px] font-normal">{cell.teacherName}</span>
               </div>
             )
           }
-          if (hasMine) {
+          if (hasMine || !editable) {
             return (
-              <div key={code} className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 px-1 min-[360px]:px-2 ${pad} text-center text-gray-300`} aria-disabled="true">
-                <span className="block text-xs min-[360px]:text-sm font-bold whitespace-nowrap">{label}</span>
-              </div>
-            )
-          }
-          if (!editable) {
-            return (
-              <div key={code} className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 px-1 min-[360px]:px-2 ${pad} text-center text-gray-400`} aria-disabled="true">
-                <span className="block text-xs min-[360px]:text-sm font-bold whitespace-nowrap">{label}</span>
-                {!opensLater && <span className="block text-xs">記録なし</span>}
+              <div key={code} className={`${box} border border-dashed border-gray-300 ${hasMine ? 'text-gray-300' : 'text-gray-400'}`} aria-disabled="true">
+                {short}
               </div>
             )
           }
@@ -124,22 +112,21 @@ export default function DutyDayButtons({
             <button
               key={code}
               type="button"
+              aria-label={`${label}で当直したことを記録する`}
               disabled={pending}
               onClick={() => record(code)}
-              className={`flex flex-col items-center justify-center rounded-xl border-2 px-1 min-[360px]:px-2 ${pad} active:scale-95 transition-all duration-100 disabled:opacity-60 disabled:cursor-not-allowed ${
+              className={`${box} border-2 active:scale-95 disabled:cursor-not-allowed ${busy ? 'opacity-60' : ''} ${
                 highlightMissing
                   ? 'border-amber-400 bg-amber-50 text-amber-800 active:bg-amber-100'
                   : 'border-purple-300 bg-white text-purple-700 hover:bg-purple-50 active:bg-purple-100'
               }`}
             >
-              <span className="block text-xs min-[360px]:text-sm font-bold whitespace-nowrap">{label}</span>
-              {busy && <span className="block text-xs">記録しています…</span>}
+              {short}
             </button>
           )
         })}
-      </div>
       {confirmDorm && cells[confirmDorm] && (
-        <div role="alertdialog" aria-label="当直の取り消し" className="rounded-xl border-2 border-red-300 bg-red-50 p-3 space-y-2 animate-page-in">
+        <div role="alertdialog" aria-label="当直の取り消し" className="basis-full rounded-xl border-2 border-red-300 bg-red-50 p-3 space-y-2 animate-page-in">
           <p className="text-sm text-gray-800">
             {DUTY_DORMS.find(d => d.code === confirmDorm)?.label}の当直の記録を取り消しますか？
           </p>
@@ -162,7 +149,7 @@ export default function DutyDayButtons({
         </div>
       )}
       {error && (
-        <p role="alert" className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 animate-pop-in">
+        <p role="alert" className="basis-full rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 animate-pop-in">
           {error}
         </p>
       )}
