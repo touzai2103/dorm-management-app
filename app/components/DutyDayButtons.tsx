@@ -10,7 +10,7 @@ function teacherLabel(name: string) {
   return name.endsWith('先生') ? name : `${name}先生`
 }
 
-// 1日分の「コーポUM」「コーポ二本木」の2つのボタン（先生のホームの今日の行と、当直のページで共通）
+// 1日分の「UM」「二本木」の2つのボタン（当直のページの各行）
 // ・空き＝押すとすぐ記録（押し間違いは取り消しで直せるので確認は挟まない）
 // ・自分の記録＝紫の塗りつぶしに白い文字。押すと取り消しの確認（「押して記録」「当直済み」の文字は出さない）
 // ・ほかの先生の記録＝灰色で名前を出し、押せない
@@ -75,7 +75,9 @@ export default function DutyDayButtons({
   const box = 'w-16 h-11 shrink-0 flex flex-col items-center justify-center rounded-xl px-1 text-xs font-bold leading-tight transition-all duration-100'
 
   return (
-    <div className="flex flex-wrap justify-end gap-2">
+    // 行（li、flex-wrap）の中に直接並べる。確認とエラーは行の幅いっぱいで、日付とボタンの下に出す
+    <>
+      <div className="shrink-0 flex gap-2">
         {DUTY_DORMS.map(({ code, label, short }) => {
           const cell = cells[code]
           const busy = pending && busyDorm === code
@@ -125,6 +127,7 @@ export default function DutyDayButtons({
             </button>
           )
         })}
+      </div>
       {confirmDorm && cells[confirmDorm] && (
         <div role="alertdialog" aria-label="当直の取り消し" className="basis-full rounded-xl border-2 border-red-300 bg-red-50 p-3 space-y-2 animate-page-in">
           <p className="text-sm text-gray-800">
@@ -153,6 +156,6 @@ export default function DutyDayButtons({
           {error}
         </p>
       )}
-    </div>
+    </>
   )
 }

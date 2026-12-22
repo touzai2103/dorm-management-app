@@ -83,7 +83,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
             <p className="text-xs text-purple-700">この月は締められています。直すときは寮の管理者に伝えてください。</p>
           ) : anyEditable ? (
             <p className="text-xs text-purple-700 leading-relaxed">
-              泊まった夜の日付の寮を押します。もう一度押すと取り消せます。
+              泊まった夜の寮を押して記録、もう一度押すと取り消し。
               {month === thisMonth && dayOf(today) === 1 && '昨夜（前の月の末日）の分は「‹」で前の月を開いて記録します。'}
             </p>
           ) : (
@@ -101,7 +101,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
               {dates.map((date, idx) => {
                 const editable = canTeacherEdit(date, today, closed, hour)
                 return (
-                  <li key={date} className={`px-4 py-3 flex items-center gap-4 ${idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'}`}>
+                  <li key={date} className={`px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'}`}>
                     {/* 日付はホームの食事の一覧と同じ書き方（土日は日付ごと青・赤） */}
                     <div className="flex-1 min-w-[72px]">
                       <div className={`text-xl font-bold whitespace-nowrap ${dateColor(date)}`}>
@@ -121,7 +121,6 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                       )}
                       </div>
                     </div>
-                    <div className="shrink-0">
                       <DutyDayButtons
                         date={date}
                         cells={cells[date] ?? emptyDay()}
@@ -129,7 +128,6 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                         editable={editable}
                         highlightMissing={editable && date < today && date >= startedAt}
                       />
-                    </div>
                   </li>
                 )
               })}
