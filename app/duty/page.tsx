@@ -6,8 +6,8 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { buildCells, emptyDay } from '@/utils/duty/cells'
 import { PREV_MONTH_GRACE_DAYS } from '@/utils/duty/constants'
-import { addDays, addMonths, datesOfMonth, formatMonth, isMonth, jstToday, monthOf, weekdayColor, weekdayOf } from '@/utils/duty/dates'
-import { canTeacherEdit } from '@/utils/duty/rules'
+import { addDays, addMonths, datesOfMonth, formatMonth, isMonth, jstHour, jstToday, monthOf, weekdayColor, weekdayOf } from '@/utils/duty/dates'
+import { canTeacherEdit, TONIGHT_OPENS_HOUR } from '@/utils/duty/rules'
 import { fetchClosedMonths, fetchDutyTeacher, fetchFirstDutyDate, fetchMonthRecords, teacherLabel } from '@/utils/duty/server'
 
 // ログイン中の先生ごとに内容が変わるため、毎回その場で作る
@@ -38,6 +38,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
 
   const today = jstToday()
   const yesterday = addDays(today, -1)
+  const hour = jstHour()
   const thisMonth = monthOf(today)
   // 見られるのは今月まで（未来の月は出さない）
   const month = isMonth(m) && m <= thisMonth ? m : thisMonth
@@ -53,7 +54,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
   const mine = (records ?? []).filter(r => r.teacher_student_id === teacher.id)
   const isClosed = closed.has(month)
   const dates = datesOfMonth(month).filter(d => d <= today).reverse()
-  const anyEditable = dates.some(d => canTeacherEdit(d, today, closed))
+  const anyEditable = dates.some(d => canTeacherEdit(d, today, closed, hour))
 
   return (
     <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
@@ -107,7 +108,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
           ) : (
             <ul className="bg-white rounded-xl shadow-sm divide-y divide-gray-100 overflow-hidden">
               {dates.map((date, idx) => {
-                const editable = canTeacherEdit(date, today, closed)
+                const editable = canTeacherEdit(date, today, closed, hour)
                 return (
                   <li key={date} className={`px-4 py-3 flex items-center gap-3 ${idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'}`}>
                     <div className="w-16 shrink-0">
@@ -118,6 +119,9 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                       {/* 泊まった夜の日付で記録するので、翌朝に開いても迷わないよう「今夜」「昨夜」と添える */}
                       {date === today && (
                         <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">今夜</span>
+                      )}
+                      {date === today && hour < TONIGHT_OPENS_HOUR && (
+                        <div className="text-[10px] text-gray-500 mt-0.5 whitespace-nowrap">正午から記録</div>
                       )}
                       {date === yesterday && (
                         <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded">昨夜</span>

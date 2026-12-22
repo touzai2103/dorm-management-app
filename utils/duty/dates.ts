@@ -7,6 +7,11 @@ export function jstToday(): string {
   return jst.toISOString().split('T')[0]
 }
 
+// 日本時間の今の時（0〜23）
+export function jstHour(): number {
+  return new Date(Date.now() + 9 * 60 * 60 * 1000).getUTCHours()
+}
+
 export function monthOf(date: string): string {
   return date.slice(0, 7)
 }

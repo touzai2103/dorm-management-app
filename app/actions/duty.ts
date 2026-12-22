@@ -5,7 +5,7 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { getAdminRole } from '@/utils/isAdmin'
 import { DUTY_TEACHER_CLUB, dormLabel, isDutyDorm, type DutyDorm } from '@/utils/duty/constants'
-import { formatMonthDay, isDate, isMonth, jstToday, monthOf } from '@/utils/duty/dates'
+import { formatMonthDay, isDate, isMonth, jstHour, jstToday, monthOf } from '@/utils/duty/dates'
 import { canTeacherEdit } from '@/utils/duty/rules'
 import { describeConflict, fetchClosedMonths, fetchDutyTeacher, fetchFeeFor } from '@/utils/duty/server'
 
@@ -47,7 +47,7 @@ async function currentTeacher() {
 
 async function teacherCanEdit(admin: ReturnType<typeof createAdminClient>, date: string, today: string) {
   const closed = await fetchClosedMonths(admin, [monthOf(date)])
-  return canTeacherEdit(date, today, closed)
+  return canTeacherEdit(date, today, closed, jstHour())
 }
 
 export async function recordMyDuty(date: string, dorm: string): Promise<DutyActionResult> {
