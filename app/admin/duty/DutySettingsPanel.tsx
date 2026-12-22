@@ -36,7 +36,7 @@ export default function DutySettingsPanel({
   const current = feeRates.find(r => r.effective_from <= today)
 
   return (
-    <section id="settings" className="scroll-mt-20 bg-white rounded-xl shadow-sm overflow-hidden">
+    <section id="settings" className="scroll-mt-28 bg-white rounded-xl shadow-sm overflow-hidden">
       <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
         <h2 className="text-sm font-bold text-gray-700">当直の設定</h2>
       </div>

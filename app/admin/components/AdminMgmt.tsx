@@ -58,7 +58,7 @@ export default function AdminMgmt({
   return (
     <>
       {pendingAdmins.length > 0 && (
-        <div className="bg-[#ebe7df] rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
           <div className="px-4 py-2.5 bg-amber-50 border-b border-amber-100 flex items-center gap-2">
             <span className="text-sm font-bold text-amber-700">承認待ち</span>
             <span className="text-xs text-amber-500">{pendingAdmins.length}件</span>
@@ -67,7 +67,7 @@ export default function AdminMgmt({
             {pendingAdmins.map(p => {
               const isActive = active?.authUid === p.auth_uid
               return (
-                <li key={p.auth_uid} className={`px-4 py-3 space-y-3 transition-colors ${isActive ? 'bg-white/60' : ''}`}>
+                <li key={p.auth_uid} className={`px-4 py-3 space-y-3 transition-colors ${isActive ? 'bg-gray-50' : ''}`}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-800">{p.name}</p>
@@ -167,7 +167,7 @@ export default function AdminMgmt({
       )}
 
       {managedAdmins.length > 0 && (
-        <div className="bg-[#ebe7df] rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
           <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
             <span className="text-sm font-bold text-gray-700">スタッフ</span>
           </div>
@@ -176,7 +176,7 @@ export default function AdminMgmt({
               <li key={a.auth_uid}>
                 <Link
                   href={`/admin/staff/${a.auth_uid}`}
-                  className="px-4 py-3 flex items-center justify-between group hover:bg-white/50 active:bg-white/80 transition-colors"
+                  className="px-4 py-3 flex items-center justify-between group hover:bg-gray-50 active:bg-gray-200 transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${

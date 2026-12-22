@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import BackLink from '@/app/components/BackLink'
+import AdminHeader from '@/app/admin/components/AdminHeader'
+import { fetchAdminBadges } from '@/utils/adminBadges'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { getAdminRole } from '@/utils/isAdmin'
 import { jstToday } from '@/utils/duty/dates'
 import { DUTY_TEACHER_CLUB } from '@/utils/duty/constants'
 import { fetchAllClosures, fetchBuildings } from '@/utils/closures/server'
-import { formatMealRange, mealRange } from '@/utils/closures/rules'
+import { mealLabel, mealRange, type ClosurePeriod } from '@/utils/closures/rules'
 import { fetchEnrolledStudentsInListOrder } from '@/utils/studentOrder'
 
 export const dynamic = 'force-dynamic'
@@ -23,17 +24,26 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   )
 }
 
-function MenuLink({ href, title, note, badge }: { href: string; title: string; note: string; badge?: string }) {
+function MenuLink({ href, title, note, badge, alert = false }: { href: string; title: string; note: string; badge?: string; alert?: boolean }) {
   return (
     <Link href={href} className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 active:bg-gray-200 transition-colors duration-100">
       <span className="flex-1 min-w-0">
         <span className="block text-sm font-bold text-gray-800">{title}</span>
         <span className="block text-xs text-gray-500 mt-0.5">{note}</span>
       </span>
-      {badge && <span className="shrink-0 rounded-lg bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700">{badge}</span>}
+      {badge && (
+        <span className={`shrink-0 px-2 py-0.5 text-xs font-medium ${alert ? 'rounded-full bg-amber-500 text-white' : 'rounded-lg bg-gray-200 text-gray-700'}`}>{badge}</span>
+      )}
       <span className="shrink-0 text-gray-400" aria-hidden="true">›</span>
     </Link>
   )
+}
+
+// 「12/29 夕食から 1/4 朝食まで」（一覧の1行に収まるよう、曜日は付けない）
+function shortRange(c: ClosurePeriod): string {
+  const r = mealRange(c)
+  const day = (date: string) => date.split('-').slice(1).map(Number).join('/')
+  return `${day(r.from)} ${mealLabel(r.fromMeal)}から ${day(r.to)} ${mealLabel(r.toMeal)}まで`
 }
 
 export default async function SettingsPage() {
@@ -44,11 +54,12 @@ export default async function SettingsPage() {
 
   const admin = createAdminClient()
   const today = jstToday()
-  const [closures, students, buildings, { data: rooms }] = await Promise.all([
+  const [closures, students, buildings, { data: rooms }, badges] = await Promise.all([
     fetchAllClosures(admin),
     fetchEnrolledStudentsInListOrder(admin),
     fetchBuildings(admin),
     admin.from('students').select('id, room_number').eq('is_enrolled', true),
+    fetchAdminBadges(admin),
   ])
 
   // 今日より後まで続く閉寮を、近い順に
@@ -64,10 +75,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
-      <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
-        <BackLink href="/admin" />
-        <h1 className="text-base font-bold text-gray-900">設定</h1>
-      </header>
+      <AdminHeader active="settings" badges={badges} />
 
       <main className="px-4 py-6 max-w-3xl mx-auto space-y-6">
         <Panel title="寮の運営">
@@ -76,7 +84,7 @@ export default async function SettingsPage() {
             title="閉寮"
             note={closures === null
               ? '閉寮を読み込めませんでした'
-              : next ? `${next.name}：${formatMealRange(next)}` : '寮を閉める期間を登録すると、食事・当直・弁当が止まります'}
+              : next ? `${next.close_date <= today ? '今の閉寮' : '次の閉寮'}：${shortRange(next)}` : '寮を閉める期間を登録すると、食事・当直・弁当が止まります'}
             badge={upcoming.length > 0 ? `予定${upcoming.length}件` : undefined}
           />
         </Panel>
@@ -104,10 +112,23 @@ export default async function SettingsPage() {
           )}
         </Panel>
 
+        <Panel title="人">
+          <div className="divide-y divide-gray-100">
+            <MenuLink
+              href="/admin/settings/staff"
+              title="管理者と閲覧者"
+              note="承認・権限の変更・削除"
+              badge={badges.pendingAdmins > 0 ? `承認待ち${badges.pendingAdmins}` : undefined}
+              alert
+            />
+            <MenuLink href="/admin/settings/deleted" title="削除済みの生徒" note="卒業・退寮した生徒を見る、在籍に戻す" />
+          </div>
+        </Panel>
+
         <Panel title="それぞれの画面にある設定">
           <div className="divide-y divide-gray-100">
-            <MenuLink href="/admin/bento" title="弁当の公開設定" note="「弁当注文の管理」の画面で決めます" />
-            <MenuLink href="/admin/duty#settings" title="当直の謝礼と学校名" note="「当直」の画面の下で決めます" />
+            <MenuLink href="/admin/bento" title="弁当の公開設定" note="「弁当」の画面で決めます" />
+            <MenuLink href="/admin/duty#settings" title="当直の謝礼と学校名" note="「当直」の画面で決めます" />
           </div>
         </Panel>
       </main>

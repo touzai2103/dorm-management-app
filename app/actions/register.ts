@@ -18,7 +18,7 @@ import {
 } from '@/utils/studentFields'
 
 // 登録が終わったあとで、弁当アプリ（AppSheet）の名簿と照合し、照合できたら部屋も取り込む。
-// 失敗しても登録には影響させない（照合できなかった生徒は「弁当注文の管理」に表示され、次に開いたときにも自動で照合を試みる）。
+// 失敗しても登録には影響させない（照合できなかった生徒は管理画面の「弁当」に表示され、次に開いたときにも自動で照合を試みる）。
 function linkToBentoRosterAfterResponse(studentId: string) {
   after(async () => {
     try {

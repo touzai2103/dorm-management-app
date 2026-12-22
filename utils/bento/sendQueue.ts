@@ -4,7 +4,7 @@
 //   1. 注文・変更・取消のたびに enqueue() で「送信待ち」にする
 //   2. processQueueItem() が送信中の印をつけてから AppSheet に反映する（同時に2つ走らないように）
 //   3. 成功したら done、失敗したら failed にする。送信中に注文が変わっていたら、もう一度送る
-// 失敗したものは、管理者が「弁当注文の管理」の再送ボタンで送り直す。
+// 失敗したものは、管理者が管理画面の「弁当」の再送ボタンで送り直す。
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { syncOrderToAppSheet } from '@/utils/appsheet/orderSync'

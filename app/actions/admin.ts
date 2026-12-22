@@ -283,7 +283,7 @@ export async function purgeStudent(
   }
 
   revalidatePath('/admin')
-  redirect('/admin')
+  redirect('/admin/settings/deleted')
 }
 
 export async function restoreStudent(studentId: string): Promise<AdminActionState> {
@@ -414,7 +414,7 @@ export async function removeAdmin(authUid: string): Promise<AdminActionState> {
   await admin.from('admins').delete().eq('auth_uid', authUid)
   await admin.auth.admin.deleteUser(authUid)
   revalidatePath('/admin')
-  redirect('/admin')
+  redirect('/admin/settings/staff')
 }
 
 export async function updateAdminRole(

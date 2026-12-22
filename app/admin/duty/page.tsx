@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import BackLink from '@/app/components/BackLink'
+import AdminHeader from '@/app/admin/components/AdminHeader'
+import { fetchAdminBadges } from '@/utils/adminBadges'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { getAdminRole } from '@/utils/isAdmin'
@@ -39,11 +40,12 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
   const month = isMonth(m) ? m : thisMonth
 
   const admin = createAdminClient()
-  const [{ records, info, teachers, furiganaOf }, feeRates, schoolName, closures] = await Promise.all([
+  const [{ records, info, teachers, furiganaOf }, feeRates, schoolName, closures, badges] = await Promise.all([
     loadAdminMonth(admin, month),
     fetchFeeRates(admin),
     fetchSchoolName(admin),
     fetchClosures(admin, firstDate(month), addDays(lastDate(month), 1)),
+    fetchAdminBadges(admin),
   ])
 
   const cells = buildCells(records ?? [])
@@ -54,10 +56,7 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
-      <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
-        <BackLink href="/admin" />
-        <h1 className="text-base font-bold text-gray-900">当直の管理</h1>
-      </header>
+      <AdminHeader active="duty" badges={badges} />
 
       <main className="px-4 py-6 max-w-3xl mx-auto space-y-6">
         <nav className="flex items-center justify-between gap-2" aria-label="月の切り替え">

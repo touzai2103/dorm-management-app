@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { after } from 'next/server'
-import BackLink from '@/app/components/BackLink'
+import AdminHeader from '@/app/admin/components/AdminHeader'
+import { fetchAdminBadges } from '@/utils/adminBadges'
 import { redirect } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/server'
@@ -170,14 +171,11 @@ export default async function BentoAdminPage() {
   const isViewer = role === 'viewer'
 
   const admin = createAdminClient()
-  const [unsent, availability] = await Promise.all([loadUnsent(admin), loadAvailability(admin)])
+  const [unsent, availability, badges] = await Promise.all([loadUnsent(admin), loadAvailability(admin), fetchAdminBadges(admin)])
 
   return (
     <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
-      <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
-        <BackLink href="/admin" />
-        <h1 className="text-base font-bold text-gray-900">弁当注文の管理</h1>
-      </header>
+      <AdminHeader active="bento" badges={badges} />
 
       <main className="px-4 py-6 max-w-3xl mx-auto space-y-6">
         <Suspense fallback={<TodaySummaryFallback />}>

@@ -105,7 +105,7 @@ export default async function StaffGuidePage() {
               申告一覧表に生徒が表示されたことを確認し、生徒名をタップして登録内容を確かめます。部屋は、弁当注文アプリの名簿と照合できると自動で入ります。
             </Step>
             <Step num={5}>
-              弁当を注文できるようにするには、これまでどおり弁当注文アプリの生徒の名簿に登録したうえで、このアプリの「弁当注文の管理」を開きます。開くと自動で照合されます。「確認が必要な生徒」に出たときは、名簿から本人を選んでください。
+              弁当を注文できるようにするには、これまでどおり弁当注文アプリの生徒の名簿に登録したうえで、管理画面の「弁当」を開きます。開くと自動で照合されます。「確認が必要な生徒」に出たときは、名簿から本人を選んでください。
             </Step>
           </div>
           <p className="text-xs text-gray-500 leading-relaxed">
@@ -125,7 +125,7 @@ export default async function StaffGuidePage() {
             <Step num={3}>これまでどおり、弁当注文アプリの生徒の名簿でも退寮の処理をします。</Step>
           </div>
           <p className="text-sm text-gray-700 leading-relaxed">
-            削除した生徒の登録情報や食事の履歴は消えずに残り、申告一覧表の下の「削除済みの生徒」から確認できます。
+            削除した生徒の登録情報や食事の履歴は消えずに残り、「設定」の「削除済みの生徒」から確認できます。
           </p>
           <div className="space-y-2 text-sm text-gray-700 leading-relaxed">
             <p>
@@ -140,13 +140,13 @@ export default async function StaffGuidePage() {
           </p>
         </Section>
 
-        <Section title="弁当注文の管理">
+        <Section title="弁当">
           <p className="text-sm text-gray-700 leading-relaxed">
             生徒はこのアプリから翌日分の弁当を注文できます（前日の18時〜24時）。
             このアプリで受けた注文は、タブレットで使っている「弁当注文アプリ」に自動で記録されます。そのため、毎日の注文一覧や毎月の請求書は、これまでどおり弁当注文アプリで確認できます。
           </p>
           <p className="text-sm text-gray-700 leading-relaxed">
-            ヘッダー左側の「弁当注文の管理」ボタンから、次のものを確認・設定します。
+            管理画面の上の「弁当」から、次のものを確認・設定します。
           </p>
           <div className="space-y-2 text-sm text-gray-700 leading-relaxed">
             <p>
@@ -157,7 +157,7 @@ export default async function StaffGuidePage() {
               トラブルのときや長い休みで弁当がない期間は「公開しない」にすると、生徒の画面から注文ボタンが消えます。
             </p>
             <p>
-              <span className="font-bold">弁当注文アプリへの送信</span>…このアプリで受けた注文のうち、通信の不具合などで弁当注文アプリに記録できなかったものが一覧に出ます。「まとめて再送する」で送り直してください。送れていない注文があると、管理画面のヘッダーに赤い件数表示が出ます。
+              <span className="font-bold">弁当注文アプリへの送信</span>…このアプリで受けた注文のうち、通信の不具合などで弁当注文アプリに記録できなかったものが一覧に出ます。「まとめて再送する」で送り直してください。送れていない注文があると、管理画面の上の「弁当」に赤い件数が出ます。
             </p>
             <p>
               <span className="font-bold">名簿の照合</span>…このアプリに登録した生徒が、弁当注文アプリの生徒の名簿の誰にあたるかを、電話番号（一致しなければふりがな）で自動的に照らし合わせます。照合できた生徒だけが弁当を注文できます（請求書を正しい生徒に付けるため）。
@@ -190,7 +190,7 @@ export default async function StaffGuidePage() {
               <span className="font-bold">先生の画面</span>…ホームの一覧の上の「当直」の帯の「当直を記録」から開く当直のページで、泊まった夜の日付の行を押して記録します（翌朝でも「昨夜」の行を押せば大丈夫です）。記録できるのは今月の分で、毎月3日までは前の月の分もできます。押し間違えたときは、もう一度押すと取り消せます。記録のない日があると「未記録」と出ます。
             </p>
             <p>
-              <span className="font-bold">集計と締め</span>…管理画面のヘッダーの「当直」ボタンから、月ごとに先生ごとの泊数・謝礼と、日ごとの当直を確認できます。支払いの前に「締める」を押すと、先生の画面からその月を変えられなくなります。
+              <span className="font-bold">集計と締め</span>…管理画面の上の「当直」から、月ごとに先生ごとの泊数・謝礼と、日ごとの当直を確認できます。支払いの前に「締める」を押すと、先生の画面からその月を変えられなくなります。
             </p>
             <p>
               <span className="font-bold">あとからの修正</span>…先生の詳細画面の「当直」の欄で、記録の追加・寮の変更・削除ができます（締めた月も直せます）。変更はすべて変更履歴に残ります。
@@ -252,7 +252,7 @@ export default async function StaffGuidePage() {
           </p>
           <div className="space-y-3">
             <Step num={1}>一覧からその生徒を開き、「このユーザーを削除する」を押します。</Step>
-            <Step num={2}>「削除済みの生徒」からその生徒を開き、「在籍に戻す」を押します。</Step>
+            <Step num={2}>「設定」の「削除済みの生徒」からその生徒を開き、「在籍に戻す」を押します。</Step>
             <Step num={3}>生徒に、新しいLINEのアカウントでログインしてもらい、登録の画面で元と同じ氏名・携帯番号を入力して「登録する」を押してもらいます。元のデータにそのままつながります。</Step>
           </div>
           <p className="text-xs text-gray-500 leading-relaxed">
@@ -273,11 +273,11 @@ export default async function StaffGuidePage() {
 
         <Section title="スタッフの追加・権限管理">
           <p className="text-sm text-gray-700 leading-relaxed">
-            ページ下部の「スタッフ管理」からスタッフアカウントの承認・権限変更・削除が行えます。
+            「設定」の「管理者と閲覧者」から、スタッフアカウントの承認・権限変更・削除が行えます。承認待ちの人がいると、管理画面の上の「設定」に件数が出ます。
           </p>
           <div className="space-y-1.5 text-sm text-gray-700">
             <p><span className="font-bold">管理者</span>…すべての操作が可能</p>
-            <p><span className="font-bold">閲覧者</span>…申告一覧・弁当注文の管理の閲覧のみ可能</p>
+            <p><span className="font-bold">閲覧者</span>…申告一覧・弁当・当直・設定の閲覧のみ可能</p>
           </div>
         </Section>
 

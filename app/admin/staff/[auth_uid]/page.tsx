@@ -67,7 +67,7 @@ export default async function StaffDetailPage({
       <div className="max-w-lg mx-auto">
         <div className="p-4 space-y-4">
           <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-4 z-10 flex items-center gap-3 shadow-sm rounded-xl">
-            <BackLink href="/admin" label="一覧" scroll={false} />
+            <BackLink href="/admin/settings/staff" label="一覧" scroll={false} />
             <h1 className="text-base font-bold text-gray-900 flex-1 truncate">{staff.name}</h1>
             <div className="flex items-center gap-5 shrink-0">
               {prevStaff ? (
