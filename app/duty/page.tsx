@@ -86,10 +86,15 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
           {isClosed ? (
             <p className="text-xs text-purple-700">この月は締められています。直すときは寮の管理者に伝えてください。</p>
           ) : anyEditable ? (
-            <p className="text-xs text-purple-700 leading-relaxed">
-              泊まった夜の寮を押して記録、もう一度押すと取り消し。灰色は押せません。
-              {month === thisMonth && dayOf(today) === 1 && '昨夜（前の月の末日）の分は「‹」で前の月を開いて記録します。'}
-            </p>
+            <div className="text-xs text-purple-700 leading-relaxed">
+              {/* 夜の日付か朝の日付かで迷わないよう、決まりを1行で言い、その日の実際の日付で例を出す */}
+              <p className="text-sm font-bold text-purple-900">当直に入った日を押してください。</p>
+              <p className="text-sm text-purple-900">例：昨夜から今朝までの当直 → <span className="font-bold whitespace-nowrap">{shortDate(yesterday)}</span></p>
+              <p className="mt-1">
+                もう一度押すと取り消し。灰色は押せません。
+                {month === thisMonth && dayOf(today) === 1 && '昨夜（前の月の末日）の分は「‹」で前の月を開いて記録します。'}
+              </p>
+            </div>
           ) : (
             <p className="text-xs text-purple-700">この月は記録できる期間を過ぎています。直すときは寮の管理者に伝えてください。</p>
           )}
@@ -153,6 +158,11 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
       </div>
     </div>
   )
+}
+
+// 12/22(火)
+function shortDate(date: string): string {
+  return `${Number(date.slice(5, 7))}/${Number(date.slice(8))}(${weekdayOf(date)})`
 }
 
 // ホームの食事の一覧と同じ色（土曜は青、日曜は赤、平日は濃い灰色）
