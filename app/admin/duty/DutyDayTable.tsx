@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState, useTransition } from 'react'
+import { Fragment, useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useAppRouter } from '@/app/components/useAppRouter'
 import { adminAddDuty } from '@/app/actions/duty'
@@ -134,6 +134,7 @@ function AddForm({
   onClose: () => void
   onAdded: () => void
 }) {
+  const boxRef = useRef<HTMLDivElement>(null)
   const [teacherId, setTeacherId] = useState('')
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -141,6 +142,11 @@ function AddForm({
     { label: '当直あり', items: teachers.filter(t => t.dutyEnabled) },
     { label: '当直なし', items: teachers.filter(t => !t.dutyEnabled) },
   ].filter(g => g.items.length > 0)
+
+  // 画面の下のほうで開いたときも、「追加」のボタンまで見えるようにする
+  useEffect(() => {
+    boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [])
 
   function add() {
     setError(null)
@@ -160,22 +166,41 @@ function AddForm({
   }
 
   return (
-    <div className="rounded-xl border border-gray-300 bg-white p-3 space-y-2 animate-page-in">
-      <p className="text-sm font-bold text-gray-800">{formatMonthDay(date)}の{dormLabel(dorm)}に記録を追加</p>
+    <div ref={boxRef} className="scroll-mb-4 rounded-xl border border-gray-300 bg-white p-3 space-y-2 animate-page-in">
+      <p className="text-sm font-bold text-gray-800">{formatMonthDay(date)}の{dormLabel(dorm)}に当直した先生を選んでください</p>
       {closed && <p className="text-xs text-gray-500">締め済みの月です。追加すると変更履歴に残ります。</p>}
-      <select
-        value={teacherId}
-        onChange={e => setTeacherId(e.target.value)}
-        aria-label="当直した先生"
-        className="w-full rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm text-gray-800"
-      >
-        <option value="">先生を選んでください</option>
+      {/* ブラウザの選択リストは、開く位置や文字の大きさを決められず見づらいことがあるので、名前をその場に並べる */}
+      <div role="radiogroup" aria-label="当直した先生" className="space-y-2">
         {groups.map(g => (
-          <optgroup key={g.label} label={g.label}>
-            {g.items.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </optgroup>
+          <div key={g.label}>
+            {/* 「当直なし」の先生もいるときだけ、見出しで分ける */}
+            {groups.length > 1 && <p className="mb-1 text-xs text-gray-500">{g.label}</p>}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {g.items.map(t => {
+                const selected = teacherId === t.id
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={pending}
+                    onClick={() => setTeacherId(t.id)}
+                    className={`min-h-11 rounded-xl border-2 px-2 py-2 text-sm active:scale-95 transition-all duration-100 ${
+                      selected
+                        ? 'border-purple-600 bg-purple-600 font-bold text-white'
+                        : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50 active:bg-gray-200'
+                    }`}
+                  >
+                    {t.name}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         ))}
-      </select>
+        {groups.length === 0 && <p className="text-sm text-gray-500">選べる先生がいません</p>}
+      </div>
       <div className="flex gap-2">
         <button
           type="button"
