@@ -104,39 +104,42 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-gray-500 border-b border-gray-100">
-                    <th className="px-4 py-2 text-left font-medium">先生</th>
+                  <tr className="text-xs text-gray-500 border-b border-gray-100 align-bottom">
+                    <th className="pl-4 pr-1.5 sm:pr-4 py-2 text-left font-medium whitespace-nowrap">先生</th>
                     {DUTY_DORMS.map(d => (
-                      <th key={d.code} className="px-3 py-2 text-right font-medium whitespace-nowrap">{d.label}</th>
+                      <th key={d.code} className="px-1.5 sm:px-3 py-2 text-right font-medium whitespace-nowrap">
+                        {/* 狭い画面では「コーポ」で改行し、先生の名前を1行で出す幅を空ける */}
+                        コーポ<br className="sm:hidden" />{d.short}
+                      </th>
                     ))}
-                    <th className="px-3 py-2 text-right font-medium">計</th>
-                    <th className="px-4 py-2 text-right font-medium">謝礼</th>
+                    <th className="px-1.5 sm:px-3 py-2 text-right font-medium whitespace-nowrap">計</th>
+                    <th className="pl-1.5 pr-4 sm:pl-4 py-2 text-right font-medium whitespace-nowrap">謝礼</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {rows.map(row => (
                     <tr key={row.teacherId}>
-                      <td className="px-4 py-2">
+                      <td className="pl-4 pr-1.5 sm:pr-4 py-2 whitespace-nowrap">
                         <Link href={`/admin/students/${row.teacherId}`} className="text-gray-800 underline decoration-gray-300 underline-offset-2 hover:text-gray-900 active:bg-gray-200 rounded">
                           {row.name}
                         </Link>
                       </td>
                       {DUTY_DORMS.map(d => (
-                        <td key={d.code} className="px-3 py-2 text-right tabular-nums text-gray-700">{row.counts[d.code]}</td>
+                        <td key={d.code} className="px-1.5 sm:px-3 py-2 text-right tabular-nums text-gray-700">{row.counts[d.code]}</td>
                       ))}
-                      <td className="px-3 py-2 text-right tabular-nums font-bold text-gray-900">{row.total}</td>
-                      <td className="px-4 py-2 text-right tabular-nums text-gray-900 whitespace-nowrap">{row.fee.toLocaleString('ja-JP')}円</td>
+                      <td className="px-1.5 sm:px-3 py-2 text-right tabular-nums font-bold text-gray-900">{row.total}</td>
+                      <td className="pl-1.5 pr-4 sm:pl-4 py-2 text-right tabular-nums text-gray-900 whitespace-nowrap">{row.fee.toLocaleString('ja-JP')}円</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 border-gray-200 bg-gray-50">
-                    <td className="px-4 py-2 text-xs font-bold text-gray-700">合計</td>
+                    <td className="pl-4 pr-1.5 sm:pr-4 py-2 text-xs font-bold text-gray-700 whitespace-nowrap">合計</td>
                     {DUTY_DORMS.map(d => (
-                      <td key={d.code} className="px-3 py-2 text-right tabular-nums text-gray-700">{totals[d.code]}</td>
+                      <td key={d.code} className="px-1.5 sm:px-3 py-2 text-right tabular-nums text-gray-700">{totals[d.code]}</td>
                     ))}
-                    <td className="px-3 py-2 text-right tabular-nums font-bold text-gray-900">{totals.um + totals.nihongi}</td>
-                    <td className="px-4 py-2 text-right tabular-nums font-bold text-gray-900 whitespace-nowrap">{totalFee.toLocaleString('ja-JP')}円</td>
+                    <td className="px-1.5 sm:px-3 py-2 text-right tabular-nums font-bold text-gray-900">{totals.um + totals.nihongi}</td>
+                    <td className="pl-1.5 pr-4 sm:pl-4 py-2 text-right tabular-nums font-bold text-gray-900 whitespace-nowrap">{totalFee.toLocaleString('ja-JP')}円</td>
                   </tr>
                 </tfoot>
               </table>
