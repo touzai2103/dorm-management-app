@@ -1,9 +1,12 @@
 'use client'
 
 import { Suspense, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { adminUpsertMealDeclaration } from '@/app/actions/admin'
 import TodayBentoDigest, { type TodayBento } from '@/app/components/TodayBentoDigest'
 import MealToggle from '@/app/components/MealToggle'
+import ClosedMeal from '@/app/components/ClosedMeal'
+import { closureNameOn, isMealClosed, type Closure, type Residence } from '@/utils/closures/rules'
 
 type DayDeclaration = { breakfast: boolean; dinner: boolean }
 type Props = {
@@ -13,6 +16,9 @@ type Props = {
   readOnly?: boolean
   // 今日の弁当の注文（読み込み中の Promise）。AppSheetの名簿と照合していない生徒は null
   todayBento?: Promise<TodayBento | null> | null
+  // 閉寮で止まる食事は、代理でも変えられない
+  closures: Closure[]
+  residence: Residence
 }
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -39,17 +45,26 @@ function formatDate(dateStr: string, today: string) {
   return { label, dayOfWeek, mmdd: `${m}/${d}` }
 }
 
-export default function AdminMealCalendar({ studentId, declarations, today, readOnly = false, todayBento = null }: Props) {
+export default function AdminMealCalendar({ studentId, declarations, today, readOnly = false, todayBento = null, closures, residence }: Props) {
   const [state, setState] = useState(declarations)
   const [, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
 
   function handleToggle(date: string, meal: 'breakfast' | 'dinner') {
     if (readOnly) return
     const current = state[date] ?? { breakfast: false, dinner: false }
     const updated = { ...current, [meal]: !current[meal] }
     setState(prev => ({ ...prev, [date]: updated }))
+    setError(null)
     startTransition(async () => {
-      await adminUpsertMealDeclaration(studentId, date, updated.breakfast, updated.dinner)
+      const result = await adminUpsertMealDeclaration(studentId, date, updated.breakfast, updated.dinner).catch(() => ({ ok: false, closed: false }))
+      if (result.ok) return
+      setState(prev => ({ ...prev, [date]: { ...(prev[date] ?? current), [meal]: current[meal] } }))
+      setError(result.closed
+        ? '閉寮のため、この食事は変更できません。'
+        : '保存できませんでした。電波の良いところで、もう一度押してください。')
+      if (result.closed) router.refresh()
     })
   }
 
@@ -57,9 +72,17 @@ export default function AdminMealCalendar({ studentId, declarations, today, read
 
   return (
     <div className="divide-y divide-gray-100">
+      {error && (
+        <p role="alert" className="mx-4 my-3 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</p>
+      )}
       {dates.map((date, idx) => {
         const past = isPastDeadline(date)
         const decl = state[date] ?? { breakfast: false, dinner: false }
+        const closed = {
+          breakfast: isMealClosed(closures, residence, date, 'breakfast'),
+          dinner: isMealClosed(closures, residence, date, 'dinner'),
+        }
+        const closureName = closureNameOn(closures, residence, date)
         const { label, dayOfWeek, mmdd } = formatDate(date, today)
         const isSat = dayOfWeek === '土'
         const isSun = dayOfWeek === '日'
@@ -87,6 +110,7 @@ export default function AdminMealCalendar({ studentId, declarations, today, read
                   <span className="text-xs text-orange-400">締切済</span>
                 )}
               </div>
+              {closureName && <div className="mt-0.5 max-w-[7rem] truncate text-xs text-gray-500">{closureName}</div>}
             </div>
             {/* 今日の行：日付とトグルの間に今日の弁当の注文内容（生徒のホームと同じ表示。行の高さは変えない） */}
             {showTodayBento && (
@@ -97,20 +121,24 @@ export default function AdminMealCalendar({ studentId, declarations, today, read
               </div>
             )}
             <div className="flex gap-4 shrink-0">
-              <MealToggle
-                label="朝食"
-                value={decl.breakfast}
-                onChange={() => handleToggle(date, 'breakfast')}
-                disabled={readOnly}
-                className="disabled:opacity-50 disabled:cursor-not-allowed"
-              />
-              <MealToggle
-                label="夕食"
-                value={decl.dinner}
-                onChange={() => handleToggle(date, 'dinner')}
-                disabled={readOnly}
-                className="disabled:opacity-50 disabled:cursor-not-allowed"
-              />
+              {closed.breakfast ? <ClosedMeal label="朝食" /> : (
+                <MealToggle
+                  label="朝食"
+                  value={decl.breakfast}
+                  onChange={() => handleToggle(date, 'breakfast')}
+                  disabled={readOnly}
+                  className="disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+              )}
+              {closed.dinner ? <ClosedMeal label="夕食" /> : (
+                <MealToggle
+                  label="夕食"
+                  value={decl.dinner}
+                  onChange={() => handleToggle(date, 'dinner')}
+                  disabled={readOnly}
+                  className="disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+              )}
             </div>
           </div>
         )

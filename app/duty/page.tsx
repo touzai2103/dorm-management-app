@@ -2,10 +2,13 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import BackLink from '@/app/components/BackLink'
 import DutyDayButtons from '@/app/components/DutyDayButtons'
+import { fetchClosures } from '@/utils/closures/server'
+import { closureNameOn, isNightClosed } from '@/utils/closures/rules'
+import { DUTY_DORMS } from '@/utils/duty/constants'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { buildCells, emptyDay } from '@/utils/duty/cells'
-import { addDays, addMonths, datesOfMonth, dayOf, formatMonth, isMonth, jstHour, jstToday, monthOf, weekdayOf } from '@/utils/duty/dates'
+import { addDays, addMonths, datesOfMonth, dayOf, firstDate, formatMonth, isMonth, jstHour, jstToday, lastDate, monthOf, weekdayOf } from '@/utils/duty/dates'
 import { canTeacherEdit, TONIGHT_OPENS_HOUR } from '@/utils/duty/rules'
 import { fetchClosedMonths, fetchDutyTeacher, fetchFirstDutyDate, fetchMonthRecords } from '@/utils/duty/server'
 
@@ -45,13 +48,14 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
   // 見られるのは今月まで（未来の月は出さない）
   const month = isMonth(m) && m <= thisMonth ? m : defaultMonth
 
-  const [records, closed, firstDate] = await Promise.all([
+  const [records, closed, startDate, closures] = await Promise.all([
     fetchMonthRecords(admin, month),
     fetchClosedMonths(admin, [month]),
     fetchFirstDutyDate(admin),
+    fetchClosures(admin, firstDate(month), addDays(lastDate(month), 1)),
   ])
   // 使い始めた日より前の空きは「未記録」として目立たせない
-  const startedAt = firstDate ?? today
+  const startedAt = startDate ?? today
   const cells = buildCells(records ?? [])
   const mine = (records ?? []).filter(r => r.teacher_student_id === teacher.id)
   const isClosed = closed.has(month)
@@ -100,6 +104,8 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
             <ul>
               {dates.map((date, idx) => {
                 const editable = canTeacherEdit(date, today, closed, hour)
+                const closedDorms = DUTY_DORMS.filter(d => isNightClosed(closures, d.code, date)).map(d => d.code)
+                const closureName = closedDorms.length > 0 ? closureNameOn(closures, closedDorms[0], date) : null
                 return (
                   <li key={date} className={`px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'}`}>
                     {/* 日付はホームの食事の一覧と同じ書き方（土日は日付ごと青・赤） */}
@@ -120,11 +126,13 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                         <span className="text-xs text-gray-400 whitespace-nowrap">正午から</span>
                       )}
                       </div>
+                      {closureName && <div className="mt-0.5 max-w-[8rem] truncate text-xs text-gray-500">{closureName}</div>}
                     </div>
                       <DutyDayButtons
                         date={date}
                         cells={cells[date] ?? emptyDay()}
                         myId={teacher.id}
+                        closedDorms={closedDorms}
                         editable={editable}
                         highlightMissing={editable && date < today && date >= startedAt}
                       />

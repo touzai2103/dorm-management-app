@@ -1,11 +1,14 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { isAdmin } from '@/utils/isAdmin'
 import { fetchAppSheetStudents } from '@/utils/appsheet/client'
+import { syncRooms } from '@/utils/appsheet/roomSync'
 import { retryUnsent } from '@/utils/bento/sendQueue'
+import { isMissing } from '@/utils/closures/server'
 import type { BentoMode } from '@/utils/bento/availability'
 
 export type BentoActionState = { error?: string } | null
@@ -62,6 +65,13 @@ export async function linkStudentManually(
     return { error: '照合の状態が変わっています。画面を更新してください。' }
   }
 
+  // 照合できた相手の部屋を取り込む（待たせない。失敗しても毎日の取り込みで入る）
+  after(async () => {
+    // 照合先を変えたときは、前の相手から取り込んだ部屋を「取り込み済み」のままにしない
+    if (mode === 'change') await admin.from('students').update({ room_synced_at: null }).eq('id', studentId)
+    await syncRooms(admin, studentId)
+  })
+
   revalidatePath('/admin/bento')
   return null
 }
@@ -70,7 +80,8 @@ export async function linkStudentManually(
 export async function unlinkStudent(studentId: string): Promise<BentoActionState> {
   if (!(await checkAdmin())) return { error: '権限がありません' }
 
-  const { error } = await createAdminClient()
+  const admin = createAdminClient()
+  const { error } = await admin
     .from('students')
     .update({ appsheet_id: null })
     .eq('id', studentId)
@@ -78,6 +89,9 @@ export async function unlinkStudent(studentId: string): Promise<BentoActionState
     console.error('[unlinkStudent] update error:', JSON.stringify(error))
     return { error: '取り消しに失敗しました。もう一度お試しください。' }
   }
+  // 名簿とつながらなくなったので、部屋は詳細画面で直せるようにする（値は残す）。列がまだないときは何もしない
+  const { error: roomError } = await admin.from('students').update({ room_synced_at: null }).eq('id', studentId)
+  if (roomError && !isMissing(roomError)) console.error('[unlinkStudent] room update error:', JSON.stringify(roomError))
 
   revalidatePath('/admin/bento')
   return null

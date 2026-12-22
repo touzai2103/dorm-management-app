@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { after } from 'next/server'
 import BackLink from '@/app/components/BackLink'
 import { redirect } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -12,6 +13,7 @@ import {
   fetchLocalEnrolledStudents,
   type LocalStudent,
 } from '@/utils/appsheet/studentLink'
+import { syncRooms } from '@/utils/appsheet/roomSync'
 import StudentLinkPanel, { type LinkPanelData } from './StudentLinkPanel'
 import UnsentOrdersPanel, { type UnsentItem } from './UnsentOrdersPanel'
 import { fetchUnsentItems } from '@/utils/bento/sendQueue'
@@ -96,6 +98,8 @@ async function LinkSection({ excludedTeacherCount, isViewer }: { excludedTeacher
 
     // 電話番号・ふりがなで一意に決まる生徒は、画面を開いた時点で自動で紐づける
     const applied = await applyStudentLinks(admin, computeStudentLinks(locals, appsheet))
+    // 新しく照合できた生徒の部屋を、画面を返したあとで取り込む
+    if (applied.linked.length > 0) after(async () => { await syncRooms(admin) })
     const newlyLinked = new Map(applied.linked.map(p => [p.local.id, p.appsheet.id]))
     const currentLocals = locals.map(l =>
       newlyLinked.has(l.id) ? { ...l, appsheet_id: newlyLinked.get(l.id)! } : l,

@@ -2,8 +2,9 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { buildCells, countMissing } from './cells'
-import { datesOfMonth, firstDate, monthOf } from './dates'
+import { addDays, datesOfMonth, firstDate, monthOf } from './dates'
 import { teacherOpenMonths } from './rules'
+import { fetchClosures } from '@/utils/closures/server'
 import { fetchClosedMonths, fetchFirstDutyDate, fetchRecordsBetween, type DutyTeacher } from './server'
 
 export type TeacherDutySummary = {
@@ -20,10 +21,12 @@ export async function loadTeacherDutySummary(
 ): Promise<TeacherDutySummary | null> {
   const months = teacherOpenMonths(today)
   const oldest = months[months.length - 1]
-  const [records, closed, first] = await Promise.all([
+  const [records, closed, first, closures] = await Promise.all([
     fetchRecordsBetween(admin, firstDate(oldest), today),
     fetchClosedMonths(admin, months),
     fetchFirstDutyDate(admin),
+    // 夜の閉寮は翌日の朝食も見て決めるので、1日先まで読む
+    fetchClosures(admin, firstDate(oldest), addDays(today, 1)),
   ])
   if (!records) return null
   const startedAt = first ?? today
@@ -39,6 +42,6 @@ export async function loadTeacherDutySummary(
   return {
     teacherId: teacher.id,
     monthNights: mine.length,
-    missingCount: countMissing(cells, openDates, teacher.id),
+    missingCount: countMissing(cells, openDates, teacher.id, closures),
   }
 }

@@ -7,6 +7,8 @@ import { upsertMealDeclaration, type MealSaveResult } from '@/app/actions/meals'
 import { msUntilNextBentoBoundary } from '@/utils/bento/schedule'
 import TodayBentoDigest, { type TodayBento } from '@/app/components/TodayBentoDigest'
 import MealToggle from '@/app/components/MealToggle'
+import ClosedMeal from '@/app/components/ClosedMeal'
+import { closureNameOn, isMealClosed, isWholeDayClosed, type Closure, type Residence } from '@/utils/closures/rules'
 
 export type BentoSummary = {
   isOpen: boolean
@@ -23,6 +25,9 @@ type Props = {
   bento: BentoSummary | null
   // 今日の弁当の注文（読み込み中の Promise）。弁当が公開されていない生徒は null
   todayBento: Promise<TodayBento | null> | null
+  // 閉寮（この生徒の寮が閉まる食事には「閉寮」と出し、押せなくする）
+  closures: Closure[]
+  residence: Residence
 }
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -54,7 +59,7 @@ function formatDate(dateStr: string, today: string) {
 }
 
 // 「明日」の行に出す昼食（弁当）ボタン。注文できるのは常に翌日分だけなので、他の日には出さない
-function BentoButton({ bento }: { bento: BentoSummary }) {
+function BentoButton({ bento, closed }: { bento: BentoSummary; closed: boolean }) {
   if (bento.ordered) {
     return (
       <Link
@@ -64,6 +69,14 @@ function BentoButton({ bento }: { bento: BentoSummary }) {
         <span className="text-xs font-bold">🍱 注文済み</span>
         <span className="text-xs">{bento.ordered.count}点 ¥{bento.ordered.total.toLocaleString('ja-JP')}</span>
       </Link>
+    )
+  }
+  if (closed) {
+    return (
+      <div className="shrink-0 flex flex-col items-center rounded-xl bg-gray-100 px-3 py-1.5 text-gray-500" aria-disabled="true">
+        <span className="text-xs font-bold">弁当</span>
+        <span className="text-[11px]">閉寮</span>
+      </div>
     )
   }
   if (!bento.isOpen) {
@@ -85,7 +98,7 @@ function BentoButton({ bento }: { bento: BentoSummary }) {
   )
 }
 
-export default function MealCalendar({ studentId, declarations, today, bento, todayBento }: Props) {
+export default function MealCalendar({ studentId, declarations, today, bento, todayBento, closures, residence }: Props) {
   const [state, setState] = useState(declarations)
   const [isSaving, startTransition] = useTransition()
   // 引っ張って更新（router.refresh）でサーバーから新しいデータが届いたら反映する
@@ -148,6 +161,9 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
       if (result.reason === 'deadline') {
         showSaveError('締切を過ぎたため、変更できませんでした。')
         router.refresh()
+      } else if (result.reason === 'closed') {
+        showSaveError('閉寮のため、変更できませんでした。')
+        router.refresh()
       } else if (result.reason === 'auth') {
         showSaveError('ログインの期限が切れたため、保存できませんでした。画面を開き直してください。')
       } else {
@@ -174,6 +190,11 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
       {dates.map((date, idx) => {
         const past = isPastDeadline(date)
         const decl = state[date] ?? { breakfast: false, dinner: false }
+        const closed = {
+          breakfast: isMealClosed(closures, residence, date, 'breakfast'),
+          dinner: isMealClosed(closures, residence, date, 'dinner'),
+        }
+        const closureName = closureNameOn(closures, residence, date)
         const { label, dayOfWeek, mmdd } = formatDate(date, today)
         const isSat = dayOfWeek === '土'
         const isSun = dayOfWeek === '日'
@@ -204,6 +225,7 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
                   <span className="text-xs text-gray-400">締切済</span>
                 )}
               </div>
+              {closureName && <div className="mt-0.5 max-w-[7rem] truncate text-xs text-gray-500">{closureName}</div>}
             </div>
             {/* 今日の行：日付とトグルの間に今日の弁当の注文内容（行の高さは変えない。締切済みでも薄くしない） */}
             {showTodayBento && (
@@ -216,23 +238,27 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
             {showBento && (
               <>
                 <div className="flex-1" aria-hidden="true" />
-                <BentoButton bento={bento!} />
+                <BentoButton bento={bento!} closed={isWholeDayClosed(closures, residence, date)} />
                 <div className="flex-1" aria-hidden="true" />
               </>
             )}
             <div className={`flex gap-4 shrink-0 ${past ? 'opacity-50' : ''}`}>
-              <MealToggle
-                label="朝食"
-                value={decl.breakfast}
-                disabled={past}
-                onChange={() => handleToggle(date, 'breakfast')}
-              />
-              <MealToggle
-                label="夕食"
-                value={decl.dinner}
-                disabled={past}
-                onChange={() => handleToggle(date, 'dinner')}
-              />
+              {closed.breakfast ? <ClosedMeal label="朝食" /> : (
+                <MealToggle
+                  label="朝食"
+                  value={decl.breakfast}
+                  disabled={past}
+                  onChange={() => handleToggle(date, 'breakfast')}
+                />
+              )}
+              {closed.dinner ? <ClosedMeal label="夕食" /> : (
+                <MealToggle
+                  label="夕食"
+                  value={decl.dinner}
+                  disabled={past}
+                  onChange={() => handleToggle(date, 'dinner')}
+                />
+              )}
             </div>
           </div>
         )

@@ -1,6 +1,8 @@
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { isAdmin } from '@/utils/isAdmin'
+import { fetchBuildings, fetchClosures } from '@/utils/closures/server'
+import { isMealClosed, residenceOf } from '@/utils/closures/rules'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 
@@ -34,12 +36,14 @@ export async function GET() {
   const endDate = dates[dates.length - 1]
 
   const admin = createAdminClient()
-  const [{ data: students }, { data: declarations }] = await Promise.all([
+  const [{ data: students }, { data: declarations }, closures, buildings] = await Promise.all([
     admin.from('students').select('id, name, dormitory').eq('is_enrolled', true).order('enrollment_year', { ascending: true }).order('furigana', { ascending: true }),
     admin.from('meal_declarations')
       .select('student_id, date, breakfast, dinner')
       .gte('date', today)
       .lte('date', endDate),
+    fetchClosures(admin, today, endDate),
+    fetchBuildings(admin),
   ])
 
   const declMap = new Map(
@@ -55,9 +59,11 @@ export async function GET() {
 
   // データ行
   const rows = students?.map(s => {
+    const residence = residenceOf(s.dormitory, buildings.get(s.id))
     const cells = dates.flatMap(date => {
       const decl = declMap.get(`${s.id}:${date}`)
-      return [decl?.breakfast ? '○' : '✕', decl?.dinner ? '○' : '✕']
+      return (['breakfast', 'dinner'] as const).map(meal =>
+        isMealClosed(closures, residence, date, meal) ? '閉寮' : decl?.[meal] ? '○' : '✕')
     })
     return [s.dormitory, s.name, ...cells]
   }) ?? []

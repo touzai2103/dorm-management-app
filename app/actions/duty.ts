@@ -3,10 +3,12 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
-import { getAdminRole } from '@/utils/isAdmin'
+import { currentAdmin } from '@/utils/currentAdmin'
 import { DUTY_TEACHER_CLUB, dormLabel, isDutyDorm, type DutyDorm } from '@/utils/duty/constants'
-import { formatMonthDay, isDate, isMonth, jstHour, jstToday, monthOf } from '@/utils/duty/dates'
+import { addDays, formatMonthDay, isDate, isMonth, jstHour, jstToday, monthOf } from '@/utils/duty/dates'
 import { canTeacherEdit } from '@/utils/duty/rules'
+import { fetchClosures } from '@/utils/closures/server'
+import { isNightClosed } from '@/utils/closures/rules'
 import { describeConflict, fetchClosedMonths, fetchDutyTeacher, fetchFeeFor } from '@/utils/duty/server'
 
 export type DutyActionResult = { ok: true } | { ok: false; message: string }
@@ -89,10 +91,20 @@ export async function cancelMyDuty(recordId: string): Promise<DutyActionResult> 
 
 type Admin = ReturnType<typeof createAdminClient>
 
+// 閉寮で当直の要らない夜か（夜の閉寮は翌日の朝食も見て決めるので、1日先まで読む）
+async function nightIsClosed(admin: Admin, date: string, dorm: DutyDorm) {
+  return isNightClosed(await fetchClosures(admin, date, addDays(date, 1)), dorm, date)
+}
+
+function closedNightMessage(date: string, dorm: string) {
+  return `${formatMonthDay(date)}の${dormLabel(dorm)}は閉寮のため、当直を記録できません。`
+}
+
 async function insertRecord(
   admin: Admin,
   p: { date: string; dorm: DutyDorm; teacherId: string; teacherName: string; byName: string; role: 'teacher' | 'admin' },
 ): Promise<DutyActionResult> {
+  if (await nightIsClosed(admin, p.date, p.dorm)) return { ok: false, message: closedNightMessage(p.date, p.dorm) }
   const fee = await fetchFeeFor(admin, p.date)
   if (fee === null) return { ok: false, message: SAVE_FAILED }
 
@@ -151,19 +163,6 @@ async function deleteRecord(
 
 // ---- 管理者 --------------------------------------------------------------
 
-// 管理者だけ（閲覧者は見るだけ）。変更履歴に残す名前も返す
-async function currentAdmin(): Promise<{ admin: Admin; name: string } | null> {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-  if ((await getAdminRole(user.id)) !== 'admin') return null
-  const admin = createAdminClient()
-  const envAdminUids = (process.env.ADMIN_AUTH_UIDS ?? '').split(',').map(s => s.trim()).filter(Boolean)
-  if (envAdminUids.includes(user.id)) return { admin, name: 'スーパー管理者' }
-  const { data } = await admin.from('admins').select('name').eq('auth_uid', user.id).maybeSingle()
-  return { admin, name: data?.name ?? '管理者' }
-}
-
 export async function adminAddDuty(studentId: string, date: string, dorm: string): Promise<DutyActionResult> {
   const ctx = await currentAdmin()
   if (!ctx) return { ok: false, message: NO_PERMISSION }
@@ -188,6 +187,7 @@ export async function adminMoveDuty(recordId: string, dorm: string): Promise<Dut
     .maybeSingle()
   if (!record) return { ok: false, message: 'この記録は見つかりませんでした。画面を開き直してください。' }
   if (record.dorm === dorm) return { ok: true }
+  if (await nightIsClosed(ctx.admin, record.duty_date, dorm)) return { ok: false, message: closedNightMessage(record.duty_date, dorm) }
 
   const { error } = await ctx.admin
     .from('duty_records')

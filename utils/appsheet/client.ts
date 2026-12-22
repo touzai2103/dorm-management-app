@@ -104,6 +104,7 @@ function toInt(value: string): number | null {
 export type AppSheetStudent = {
   id: string // ID生徒
   clubId: string // ID部活
+  roomId: string // ID部屋
   name: string // 名前
   furigana: string // ふりがな
   dormitory: string // 所属寮
@@ -120,6 +121,7 @@ export async function fetchAppSheetStudents(): Promise<AppSheetStudent[]> {
     .map(r => ({
       id: r['ID生徒'],
       clubId: r['ID部活'],
+      roomId: r['ID部屋'] ?? '',
       name: r['名前'],
       furigana: r['ふりがな'],
       dormitory: r['所属寮'],
@@ -128,6 +130,21 @@ export async function fetchAppSheetStudents(): Promise<AppSheetStudent[]> {
       isEnrolled: isTrue(r['在籍フラグ']),
       hasNoArrears: isTrue(r['滞納フラグ']),
     }))
+}
+
+// ---- 部屋 ----
+
+export type AppSheetRoom = {
+  id: string // ID部屋
+  building: string // 建物名（女子寮・コーポUM・コーポ二本木）
+  number: string // 部屋番号
+}
+
+export async function fetchAppSheetRooms(): Promise<AppSheetRoom[]> {
+  const rows = await readSheetRows(requireEnv('APPSHEET_SHEET_ID_ROOMS'), '部屋')
+  return rows
+    .filter(r => r['ID部屋'])
+    .map(r => ({ id: r['ID部屋'], building: r['建物名'] ?? '', number: r['部屋番号'] ?? '' }))
 }
 
 // ---- 部活 ----

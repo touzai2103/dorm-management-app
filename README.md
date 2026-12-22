@@ -29,6 +29,7 @@
 | 資料 | 中身 |
 | --- | --- |
 | [docs/bento-order.md](docs/bento-order.md) | 弁当注文機能の仕組みと決まり |
+| [docs/closures.md](docs/closures.md) | 閉寮と、寮生の部屋の連動の仕組みと決まり |
 | [docs/design-guidelines.md](docs/design-guidelines.md) | 画面の色・部品・操作感・言葉づかいの決まり。画面を足したり直したりするときは、先に読む |
 | [docs/student-guide.md](docs/student-guide.md) | 寮生用の使い方ガイドの内容 |
 | [docs/line-login-pwa.md](docs/line-login-pwa.md) | LINEログインとホーム画面のアプリで起きた問題と対策。LINEログインを使うアプリを作るときの確認リスト |

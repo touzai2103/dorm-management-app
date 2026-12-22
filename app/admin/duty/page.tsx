@@ -6,7 +6,9 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import { getAdminRole } from '@/utils/isAdmin'
 import { buildCells } from '@/utils/duty/cells'
 import { DUTY_DORMS } from '@/utils/duty/constants'
-import { addMonths, datesOfMonth, formatMonth, isMonth, jstToday, monthOf, weekdayColor, weekdayOf } from '@/utils/duty/dates'
+import { fetchClosures } from '@/utils/closures/server'
+import { isNightClosed } from '@/utils/closures/rules'
+import { addDays, addMonths, datesOfMonth, firstDate, formatMonth, isMonth, jstToday, lastDate, monthOf, weekdayColor, weekdayOf } from '@/utils/duty/dates'
 import { loadAdminMonth } from '@/utils/duty/adminData'
 import { fetchFeeRates, fetchSchoolName } from '@/utils/duty/server'
 import { dormTotals, summarizeByTeacher } from '@/utils/duty/summary'
@@ -37,10 +39,11 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
   const month = isMonth(m) ? m : thisMonth
 
   const admin = createAdminClient()
-  const [{ records, info, teachers, furiganaOf }, feeRates, schoolName] = await Promise.all([
+  const [{ records, info, teachers, furiganaOf }, feeRates, schoolName, closures] = await Promise.all([
     loadAdminMonth(admin, month),
     fetchFeeRates(admin),
     fetchSchoolName(admin),
+    fetchClosures(admin, firstDate(month), addDays(lastDate(month), 1)),
   ])
 
   const cells = buildCells(records ?? [])
@@ -172,6 +175,8 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
                           <Link href={`/admin/students/${cell.teacherId}`} className="text-gray-800 hover:underline active:bg-gray-200 rounded">
                             {cell.teacherName}
                           </Link>
+                        ) : isNightClosed(closures, d.code, date) ? (
+                          <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs text-gray-600">閉寮</span>
                         ) : null}
                       </td>
                     )

@@ -6,6 +6,8 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { isAdmin } from '@/utils/isAdmin'
 import { lineUserIdOf } from '@/utils/studentLineLink'
+import { fetchClosures, fetchResidence, fetchRoomInfo } from '@/utils/closures/server'
+import { isMealClosed } from '@/utils/closures/rules'
 import {
   DUPLICATE_PHONE_MESSAGE,
   normalizeFurigana,
@@ -29,6 +31,7 @@ export type UpdateStudentState = {
     dormitory?: string
     enrollment_year?: string
     club?: string
+    building?: string
     room_number?: string
   }
 } | null
@@ -67,6 +70,7 @@ export async function updateStudent(
   const enrollmentYearStr = (formData.get('enrollment_year') as string)?.trim()
   const club = (formData.get('club') as string)?.trim()
   const roomNumber = (formData.get('room_number') as string)?.trim() || null
+  const buildingInput = (formData.get('building') as string)?.trim() || null
 
   const errors: NonNullable<UpdateStudentState>['errors'] = {}
   const currentYear = new Date().getFullYear()
@@ -74,7 +78,7 @@ export async function updateStudent(
 
   // 氏名・ふりがな・携帯番号の決まり（新規登録と同じ）は、書き換えた欄にだけかける。
   // 決まりができる前のデータ（スペースのない氏名、10桁の番号など）のままでも、ほかの欄（部屋番号など）は直せるようにする
-  const { data: current } = await admin.from('students').select('name, furigana, phone').eq('id', studentId).maybeSingle()
+  const { data: current } = await admin.from('students').select('name, furigana, phone, dormitory, room_number').eq('id', studentId).maybeSingle()
   if (!current) return { formError: '寮生が見つかりません。ページを開き直してください。' }
 
   if (name !== normalizeName(current.name)) {
@@ -123,6 +127,23 @@ export async function updateStudent(
     }
   }
 
+  // 部屋。弁当注文アプリの名簿から取り込んだ人の分は、ここでは変えない（所属寮を変えたときは、取り込みをやり直させる）。
+  // room が null なのは、建物の列がまだない環境（SQL未実行）。そのときは部屋番号だけを、これまでどおり保存する
+  const room = await fetchRoomInfo(admin, studentId)
+  const dormChanged = current.dormitory !== dormitory
+  const roomUpdate: { building?: string | null; room_number?: string | null; room_synced_at?: null } = {}
+  if (!room?.room_synced_at || dormChanged) {
+    // 部屋番号は必須（先生は任意）。まだ入っていない人は、ほかの欄だけでも保存できるようにし、一度入れたものは空にさせない
+    if (!roomNumber && current.room_number && !isTeacher) errors.room_number = '部屋番号を入力してください'
+    roomUpdate.room_number = roomNumber
+    if (room) {
+      const building = dormitory === '男子寮' ? buildingInput : null
+      if (building !== null && building !== 'um' && building !== 'nihongi') errors.building = '建物を選び直してください'
+      roomUpdate.building = building
+      if (room.room_synced_at) roomUpdate.room_synced_at = null
+    }
+  }
+
   if (Object.keys(errors).length > 0) return { errors }
 
   const { error } = await admin
@@ -134,7 +155,7 @@ export async function updateStudent(
       dormitory,
       enrollment_year: enrollmentYear ?? null,
       club,
-      room_number: roomNumber,
+      ...roomUpdate,
     })
     .eq('id', studentId)
 
@@ -428,13 +449,13 @@ export async function adminUpsertMealDeclaration(
   date: string,
   breakfast: boolean,
   dinner: boolean
-): Promise<void> {
+): Promise<{ ok: boolean; closed?: boolean }> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
+  if (!user) return { ok: false }
 
   const { isAdmin } = await import('@/utils/isAdmin')
-  if (!(await isAdmin(user.id))) return
+  if (!(await isAdmin(user.id))) return { ok: false }
 
   const admin = createAdminClient()
 
@@ -458,10 +479,22 @@ export async function adminUpsertMealDeclaration(
   const currentBreakfast = current?.breakfast ?? false
   const currentDinner = current?.dinner ?? false
 
-  await admin.from('meal_declarations').upsert(
+  // 閉寮で止まっている食事は変えない（申告は残し、閉寮を取り消したら元に戻るようにする）
+  const [closures, residence] = await Promise.all([fetchClosures(admin, date, date), fetchResidence(admin, studentId)])
+  if (
+    (breakfast !== currentBreakfast && isMealClosed(closures, residence, date, 'breakfast')) ||
+    (dinner !== currentDinner && isMealClosed(closures, residence, date, 'dinner'))
+  ) return { ok: false, closed: true }
+
+  const { error } = await admin.from('meal_declarations').upsert(
     { student_id: studentId, date, breakfast, dinner, updated_at: new Date().toISOString() },
     { onConflict: 'student_id,date' }
   )
+
+  if (error) {
+    console.error('[admin] adminUpsertMealDeclaration error:', JSON.stringify(error))
+    return { ok: false }
+  }
 
   // 食事ごとにログを管理
   const meals = [
@@ -507,6 +540,7 @@ export async function adminUpsertMealDeclaration(
   revalidatePath('/')
   revalidatePath('/admin')
   revalidatePath(`/admin/students/${studentId}`)
+  return { ok: true }
 }
 
 // 表がまだない（その機能のSQLを実行していない）ときのエラー

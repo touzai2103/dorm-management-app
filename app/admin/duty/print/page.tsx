@@ -3,7 +3,8 @@ import BackLink from '@/app/components/BackLink'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { getAdminRole } from '@/utils/isAdmin'
-import { isMonth, jstToday, monthOf } from '@/utils/duty/dates'
+import { addDays, firstDate, isMonth, jstToday, lastDate, monthOf } from '@/utils/duty/dates'
+import { fetchClosures } from '@/utils/closures/server'
 import { loadAdminMonth } from '@/utils/duty/adminData'
 import { fetchSchoolName } from '@/utils/duty/server'
 import { dormTotals, summarizeByTeacher } from '@/utils/duty/summary'
@@ -21,7 +22,11 @@ export default async function DutyPrintPage({ searchParams }: { searchParams: Pr
 
   const month = isMonth(m) ? m : monthOf(jstToday())
   const admin = createAdminClient()
-  const [{ records, info, furiganaOf }, schoolName] = await Promise.all([loadAdminMonth(admin, month), fetchSchoolName(admin)])
+  const [{ records, info, furiganaOf }, schoolName, closures] = await Promise.all([
+    loadAdminMonth(admin, month),
+    fetchSchoolName(admin),
+    fetchClosures(admin, firstDate(month), addDays(lastDate(month), 1)),
+  ])
   const rows = summarizeByTeacher(records ?? [], furiganaOf)
   const totals = dormTotals(rows)
 
@@ -43,7 +48,7 @@ export default async function DutyPrintPage({ searchParams }: { searchParams: Pr
       </p>
 
       <div className="overflow-x-auto p-4 print:p-0 print:overflow-visible">
-        <DutyPrintSheet month={month} rows={rows} totals={totals} note={info.note} schoolName={schoolName} />
+        <DutyPrintSheet month={month} rows={rows} totals={totals} note={info.note} schoolName={schoolName} closures={closures} />
       </div>
     </div>
   )

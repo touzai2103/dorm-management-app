@@ -41,7 +41,7 @@ AppSheet の API は上位のプラン（Enterprise Plus）でしか使えない
 | 項目 | 決まり |
 | --- | --- |
 | 受付時間 | 前日の18時〜24時（日本時間）。AppSheet のフォームと同じ |
-| 注文できる日 | 翌日の分だけ |
+| 注文できる日 | 翌日の分だけ。寮が1日じゅう閉まる日は、その寮の生徒は注文できない（[closures.md](closures.md)） |
 | 注文の中身 | 1回の注文に、複数のメニューをそれぞれ数量つきで入れられる（数量は0〜10） |
 | 変更・取消 | 24時までなら寮生が自分でできる。24時を過ぎたら、スタッフが AppSheet で直す |
 | メニュー | AppSheet のメニュー表で「生徒用」になっているものだけを出す。スタッフが毎日18時までに切り替える。土日の分は出さない（注文できない） |
@@ -175,7 +175,8 @@ Google Sheets API の読み取りと書き込みは、サービスアカウン�
 | `LINE_CHANNEL_ID`・`LINE_CHANNEL_SECRET` | LINEログイン |
 | `GOOGLE_SERVICE_ACCOUNT_KEY` | サービスアカウントの鍵 |
 | `APPSHEET_SHEET_ID_STUDENTS`・`_CLUBS`・`_MENU`・`_ORDERS`・`_ORDER_DETAILS`・`_HOLIDAYS` | AppSheet のスプレッドシートのID（6つ。1つでも欠けると送信がすべて失敗する） |
-| `CRON_SECRET` | 毎日の keepalive（Supabase の無料プランが止まらないようにする）の確認用。本番だけ |
+| `APPSHEET_SHEET_ID_ROOMS` | 「部屋」のスプレッドシートのID。寮生の建物と部屋番号の取り込みに使う（欠けても弁当の注文には影響しない） |
+| `CRON_SECRET` | 毎日の keepalive（Supabase の無料プランが止まらないようにする。部屋の取り込みもここで行う）の確認用。本番だけ |
 
 ## 運用の注意
 

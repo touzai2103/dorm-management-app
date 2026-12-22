@@ -1,8 +1,23 @@
 import { DUTY_DORMS, type DutyDorm } from '@/utils/duty/constants'
 import { datesOfMonth, formatWarekiPeriod, weekdayOf } from '@/utils/duty/dates'
+import { isNightClosed, type ClosurePeriod } from '@/utils/closures/rules'
 import type { TeacherDutyRow } from '@/utils/duty/summary'
 
 const STAMPS = ['校長', '副校長', '事務長', '担当者']
+
+// 「寮ごとの計」の行の日付のところ。閉寮で当直のなかった夜を、続いた日ごとにまとめて「閉寮」と書く
+function ClosedNights({ dorm, dates, closures, cell }: { dorm: DutyDorm; dates: string[]; closures: ClosurePeriod[]; cell: string }) {
+  const runs: { closed: boolean; days: number }[] = []
+  for (const date of dates) {
+    const closed = isNightClosed(closures, dorm, date)
+    const last = runs[runs.length - 1]
+    if (last?.closed === closed) last.days++
+    else runs.push({ closed, days: 1 })
+  }
+  return runs.map((run, i) => (
+    <td key={i} className={`${cell} text-[9px]`} colSpan={run.days}>{run.closed ? '閉寮' : ''}</td>
+  ))
+}
 
 // 印刷する紙の中身（A4横）
 export default function DutyPrintSheet({
@@ -11,12 +26,14 @@ export default function DutyPrintSheet({
   totals,
   note,
   schoolName,
+  closures,
 }: {
   month: string
   rows: TeacherDutyRow[]
   totals: Record<DutyDorm, number>
   note: string
   schoolName: string
+  closures: ClosurePeriod[]
 }) {
   const dates = datesOfMonth(month)
   const cell = 'border border-gray-800 text-center'
@@ -81,14 +98,14 @@ export default function DutyPrintSheet({
               <tr>
                 <td className={`${cell} px-0.5`} rowSpan={DUTY_DORMS.length}>寮ごとの計</td>
                 <td className={`${cell} px-0.5 text-[9px] whitespace-nowrap`}>{DUTY_DORMS[0].label}</td>
-                <td className={cell} colSpan={dates.length} />
+                <ClosedNights dorm={DUTY_DORMS[0].code} dates={dates} closures={closures} cell={cell} />
                 <td className={`${cell} tabular-nums`}>{totals[DUTY_DORMS[0].code]}</td>
                 <td className={`${cell} tabular-nums font-bold`} rowSpan={DUTY_DORMS.length}>{totals.um + totals.nihongi}</td>
               </tr>
               {DUTY_DORMS.slice(1).map(d => (
                 <tr key={d.code}>
                   <td className={`${cell} px-0.5 text-[9px] whitespace-nowrap`}>{d.label}</td>
-                  <td className={cell} colSpan={dates.length} />
+                  <ClosedNights dorm={d.code} dates={dates} closures={closures} cell={cell} />
                   <td className={`${cell} tabular-nums`}>{totals[d.code]}</td>
                 </tr>
               ))}

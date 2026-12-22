@@ -59,6 +59,9 @@ export default async function StudentGuidePage() {
             朝食・夕食の各日の申告締切は <span className="font-bold text-gray-900">2日前の24時</span> です。
             締切を過ぎた日はグレーアウトされ、変更できなくなります。
           </p>
+          <p className="text-sm text-gray-700 leading-relaxed">
+            寮が閉まる期間の食事には「閉寮」と表示され、申告は不要です。
+          </p>
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 leading-relaxed">
             {deadlineExample()}
           </div>

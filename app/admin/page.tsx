@@ -6,6 +6,8 @@ import AdminMgmt from './components/AdminMgmt'
 import StudentRows from './components/StudentRows'
 import StickyDateTable from './components/StickyDateTable'
 import DeletedStudentsSection from './components/DeletedStudentsSection'
+import { fetchBuildings, fetchClosures } from '@/utils/closures/server'
+import { isMealClosed, residenceOf, type Meal } from '@/utils/closures/rules'
 import { fetchEnrolledStudentsInListOrder, fetchDeletedStudentsInListOrder } from '@/utils/studentOrder'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -35,6 +37,20 @@ function estimateTextWidth(text: string): number {
     width += /[\x20-\x7e]/.test(ch) ? 7 : 13
   }
   return width
+}
+
+// 今日・明日のまとめの食数。閉寮で止まる食事は、数の代わりに灰色の「閉寮」
+function MealCount({ count, className }: { count: number | null; className: string }) {
+  if (count === null) {
+    return <span className="inline-block rounded-lg bg-gray-200 px-2 py-1 text-sm font-medium text-gray-600 leading-none">閉寮</span>
+  }
+  return <span className={`inline-block font-bold text-gray-800 leading-none ${className}`}>{count}</span>
+}
+
+// 一覧表の合計のマス
+function TotalCount({ count }: { count: number | null }) {
+  if (count === null) return <span className="flex-1 text-center text-xs text-gray-500">閉</span>
+  return <span className={`flex-1 text-center ${count > 0 ? 'text-gray-800 font-bold' : 'text-gray-400'}`}>{count}</span>
 }
 
 export default async function AdminPage() {
@@ -67,7 +83,7 @@ export default async function AdminPage() {
   const dates = Array.from({ length: 15 }, (_, i) => addDays(today, i))
   const endDate = dates[dates.length - 1]
 
-  const [students, deletedStudents, { data: declarations }] = await Promise.all([
+  const [students, deletedStudents, { data: declarations }, closures, buildings] = await Promise.all([
     fetchEnrolledStudentsInListOrder(adminClient),
     fetchDeletedStudentsInListOrder(adminClient),
     adminClient
@@ -75,6 +91,8 @@ export default async function AdminPage() {
       .select('student_id, date, breakfast, dinner')
       .gte('date', today)
       .lte('date', endDate),
+    fetchClosures(adminClient, today, endDate),
+    fetchBuildings(adminClient),
   ])
 
   const managedAdmins = (dbAdmins ?? [])
@@ -94,6 +112,14 @@ export default async function AdminPage() {
   })
 
   const allStudents = students
+  // 閉寮で止まる食事は、数にも未申告にも入れない
+  const residences = Object.fromEntries(allStudents.map(s => [s.id, residenceOf(s.dormitory, buildings.get(s.id))]))
+  // 寮の全員の食事が止まるときは null（数の代わりに「閉寮」と出す）。男子寮は、UM・二本木の両方が閉まるとき
+  function countMeal(dorm: string, dStudents: typeof allStudents, date: string, meal: Meal): number | null {
+    if (isMealClosed(closures, residenceOf(dorm, null), date, meal)) return null
+    return dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.[meal] && !isMealClosed(closures, residences[s.id], date, meal)).length
+  }
+
   const maleDorm = allStudents.filter(s => s.dormitory === '男子寮')
   const femaleDorm = allStudents.filter(s => s.dormitory === '女子寮')
   const sortedDormEntries = [
@@ -120,19 +146,25 @@ export default async function AdminPage() {
     <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
       {/* 上向きの影：端末によってヘッダーの上にすき間ができても、下を流れる行を見せない */}
       <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 shadow-[0_-40px_0_#ebe7df] flex items-center gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
           {/* 弁当注文の管理は、右側の補助ボタン（ガイド・CSVなど）とは別の役割の機能なので左に分けて目立たせる */}
           <Link
             href="/admin/bento"
-            className="shrink-0 rounded-full bg-orange-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-orange-700 active:scale-95 active:bg-orange-800 transition-all"
+            className="shrink-0 rounded-full bg-orange-600 px-3 sm:px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-orange-700 active:scale-95 active:bg-orange-800 transition-all"
           >
             弁当注文の管理
           </Link>
           <Link
             href="/admin/duty"
-            className="shrink-0 rounded-full bg-purple-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-purple-700 active:scale-95 active:bg-purple-800 transition-all"
+            className="shrink-0 rounded-full bg-purple-600 px-3 sm:px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-purple-700 active:scale-95 active:bg-purple-800 transition-all"
           >
             当直
+          </Link>
+          <Link
+            href="/admin/settings"
+            className="shrink-0 rounded-full bg-gray-600 px-3 sm:px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-gray-700 active:scale-95 active:bg-gray-800 transition-all"
+          >
+            設定
           </Link>
           {(unsentBentoCount ?? 0) > 0 && (
             <Link href="/admin/bento" className="text-xs bg-red-600 text-white rounded-full px-2 py-0.5 font-medium shrink-0 active:scale-95 active:bg-red-800 transition-all duration-100">
@@ -176,18 +208,18 @@ export default async function AdminPage() {
                   </div>
                 </div>
                 {sortedDormEntries.map(({ name: dorm, students: dStudents }) => {
-                  const bf = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.breakfast).length
-                  const dn = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.dinner).length
+                  const bf = countMeal(dorm, dStudents, date, 'breakfast')
+                  const dn = countMeal(dorm, dStudents, date, 'dinner')
                   return (
                     <div key={dorm} className="border-t border-gray-100 pt-3 mt-3">
                       <div className="text-xs text-gray-400 mb-2">{dorm}</div>
                       <div className="grid grid-cols-2 text-center">
                         <div>
-                          <div className="text-4xl font-bold text-gray-800 leading-none">{bf}</div>
+                          <MealCount count={bf} className="text-4xl" />
                           <div className="text-xs text-gray-400 mt-1">朝食</div>
                         </div>
                         <div>
-                          <div className="text-4xl font-bold text-gray-800 leading-none">{dn}</div>
+                          <MealCount count={dn} className="text-4xl" />
                           <div className="text-xs text-gray-400 mt-1">夕食</div>
                         </div>
                       </div>
@@ -217,15 +249,15 @@ export default async function AdminPage() {
                 </div>
                 <div className="flex flex-1 flex-col items-start gap-2 lg:flex-row lg:items-center lg:justify-around lg:gap-4">
                   {sortedDormEntries.map(({ name: dorm, students: dStudents }) => {
-                    const bf = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.breakfast).length
-                    const dn = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.dinner).length
+                    const bf = countMeal(dorm, dStudents, date, 'breakfast')
+                    const dn = countMeal(dorm, dStudents, date, 'dinner')
                     return (
                       <div key={dorm} className="flex items-baseline gap-3 whitespace-nowrap">
                         <span className="text-xs text-gray-400">{dorm}</span>
                         <span className="text-xs text-gray-400">朝食</span>
-                        <span className="text-3xl font-bold text-gray-800 leading-none">{bf}</span>
+                        <MealCount count={bf} className="text-3xl" />
                         <span className="text-xs text-gray-400">夕食</span>
-                        <span className="text-3xl font-bold text-gray-800 leading-none">{dn}</span>
+                        <MealCount count={dn} className="text-3xl" />
                       </div>
                     )
                   })}
@@ -271,14 +303,14 @@ export default async function AdminPage() {
                 合計
               </td>
               {dates.map(date => {
-                const bf = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.breakfast).length
-                const dn = dStudents.filter(s => declMap.get(`${s.id}:${date}`)?.dinner).length
+                const bf = countMeal(dormitory, dStudents, date, 'breakfast')
+                const dn = countMeal(dormitory, dStudents, date, 'dinner')
                 return (
                   <td key={date} className="border-b-2 border-r border-gray-200 p-0 text-center">
                     <div className="flex justify-center items-center w-full py-2 text-base">
-                      <span className={`flex-1 text-center ${bf > 0 ? 'text-gray-800 font-bold' : 'text-gray-400'}`}>{bf}</span>
+                      <TotalCount count={bf} />
                       <span className="text-gray-300">|</span>
-                      <span className={`flex-1 text-center ${dn > 0 ? 'text-gray-800 font-bold' : 'text-gray-400'}`}>{dn}</span>
+                      <TotalCount count={dn} />
                     </div>
                   </td>
                 )
@@ -287,6 +319,8 @@ export default async function AdminPage() {
             <StudentRows
               students={dStudents}
               declMap={declRecord}
+              closures={closures}
+              residences={residences}
               dates={dates}
               nameColWidth={nameColWidth}
             />

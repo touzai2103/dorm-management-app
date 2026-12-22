@@ -15,17 +15,20 @@ function teacherLabel(name: string) {
 // ・自分の記録＝紫の塗りつぶしに白い文字。押すと取り消しの確認（「押して記録」「当直済み」の文字は出さない）
 // ・ほかの先生の記録＝灰色で名前を出し、押せない
 // ・自分がもう一方の寮で記録した日＝薄い点線で押せない
+// ・閉寮で当直の要らない夜＝灰色で「閉寮」と出し、押せない
 // ・記録のない過ぎた日＝アンバーの枠（押し忘れに気づけるように）
 export default function DutyDayButtons({
   date,
   cells,
   myId,
+  closedDorms,
   editable,
   highlightMissing,
 }: {
   date: string
   cells: DutyDayCellMap
   myId: string
+  closedDorms: DutyDorm[]
   editable: boolean
   highlightMissing: boolean
 }) {
@@ -100,6 +103,14 @@ export default function DutyDayButtons({
               <div key={code} className={`${box} bg-gray-100 text-gray-500`} aria-label={`${label}（${teacherLabel(cell.teacherName)}）`}>
                 <span>{short}</span>
                 <span className="block max-w-full truncate text-[10px] font-normal">{cell.teacherName}</span>
+              </div>
+            )
+          }
+          if (closedDorms.includes(code)) {
+            return (
+              <div key={code} className={`${box} bg-gray-300/70 text-gray-700`} aria-label={`${label}（閉寮）`}>
+                <span>{short}</span>
+                <span className="text-[10px] font-normal">閉寮</span>
               </div>
             )
           }
