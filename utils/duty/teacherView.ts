@@ -42,6 +42,6 @@ export async function loadTeacherDutySummary(
   return {
     teacherId: teacher.id,
     monthNights: mine.length,
-    missingCount: countMissing(cells, openDates, teacher.id, closures),
+    missingCount: countMissing(cells, openDates, closures),
   }
 }

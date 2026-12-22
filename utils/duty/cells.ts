@@ -21,13 +21,12 @@ export function buildCells(records: RecordLike[]): Record<string, DutyDayCellMap
   return byDate
 }
 
-// 記録のない日・寮の数。自分がどちらかの寮で記録した日は、もう一方を押せないので数えない。
-// 閉寮で当直の要らない夜も数えない
-export function countMissing(cells: Record<string, DutyDayCellMap>, dates: string[], myId: string, closures: ClosurePeriod[]): number {
+// 記録のない日・寮の数。だれが見ても同じ数になるよう、自分がもう一方の寮で記録した日の空きも数える。
+// 閉寮で当直の要らない夜は数えない
+export function countMissing(cells: Record<string, DutyDayCellMap>, dates: string[], closures: ClosurePeriod[]): number {
   let n = 0
   for (const date of dates) {
     const day = cells[date]
-    if (DUTY_DORMS.some(({ code }) => day?.[code]?.teacherId === myId)) continue
     for (const { code } of DUTY_DORMS) {
       if (!day?.[code] && !isNightClosed(closures, code, date)) n++
     }

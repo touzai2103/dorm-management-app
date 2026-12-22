@@ -14,7 +14,7 @@ function teacherLabel(name: string) {
 // ・空き＝押すとすぐ記録（押し間違いは取り消しで直せるので確認は挟まない）
 // ・自分の記録＝紫の塗りつぶしに白い文字。押すと取り消しの確認（「押して記録」「当直済み」の文字は出さない）
 // ・ほかの先生の記録＝灰色で名前を出し、押せない
-// ・自分がもう一方の寮で記録した日＝薄い点線で押せない
+// ・自分がもう一方の寮で記録した日＝薄い点線で押せない（過ぎた日の空きは「未記録」に数えるので、点線のままアンバーにする）
 // ・閉寮で当直の要らない夜＝灰色で「閉寮」と出し、押せない
 // ・記録のない過ぎた日＝アンバーの枠（押し忘れに気づけるように）
 export default function DutyDayButtons({
@@ -116,7 +116,9 @@ export default function DutyDayButtons({
           }
           if (hasMine || !editable) {
             return (
-              <div key={code} className={`${box} border border-dashed border-gray-300 ${hasMine ? 'text-gray-300' : 'text-gray-400'}`} aria-disabled="true">
+              <div key={code} className={`${box} border border-dashed ${
+                highlightMissing ? 'border-amber-400 bg-amber-50 text-amber-700' : hasMine ? 'border-gray-300 text-gray-300' : 'border-gray-300 text-gray-400'
+              }`} aria-disabled="true">
                 {short}
               </div>
             )
