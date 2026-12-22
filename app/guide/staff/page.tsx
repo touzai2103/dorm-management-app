@@ -273,7 +273,7 @@ export default async function StaffGuidePage() {
 
         <Section title="スタッフの追加・権限管理">
           <p className="text-sm text-gray-700 leading-relaxed">
-            「設定」の「管理者と閲覧者」から、スタッフアカウントの承認・権限変更・削除が行えます。承認待ちの人がいると、管理画面の上の「設定」に件数が出ます。
+            「設定」の「管理者と閲覧者」を開くと、スタッフアカウントの承認・権限変更・削除が行えます。承認待ちの人がいると、管理画面の上の「設定」に件数が出ます。
           </p>
           <div className="space-y-1.5 text-sm text-gray-700">
             <p><span className="font-bold">管理者</span>…すべての操作が可能</p>

@@ -53,14 +53,16 @@ export default function AdminMgmt({
     })
   }
 
-  if (pendingAdmins.length === 0 && managedAdmins.length === 0) return null
+  if (pendingAdmins.length === 0 && managedAdmins.length === 0) {
+    return <p className="px-4 py-3 text-xs text-gray-500">登録されているスタッフはいません</p>
+  }
 
   return (
     <>
       {pendingAdmins.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-          <div className="px-4 py-2.5 bg-amber-50 border-b border-amber-100 flex items-center gap-2">
-            <span className="text-sm font-bold text-amber-700">承認待ち</span>
+        <div>
+          <div className="px-4 py-1.5 bg-amber-50 border-b border-amber-100 flex items-center gap-2">
+            <span className="text-xs font-bold text-amber-700">承認待ち</span>
             <span className="text-xs text-amber-500">{pendingAdmins.length}件</span>
           </div>
           <ul className="divide-y divide-gray-100">
@@ -167,9 +169,9 @@ export default function AdminMgmt({
       )}
 
       {managedAdmins.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-          <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-            <span className="text-sm font-bold text-gray-700">スタッフ</span>
+        <div>
+          <div className="px-4 py-1.5 bg-gray-50 text-xs font-medium text-gray-500">
+            スタッフ
           </div>
           <ul className="divide-y divide-gray-100">
             {managedAdmins.map(a => (
@@ -200,8 +202,6 @@ export default function AdminMgmt({
           </ul>
         </div>
       )}
-
-
     </>
   )
 }

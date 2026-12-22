@@ -149,7 +149,7 @@ export default async function StudentDetailPage({
       <div className="max-w-lg mx-auto">
         <div className="p-4 space-y-4">
           <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-4 z-10 flex items-center gap-3 shadow-sm rounded-xl">
-            <BackLink href={isDeleted ? '/admin/settings/deleted' : '/admin'} label="一覧" scroll={false} />
+            <BackLink href={isDeleted ? '/admin/settings' : '/admin'} label={isDeleted ? '設定' : '一覧'} scroll={false} />
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <h1 className="text-base font-bold text-gray-900 truncate">{student.name}</h1>
               {isDeleted && (

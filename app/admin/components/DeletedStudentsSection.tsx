@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { StudentListItem } from '@/utils/studentOrder'
 
+// 「設定」の折りたたみの中に出す、入学年度ごとの一覧
 export default function DeletedStudentsSection({ students }: { students: StudentListItem[] }) {
   const groups: { label: string; students: StudentListItem[] }[] = []
   for (const s of students) {
@@ -11,12 +12,7 @@ export default function DeletedStudentsSection({ students }: { students: Student
   }
 
   return (
-    <section className="bg-white rounded-xl shadow-sm overflow-hidden">
-      <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100 flex items-baseline gap-2">
-        <h2 className="text-sm font-bold text-gray-700">削除済みの生徒</h2>
-        <span className="text-xs text-gray-400">{students.length}人</span>
-      </div>
-
+    <>
       {students.length === 0 ? (
         <p className="px-4 py-3 text-xs text-gray-500 bg-white">削除済みの生徒はいません</p>
       ) : (
@@ -41,6 +37,6 @@ export default function DeletedStudentsSection({ students }: { students: Student
           ))}
         </div>
       )}
-    </section>
+    </>
   )
 }
