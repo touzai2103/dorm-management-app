@@ -14,7 +14,6 @@ export default function DutyTodayButton({ today, duty }: { today: string; duty: 
         myId={duty.teacherId}
         editable={duty.todayEditable}
         highlightMissing={false}
-        hideHint
       />
     </div>
   )

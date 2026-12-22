@@ -12,10 +12,10 @@ function teacherLabel(name: string) {
 
 // 1日分の「コーポUM」「コーポ二本木」の2つのボタン（先生のホームの今日の行と、当直のページで共通）
 // ・空き＝押すとすぐ記録（押し間違いは取り消しで直せるので確認は挟まない）
-// ・自分の記録＝紫で「当直済み」。押すと取り消しの確認
+// ・自分の記録＝紫の枠と「✓」。押すと取り消しの確認（「押して記録」「当直済み」の文字は出さない）
 // ・ほかの先生の記録＝灰色で名前を出し、押せない
 // ・自分がもう一方の寮で記録した日＝薄い点線で押せない
-// ・記録のない過ぎた日＝アンバーの枠で「未記録」（押し忘れに気づけるように）
+// ・記録のない過ぎた日＝アンバーの枠（押し忘れに気づけるように）
 export default function DutyDayButtons({
   date,
   cells,
@@ -23,7 +23,6 @@ export default function DutyDayButtons({
   editable,
   highlightMissing,
   size = 'md',
-  hideHint = false,
 }: {
   date: string
   cells: DutyDayCellMap
@@ -31,8 +30,6 @@ export default function DutyDayButtons({
   editable: boolean
   highlightMissing: boolean
   size?: 'md' | 'lg'
-  // ホームの今日の行では「押して記録」などの説明を出さず、寮の名前だけにする
-  hideHint?: boolean
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -92,8 +89,8 @@ export default function DutyDayButtons({
                 onClick={() => setConfirmDorm(confirmDorm === code ? null : code)}
                 className={`flex flex-col items-center justify-center rounded-xl border-2 border-purple-500 bg-purple-50 px-2 ${pad} text-purple-700 active:scale-95 active:bg-purple-100 transition-all duration-100 disabled:cursor-default disabled:active:scale-100`}
               >
-                <span className="block text-sm font-bold">{label}</span>
-                <span className="block text-xs">{busy ? '取り消しています…' : '✓ 当直済み'}</span>
+                <span className="block text-sm font-bold">✓ {label}</span>
+                {busy && <span className="block text-xs">取り消しています…</span>}
               </button>
             )
           }
@@ -133,9 +130,7 @@ export default function DutyDayButtons({
               }`}
             >
               <span className="block text-sm font-bold">{label}</span>
-              {(!hideHint || busy) && (
-                <span className="block text-xs">{busy ? '記録しています…' : highlightMissing ? '未記録・押して記録' : '押して記録'}</span>
-              )}
+              {busy && <span className="block text-xs">記録しています…</span>}
             </button>
           )
         })}
