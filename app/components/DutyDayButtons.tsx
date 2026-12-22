@@ -12,7 +12,7 @@ function teacherLabel(name: string) {
 
 // 1日分の「コーポUM」「コーポ二本木」の2つのボタン（先生のホームの今日の行と、当直のページで共通）
 // ・空き＝押すとすぐ記録（押し間違いは取り消しで直せるので確認は挟まない）
-// ・自分の記録＝紫の枠と「✓」。押すと取り消しの確認（「押して記録」「当直済み」の文字は出さない）
+// ・自分の記録＝紫の枠と、左上の角に小さな「✓」（名前の幅を変えず1行に収めるため）。押すと取り消しの確認（「押して記録」「当直済み」の文字は出さない）
 // ・ほかの先生の記録＝灰色で名前を出し、押せない
 // ・自分がもう一方の寮で記録した日＝薄い点線で押せない
 // ・記録のない過ぎた日＝アンバーの枠（押し忘れに気づけるように）
@@ -87,9 +87,10 @@ export default function DutyDayButtons({
                 type="button"
                 disabled={!editable || pending}
                 onClick={() => setConfirmDorm(confirmDorm === code ? null : code)}
-                className={`flex flex-col items-center justify-center rounded-xl border-2 border-purple-500 bg-purple-50 px-2 ${pad} text-purple-700 active:scale-95 active:bg-purple-100 transition-all duration-100 disabled:cursor-default disabled:active:scale-100`}
+                className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-purple-500 bg-purple-50 px-2 ${pad} text-purple-700 active:scale-95 active:bg-purple-100 transition-all duration-100 disabled:cursor-default disabled:active:scale-100`}
               >
-                <span className="block text-sm font-bold">✓ {label}</span>
+                <span aria-hidden="true" className="absolute top-1 left-1.5 text-xs font-bold leading-none">✓</span>
+                <span className="block text-sm font-bold whitespace-nowrap">{label}</span>
                 {busy && <span className="block text-xs">取り消しています…</span>}
               </button>
             )
