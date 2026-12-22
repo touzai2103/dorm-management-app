@@ -8,7 +8,7 @@ import { buildCells } from '@/utils/duty/cells'
 import { DUTY_DORMS } from '@/utils/duty/constants'
 import { addMonths, datesOfMonth, formatMonth, isMonth, jstToday, monthOf, weekdayColor, weekdayOf } from '@/utils/duty/dates'
 import { loadAdminMonth } from '@/utils/duty/adminData'
-import { fetchFeeRates, fetchSchoolName, teacherLabel } from '@/utils/duty/server'
+import { fetchFeeRates, fetchSchoolName } from '@/utils/duty/server'
 import { dormTotals, summarizeByTeacher } from '@/utils/duty/summary'
 import DutyMonthControls from './DutyMonthControls'
 import DutyNoteForm from './DutyNoteForm'
@@ -170,7 +170,7 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
                       <td key={d.code} className="px-3 py-1.5">
                         {cell ? (
                           <Link href={`/admin/students/${cell.teacherId}`} className="text-gray-800 hover:underline active:bg-gray-200 rounded">
-                            {teacherLabel(cell.teacherName)}
+                            {cell.teacherName}
                           </Link>
                         ) : null}
                       </td>
