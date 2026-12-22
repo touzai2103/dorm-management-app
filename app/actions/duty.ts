@@ -6,7 +6,7 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import { currentAdmin } from '@/utils/currentAdmin'
 import { DUTY_TEACHER_CLUB, dormLabel, isDutyDorm, type DutyDorm } from '@/utils/duty/constants'
 import { addDays, formatMonthDay, isDate, isMonth, jstHour, jstToday, monthOf } from '@/utils/duty/dates'
-import { canTeacherEdit } from '@/utils/duty/rules'
+import { canCloseMonth, canTeacherEdit } from '@/utils/duty/rules'
 import { fetchClosures } from '@/utils/closures/server'
 import { isNightClosed } from '@/utils/closures/rules'
 import { describeConflict, fetchClosedMonths, fetchDutyTeacher, fetchFeeFor } from '@/utils/duty/server'
@@ -250,6 +250,7 @@ export async function setDutyMonthClosed(month: string, closed: boolean): Promis
   const ctx = await currentAdmin()
   if (!ctx) return { ok: false, message: NO_PERMISSION }
   if (!isMonth(month)) return { ok: false, message: '月を選び直してください。' }
+  if (closed && !canCloseMonth(month, jstToday())) return { ok: false, message: 'まだ終わっていない月は締められません。' }
   const { error } = await ctx.admin.from('duty_months').upsert(
     {
       month,

@@ -7,7 +7,7 @@ import { setDutyMonthClosed } from '@/app/actions/duty'
 import { formatMonth } from '@/utils/duty/dates'
 
 // 月の「締める」「締めを外す」（管理者だけ）
-export default function DutyMonthControls({ month, closed }: { month: string; closed: boolean }) {
+export default function DutyMonthControls({ month, closed, missingCount }: { month: string; closed: boolean; missingCount: number }) {
   const router = useAppRouter()
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -44,8 +44,8 @@ export default function DutyMonthControls({ month, closed }: { month: string; cl
           variant="primary"
           steps={[{
             title: `${formatMonth(month)}を締めますか？`,
-            message: '締めると、先生の画面からこの月の記録・取り消しができなくなります。管理者は締めたあとも先生の詳細画面から直せます（変更履歴に残ります）。',
-            confirmLabel: '締める',
+            message: `${missingCount > 0 ? `未記録が${missingCount}件残っています。このまま締めると、その分は集計にも謝礼にも入りません。\n\n` : ''}締めると、先生の画面からこの月の記録・取り消しができなくなります。管理者は締めたあとも直せます（変更履歴に残ります）。`,
+            confirmLabel: missingCount > 0 ? 'このまま締める' : '締める',
           }]}
           onConfirm={() => run(true)}
         />

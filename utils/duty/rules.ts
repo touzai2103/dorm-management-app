@@ -17,6 +17,11 @@ export function teacherOpenMonths(today: string): string[] {
 // 今日の分を記録できるようになる時刻（日本時間）
 export const TONIGHT_OPENS_HOUR = 12
 
+// 締められるのは終わった月だけ（途中で締めると、残りの日を先生が記録できなくなる）
+export function canCloseMonth(month: string, today: string): boolean {
+  return month < monthOf(today)
+}
+
 export function canTeacherEdit(
   date: string,
   today: string,

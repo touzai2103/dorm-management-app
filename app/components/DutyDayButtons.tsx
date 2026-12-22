@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from 'react'
 import { useAppRouter } from '@/app/components/useAppRouter'
+import { announceDuty } from '@/app/components/DutyToast'
 import { cancelMyDuty, recordMyDuty } from '@/app/actions/duty'
-import { DUTY_DORMS, type DutyDorm } from '@/utils/duty/constants'
+import { DUTY_DORMS, dormLabel, type DutyDorm } from '@/utils/duty/constants'
 import type { DutyDayCellMap } from '@/utils/duty/cells'
+import { formatMonthDay } from '@/utils/duty/dates'
 
 function teacherLabel(name: string) {
   return name.endsWith('先生') ? name : `${name}先生`
@@ -20,12 +22,14 @@ export default function DutyDayButtons({
   date,
   cells,
   myId,
+  shortNames,
   closedDorms,
   editable,
 }: {
   date: string
   cells: DutyDayCellMap
   myId: string
+  shortNames: Record<string, string> // 先生のID → ボタンに出す短い名前
   closedDorms: DutyDorm[]
   editable: boolean
 }) {
@@ -47,7 +51,8 @@ export default function DutyDayButtons({
       } catch {
         result = { ok: false as const, message: '保存できませんでした。電波の良いところで、もう一度押してください。' }
       }
-      if (!result.ok) setError(result.message)
+      if (result.ok) announceDuty(`${formatMonthDay(date)} ${dormLabel(dorm)}で記録しました`)
+      else setError(result.message)
       setBusyDorm(null)
       // 先に別の先生が記録していたときも、最新の状態（灰色のボタン）にする
       router.refresh()
@@ -65,14 +70,15 @@ export default function DutyDayButtons({
       } catch {
         result = { ok: false as const, message: '取り消せませんでした。電波の良いところで、もう一度押してください。' }
       }
-      if (!result.ok) setError(result.message)
+      if (result.ok) announceDuty(`${formatMonthDay(date)} ${dormLabel(dorm)}の記録を取り消しました`)
+      else setError(result.message)
       setBusyDorm(null)
       router.refresh()
     })
   }
 
   // ホームの弁当ボタンと同じ大きさ（小さめの角丸・text-xs）。どの状態でも大きさと枠の太さをそろえる
-  const box = 'w-16 h-11 shrink-0 flex flex-col items-center justify-center rounded-xl border-2 px-1 text-xs font-bold leading-tight transition-all duration-100'
+  const box = 'w-16 h-11 shrink-0 flex flex-col items-center justify-center rounded-xl border-2 px-0.5 text-xs font-bold leading-tight transition-all duration-100'
   const locked = `${box} border-transparent bg-gray-300/50 text-gray-500`
 
   return (
@@ -102,12 +108,12 @@ export default function DutyDayButtons({
             )
           }
           // 押せないもの。小さい文字で理由を添える（空きのまま押せないときは寮の名前だけ）
-          const reason = cell ? cell.teacherName : closedDorms.includes(code) ? '閉寮' : null
+          const reason = cell ? shortNames[cell.teacherId] ?? cell.teacherName : closedDorms.includes(code) ? '閉寮' : null
           if (reason || hasMine || !editable) {
             return (
               <div key={code} className={locked} aria-label={`${label}（${cell ? teacherLabel(cell.teacherName) : reason ?? '記録なし・今は押せません'}）`}>
                 <span>{short}</span>
-                {reason && <span className="block max-w-full truncate text-[10px] font-normal text-gray-600">{reason}</span>}
+                {reason && <span className="block max-w-full truncate text-xs font-normal text-gray-600">{reason}</span>}
               </div>
             )
           }

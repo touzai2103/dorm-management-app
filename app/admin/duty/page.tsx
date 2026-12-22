@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import AdminHeader from '@/app/admin/components/AdminHeader'
@@ -5,14 +6,16 @@ import { fetchAdminBadges } from '@/utils/adminBadges'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { getAdminRole } from '@/utils/isAdmin'
-import { buildCells } from '@/utils/duty/cells'
-import { DUTY_DORMS } from '@/utils/duty/constants'
+import { buildCells, listMissing } from '@/utils/duty/cells'
+import { DUTY_DORMS, type DutyDorm } from '@/utils/duty/constants'
 import { fetchClosures } from '@/utils/closures/server'
 import { isNightClosed } from '@/utils/closures/rules'
-import { addDays, addMonths, datesOfMonth, firstDate, formatMonth, isMonth, jstToday, lastDate, monthOf, weekdayColor, weekdayOf } from '@/utils/duty/dates'
+import { addDays, addMonths, datesOfMonth, firstDate, formatMonth, isMonth, jstToday, lastDate, monthOf, formatMonthDay } from '@/utils/duty/dates'
 import { loadAdminMonth } from '@/utils/duty/adminData'
-import { fetchFeeRates, fetchSchoolName } from '@/utils/duty/server'
+import { canCloseMonth } from '@/utils/duty/rules'
+import { fetchFeeRates, fetchFirstDutyDate, fetchSchoolName } from '@/utils/duty/server'
 import { dormTotals, summarizeByTeacher } from '@/utils/duty/summary'
+import DutyDayTable, { type DutyDayCell } from './DutyDayTable'
 import DutyMonthControls from './DutyMonthControls'
 import DutyNoteForm from './DutyNoteForm'
 import DutySettingsPanel from './DutySettingsPanel'
@@ -21,6 +24,9 @@ export const dynamic = 'force-dynamic'
 
 const NAV_LINK =
   'rounded-full border border-gray-500 bg-white/70 px-3 py-1.5 text-xs text-gray-700 hover:bg-white active:scale-95 active:bg-gray-200 transition-all duration-100'
+
+// 締めの欄に並べる未記録の数（残りは「ほか○件」。全部は下の「日ごとの当直」で見られる）
+const MISSING_SHOWN = 10
 
 function formatClosedAt(iso: string) {
   const jst = new Date(new Date(iso).getTime() + 9 * 60 * 60 * 1000)
@@ -40,12 +46,13 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
   const month = isMonth(m) ? m : thisMonth
 
   const admin = createAdminClient()
-  const [{ records, info, teachers, furiganaOf }, feeRates, schoolName, closures, badges] = await Promise.all([
+  const [{ records, info, teachers, furiganaOf }, feeRates, schoolName, closures, badges, firstDutyDate] = await Promise.all([
     loadAdminMonth(admin, month),
     fetchFeeRates(admin),
     fetchSchoolName(admin),
     fetchClosures(admin, firstDate(month), addDays(lastDate(month), 1)),
     fetchAdminBadges(admin),
+    fetchFirstDutyDate(admin),
   ])
 
   const cells = buildCells(records ?? [])
@@ -53,6 +60,19 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
   const totals = dormTotals(rows)
   const totalFee = rows.reduce((sum, r) => sum + r.fee, 0)
   const dates = datesOfMonth(month)
+  // 先生の画面の「未記録」と同じ数え方（使い始めた日から昨日まで）。読み込めなかったときは数えない
+  const missing = records === null
+    ? []
+    : listMissing(cells, dates.filter(d => d < today && d >= (firstDutyDate ?? today)), closures)
+  const missingKeys = new Set(missing.map(x => `${x.date}:${x.dorm}`))
+  const dayCell = (date: string, dorm: DutyDorm): DutyDayCell => {
+    const cell = cells[date]?.[dorm]
+    if (cell) return { kind: 'record', teacherId: cell.teacherId, teacherName: cell.teacherName }
+    if (isNightClosed(closures, dorm, date)) return { kind: 'closed' }
+    if (date > today || records === null) return { kind: 'future' }
+    return { kind: missingKeys.has(`${date}:${dorm}`) ? 'missing' : 'addable' }
+  }
+  const dayRows = dates.map(date => ({ date, cells: { um: dayCell(date, 'um'), nihongi: dayCell(date, 'nihongi') } }))
 
   return (
     <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
@@ -77,10 +97,14 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
               <h2 className="text-sm font-bold text-gray-700">{formatMonth(month)}の締め</h2>
               {info.closed_at ? (
                 <p className="text-xs text-gray-500 mt-0.5">
-                  締め済み（{formatClosedAt(info.closed_at)} {info.closed_by_name}）。先生の画面からは変えられません。直すときは先生の詳細画面から行い、変更履歴に残ります。
+                  締め済み（{formatClosedAt(info.closed_at)} {info.closed_by_name}）。先生の画面からは変えられません。直すときは下の表か先生の詳細画面から行い、変更履歴に残ります。
                 </p>
               ) : (
-                <p className="text-xs text-gray-500 mt-0.5">まだ締めていません。締めると、先生の画面からこの月を変えられなくなります。</p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {canCloseMonth(month, today)
+                    ? 'まだ締めていません。締めると、先生の画面からこの月を変えられなくなります。'
+                    : `締められるのは、月が終わったあと（${formatMonthDay(firstDate(addMonths(month, 1)))}から）です。`}
+                </p>
               )}
             </div>
             <Link
@@ -90,7 +114,23 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
               印刷用のページ
             </Link>
           </div>
-          {!isViewer && <DutyMonthControls month={month} closed={!!info.closed_at} />}
+          {missing.length > 0 && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800">
+              <p className="text-sm font-bold">未記録 {missing.length}件</p>
+              <p className="mt-0.5 text-xs leading-relaxed">
+                {missing.slice(0, MISSING_SHOWN).map((x, i) => (
+                  <Fragment key={`${x.date}:${x.dorm}`}>
+                    {i > 0 && '、'}
+                    <span className="whitespace-nowrap">{Number(x.date.slice(5, 7))}/{Number(x.date.slice(8))} {DUTY_DORMS.find(d => d.code === x.dorm)!.short}</span>
+                  </Fragment>
+                ))}
+                {missing.length > MISSING_SHOWN && ` ほか${missing.length - MISSING_SHOWN}件`}
+              </p>
+            </div>
+          )}
+          {!isViewer && (info.closed_at || canCloseMonth(month, today)) && (
+            <DutyMonthControls month={month} closed={!!info.closed_at} missingCount={missing.length} />
+          )}
         </section>
 
         <section className="bg-white rounded-xl shadow-sm overflow-hidden">
@@ -150,43 +190,9 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
         <section className="bg-white rounded-xl shadow-sm overflow-hidden">
           <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100 flex items-baseline gap-2">
             <h2 className="text-sm font-bold text-gray-700">日ごとの当直</h2>
-            <span className="text-xs text-gray-400">名前を押すとその先生の詳細画面へ</span>
+            <span className="text-xs text-gray-400">{isViewer ? '名前を押すとその先生の詳細画面へ' : '空いているところを押すと記録を追加'}</span>
           </div>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-xs text-gray-500 border-b border-gray-100">
-                <th className="px-4 py-2 text-left font-medium w-24">日付</th>
-                {DUTY_DORMS.map(d => (
-                  <th key={d.code} className="px-3 py-2 text-left font-medium">{d.label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {dates.map((date, idx) => (
-                <tr key={date} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'}>
-                  <td className="px-4 py-1.5 whitespace-nowrap text-gray-800">
-                    {Number(date.slice(5, 7))}/{Number(date.slice(8))}
-                    <span className={`ml-0.5 text-xs ${weekdayColor(date)}`}>({weekdayOf(date)})</span>
-                    {date === today && <span className="ml-1 text-[10px] font-semibold text-blue-600">今日</span>}
-                  </td>
-                  {DUTY_DORMS.map(d => {
-                    const cell = cells[date]?.[d.code]
-                    return (
-                      <td key={d.code} className="px-3 py-1.5">
-                        {cell ? (
-                          <Link href={`/admin/students/${cell.teacherId}`} className="text-gray-800 hover:underline active:bg-gray-200 rounded">
-                            {cell.teacherName}
-                          </Link>
-                        ) : isNightClosed(closures, d.code, date) ? (
-                          <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs text-gray-600">閉寮</span>
-                        ) : null}
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DutyDayTable key={month} rows={dayRows} teachers={teachers} today={today} closed={!!info.closed_at} isViewer={isViewer} />
         </section>
 
         <DutyNoteForm key={month} month={month} initialNote={info.note} isViewer={isViewer} />

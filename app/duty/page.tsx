@@ -2,8 +2,11 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import BackLink from '@/app/components/BackLink'
 import DutyDayButtons from '@/app/components/DutyDayButtons'
+import DutyToast from '@/app/components/DutyToast'
 import { fetchClosures } from '@/utils/closures/server'
 import { closureNameOn, isNightClosed } from '@/utils/closures/rules'
+import { fetchTeachers } from '@/utils/duty/adminData'
+import { shortTeacherNames } from '@/utils/duty/names'
 import { DUTY_DORMS } from '@/utils/duty/constants'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
@@ -48,15 +51,21 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
   // 見られるのは今月まで（未来の月は出さない）
   const month = isMonth(m) && m <= thisMonth ? m : defaultMonth
 
-  const [records, closed, startDate, closures] = await Promise.all([
+  const [records, closed, startDate, closures, teachers] = await Promise.all([
     fetchMonthRecords(admin, month),
     fetchClosedMonths(admin, [month]),
     fetchFirstDutyDate(admin),
     fetchClosures(admin, firstDate(month), addDays(lastDate(month), 1)),
+    fetchTeachers(admin),
   ])
   // 使い始めた日より前の空きは「未記録」として目立たせない
   const startedAt = startDate ?? today
   const cells = buildCells(records ?? [])
+  // 名簿から外れた先生の記録もあるので、名簿と記録の両方の名前で、同じ名字がいるかを見る
+  const shortNames = shortTeacherNames([
+    ...(records ?? []).map(r => ({ id: r.teacher_student_id, name: r.teacher_name })),
+    ...teachers,
+  ])
   const mine = (records ?? []).filter(r => r.teacher_student_id === teacher.id)
   const isClosed = closed.has(month)
   const dates = datesOfMonth(month).filter(d => d <= today).reverse()
@@ -87,9 +96,12 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
             <p className="text-xs text-purple-700">この月は締められています。直すときは寮の管理者に伝えてください。</p>
           ) : anyEditable ? (
             <div className="text-sm text-purple-800 leading-relaxed">
-              {/* 夜の日付か朝の日付かで迷わないよう、決まりを1行で言い、その日の実際の日付で例を出す。文字の大きさ・太さ・色は3行ともそろえる */}
+              {/* 夜の日付か朝の日付かで迷わないよう、決まりを1行で言い、その日の実際の日付で例を出す。文字の大きさ・太さ・色はどの行もそろえる */}
               <p>当直に入った日を押してください。</p>
-              <p>例：昨夜から今朝までの当直 → <span className="whitespace-nowrap">{shortDate(yesterday)}</span></p>
+              {/* 昨夜が一覧にない月を開いているときは、例を出すとかえって迷うので出さない */}
+              {monthOf(yesterday) === month && (
+                <p>例：昨夜から今朝までの当直 → <span className="whitespace-nowrap">{shortDate(yesterday)}</span></p>
+              )}
               <p>
                 もう一度押すと取り消し。灰色は押せません。
                 {month === thisMonth && dayOf(today) === 1 && '昨夜（前の月の末日）の分は「‹」で前の月を開いて記録します。'}
@@ -146,6 +158,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                         date={date}
                         cells={cells[date] ?? emptyDay()}
                         myId={teacher.id}
+                        shortNames={shortNames}
                         closedDorms={closedDorms}
                         editable={editable}
                       />
@@ -156,6 +169,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
           )}
         </div>
       </div>
+      <DutyToast />
     </div>
   )
 }
