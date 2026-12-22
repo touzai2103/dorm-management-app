@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import AdminHeader from '@/app/admin/components/AdminHeader'
 import AdminMgmt from '@/app/admin/components/AdminMgmt'
 import DeletedStudentsSection from '@/app/admin/components/DeletedStudentsSection'
-import FoldRow from './FoldRow'
+import FoldCard from './FoldCard'
 import { fetchAdminBadges } from '@/utils/adminBadges'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
@@ -130,28 +130,25 @@ export default async function SettingsPage() {
           )}
         </Panel>
 
-        <Panel title="人">
-          <div className="divide-y divide-gray-100">
-            <FoldRow
-              id="staff"
-              title="管理者と閲覧者"
-              note="承認・権限の変更・削除"
-              badge={pendingAdmins.length > 0
-                ? <span className="shrink-0 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-medium text-white">承認待ち{pendingAdmins.length}</span>
-                : <span className="shrink-0 text-xs text-gray-500">{managedAdmins.length}人</span>}
-            >
-              <AdminMgmt pendingAdmins={pendingAdmins} managedAdmins={managedAdmins} isViewer={role === 'viewer'} />
-            </FoldRow>
-            <FoldRow
-              id="deleted"
-              title="削除済みの生徒"
-              note="卒業・退寮した生徒を見る、在籍に戻す"
-              badge={<span className="shrink-0 text-xs text-gray-500">{deletedStudents.length}人</span>}
-            >
-              <DeletedStudentsSection students={deletedStudents} />
-            </FoldRow>
-          </div>
-        </Panel>
+        <FoldCard
+          id="staff"
+          title="管理者と閲覧者"
+          note="承認・権限の変更・削除"
+          badge={pendingAdmins.length > 0
+            ? <span className="shrink-0 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-medium text-white">承認待ち{pendingAdmins.length}</span>
+            : <span className="shrink-0 text-xs text-gray-500">{managedAdmins.length}人</span>}
+        >
+          <AdminMgmt pendingAdmins={pendingAdmins} managedAdmins={managedAdmins} isViewer={role === 'viewer'} />
+        </FoldCard>
+
+        <FoldCard
+          id="deleted"
+          title="削除済みの生徒"
+          note="卒業・退寮した生徒を見る、在籍に戻す"
+          badge={<span className="shrink-0 text-xs text-gray-500">{deletedStudents.length}人</span>}
+        >
+          <DeletedStudentsSection students={deletedStudents} />
+        </FoldCard>
 
         <Panel title="それぞれの画面にある設定">
           <div className="divide-y divide-gray-100">

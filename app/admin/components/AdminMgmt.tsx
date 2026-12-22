@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useReducer, useState, useTransition } from 'react'
 import {
   approvePendingAdmin,
   denyPendingAdmin,
@@ -40,6 +40,7 @@ export default function AdminMgmt({
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
+  const [, redraw] = useReducer((n: number) => n + 1, 0)
 
   function run(fn: () => Promise<AdminActionState>) {
     startTransition(async () => {
@@ -49,6 +50,10 @@ export default function AdminMgmt({
       else {
         setActive(null)
         router.refresh()
+        // 新しい一覧が届いても、まれに画面に出ないまま止まることがある（React 19.1 と Next.js 15.5 で確認）。
+        // 何か1つ状態が変わると出るので、少しあとに軽く描き直させる
+        setTimeout(redraw, 300)
+        setTimeout(redraw, 1500)
       }
     })
   }

@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from 'react'
 
-// 設定の1項目を、画面を移らずにその場で開け閉めする行。
+// 設定の1項目を、画面を移らずにその場で開け閉めするカード。
 // 開いた中から詳細画面へ行って戻ってきたときに閉じていると場所を見失うので、開け閉めをタブを閉じるまで覚えておく
-export default function FoldRow({
+export default function FoldCard({
   id,
   title,
   note,
@@ -25,7 +25,7 @@ export default function FoldRow({
   }, [key])
 
   return (
-    <details ref={ref} className="group" onToggle={e => sessionStorage.setItem(key, e.currentTarget.open ? '1' : '0')}>
+    <details ref={ref} className="group rounded-xl bg-white shadow-sm overflow-hidden" onToggle={e => sessionStorage.setItem(key, e.currentTarget.open ? '1' : '0')}>
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-gray-50 active:bg-gray-200 transition-colors duration-100 [&::-webkit-details-marker]:hidden">
         <svg
           xmlns="http://www.w3.org/2000/svg"
