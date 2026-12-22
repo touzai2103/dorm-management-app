@@ -6,7 +6,7 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { buildCells, emptyDay } from '@/utils/duty/cells'
 import { PREV_MONTH_GRACE_DAYS } from '@/utils/duty/constants'
-import { addDays, addMonths, datesOfMonth, formatMonth, isMonth, jstHour, jstToday, monthOf, weekdayColor, weekdayOf } from '@/utils/duty/dates'
+import { addDays, addMonths, datesOfMonth, dayOf, formatMonth, isMonth, jstHour, jstToday, monthOf, weekdayColor, weekdayOf } from '@/utils/duty/dates'
 import { canTeacherEdit, TONIGHT_OPENS_HOUR } from '@/utils/duty/rules'
 import { fetchClosedMonths, fetchDutyTeacher, fetchFirstDutyDate, fetchMonthRecords, teacherLabel } from '@/utils/duty/server'
 
@@ -40,8 +40,11 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
   const yesterday = addDays(today, -1)
   const hour = jstHour()
   const thisMonth = monthOf(today)
+  const tonightLocked = hour < TONIGHT_OPENS_HOUR
+  // 毎月1日の正午前は、記録するのは昨夜（前の月の末日）の分なので、最初から前の月を開く
+  const defaultMonth = dayOf(today) === 1 && tonightLocked ? addMonths(thisMonth, -1) : thisMonth
   // 見られるのは今月まで（未来の月は出さない）
-  const month = isMonth(m) && m <= thisMonth ? m : thisMonth
+  const month = isMonth(m) && m <= thisMonth ? m : defaultMonth
 
   const [records, closed, firstDate] = await Promise.all([
     fetchMonthRecords(admin, month),
@@ -54,7 +57,8 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
   const mine = (records ?? []).filter(r => r.teacher_student_id === teacher.id)
   const isClosed = closed.has(month)
   const dates = datesOfMonth(month).filter(d => d <= today).reverse()
-  const anyEditable = dates.some(d => canTeacherEdit(d, today, closed, hour))
+  // 今夜の分が正午待ちなだけなら「期間を過ぎた」とは言わない
+  const anyEditable = dates.some(d => canTeacherEdit(d, today, closed, d === today ? TONIGHT_OPENS_HOUR : hour))
 
   return (
     <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
@@ -95,6 +99,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
             ) : anyEditable ? (
               <p className="text-xs text-gray-500">
                 泊まった夜の日付で記録します。記録できるのは今月の分です（毎月{PREV_MONTH_GRACE_DAYS}日までは前の月の分も）。押し間違えたら、もう一度押すと取り消せます。
+                {month === thisMonth && dayOf(today) === 1 && '昨夜（前の月の末日）の分は「前の月」で記録します。'}
               </p>
             ) : (
               <p className="text-xs text-gray-500">この月は記録できる期間を過ぎています。直すときは寮の管理者に伝えてください。</p>
@@ -120,7 +125,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                       {date === today && (
                         <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">今夜</span>
                       )}
-                      {date === today && hour < TONIGHT_OPENS_HOUR && (
+                      {date === today && tonightLocked && (
                         <div className="text-[10px] text-gray-500 mt-0.5 whitespace-nowrap">正午から記録</div>
                       )}
                       {date === yesterday && (
@@ -134,6 +139,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                         myId={teacher.id}
                         editable={editable}
                         highlightMissing={editable && date < today && date >= startedAt}
+                        opensLater={date === today && tonightLocked}
                       />
                     </div>
                   </li>

@@ -23,6 +23,7 @@ export default function DutyDayButtons({
   editable,
   highlightMissing,
   size = 'md',
+  opensLater = false,
 }: {
   date: string
   cells: DutyDayCellMap
@@ -30,6 +31,8 @@ export default function DutyDayButtons({
   editable: boolean
   highlightMissing: boolean
   size?: 'md' | 'lg'
+  // 今夜の分で、正午になれば押せるもの（「記録なし」と出すと漏れに見えるため、名前だけにする）
+  opensLater?: boolean
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -113,7 +116,7 @@ export default function DutyDayButtons({
             return (
               <div key={code} className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 px-1 min-[360px]:px-2 ${pad} text-center text-gray-400`} aria-disabled="true">
                 <span className="block text-xs min-[360px]:text-sm font-bold whitespace-nowrap">{label}</span>
-                <span className="block text-xs">記録なし</span>
+                {!opensLater && <span className="block text-xs">記録なし</span>}
               </div>
             )
           }
