@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { saveBentoOrder } from '@/app/actions/bentoOrder'
 
 export type MenuCard = { id: string; name: string; price: number; unavailable?: boolean }
@@ -23,7 +23,7 @@ export default function BentoOrderForm({
   hasOrder: boolean
   isOpen: boolean
 }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [quantities, setQuantities] = useState<Record<string, number>>(initialQuantities)
   const [unavailable, setUnavailable] = useState<Set<string>>(
     new Set(menu.filter(m => m.unavailable).map(m => m.id)),

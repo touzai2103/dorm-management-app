@@ -1,14 +1,14 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import InlineConfirmButton from '@/app/components/InlineConfirmButton'
 import { setDutyMonthClosed } from '@/app/actions/duty'
 import { formatMonth } from '@/utils/duty/dates'
 
 // 月の「締める」「締めを外す」（管理者だけ）
 export default function DutyMonthControls({ month, closed }: { month: string; closed: boolean }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
 

@@ -2,7 +2,7 @@
 
 import { Suspense, useState, useTransition, useEffect } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { upsertMealDeclaration, type MealSaveResult } from '@/app/actions/meals'
 import { msUntilNextBentoBoundary } from '@/utils/bento/schedule'
 import TodayBentoDigest, { type TodayBento } from '@/app/components/TodayBentoDigest'
@@ -108,7 +108,7 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
     setPrevDeclarations(declarations)
     setState(declarations)
   }
-  const router = useRouter()
+  const router = useAppRouter()
 
   useEffect(() => {
     const msUntilJSTMidnight = () => {

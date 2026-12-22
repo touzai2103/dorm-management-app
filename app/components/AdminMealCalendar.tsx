@@ -1,7 +1,7 @@
 'use client'
 
 import { Suspense, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { adminUpsertMealDeclaration } from '@/app/actions/admin'
 import TodayBentoDigest, { type TodayBento } from '@/app/components/TodayBentoDigest'
 import MealToggle from '@/app/components/MealToggle'
@@ -49,7 +49,7 @@ export default function AdminMealCalendar({ studentId, declarations, today, read
   const [state, setState] = useState(declarations)
   const [, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const router = useRouter()
+  const router = useAppRouter()
 
   function handleToggle(date: string, meal: 'breakfast' | 'dinner') {
     if (readOnly) return

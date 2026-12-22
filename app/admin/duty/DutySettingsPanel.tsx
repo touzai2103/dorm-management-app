@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { addDutyFeeRate, saveDutySchoolName } from '@/app/actions/duty'
 import type { DutyFeeRate } from '@/utils/duty/server'
 
@@ -22,7 +22,7 @@ export default function DutySettingsPanel({
   isViewer: boolean
   today: string
 }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [from, setFrom] = useState(today)
   const [fee, setFee] = useState('')
   const [feePending, startFee] = useTransition()

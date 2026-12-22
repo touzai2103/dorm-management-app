@@ -7,7 +7,7 @@ import { closureNameOn, isNightClosed } from '@/utils/closures/rules'
 import { DUTY_DORMS } from '@/utils/duty/constants'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
-import { buildCells, emptyDay } from '@/utils/duty/cells'
+import { buildCells, countMissing, emptyDay } from '@/utils/duty/cells'
 import { addDays, addMonths, datesOfMonth, dayOf, firstDate, formatMonth, isMonth, jstHour, jstToday, lastDate, monthOf, weekdayOf } from '@/utils/duty/dates'
 import { canTeacherEdit, TONIGHT_OPENS_HOUR } from '@/utils/duty/rules'
 import { fetchClosedMonths, fetchDutyTeacher, fetchFirstDutyDate, fetchMonthRecords } from '@/utils/duty/server'
@@ -87,7 +87,7 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
             <p className="text-xs text-purple-700">この月は締められています。直すときは寮の管理者に伝えてください。</p>
           ) : anyEditable ? (
             <p className="text-xs text-purple-700 leading-relaxed">
-              泊まった夜の寮を押して記録、もう一度押すと取り消し。
+              泊まった夜の寮を押して記録、もう一度押すと取り消し。灰色は押せません。
               {month === thisMonth && dayOf(today) === 1 && '昨夜（前の月の末日）の分は「‹」で前の月を開いて記録します。'}
             </p>
           ) : (
@@ -106,6 +106,10 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                 const editable = canTeacherEdit(date, today, closed, hour)
                 const closedDorms = DUTY_DORMS.filter(d => isNightClosed(closures, d.code, date)).map(d => d.code)
                 const closureName = closedDorms.length > 0 ? closureNameOn(closures, closedDorms[0], date) : null
+                // ホームの「未記録○件」と同じ数え方。どの日の分かが分かるよう、日付の下に印を付ける
+                const missing = editable && date < today && date >= startedAt
+                  ? countMissing(cells, [date], closures)
+                  : 0
                 return (
                   <li key={date} className={`px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'}`}>
                     {/* 日付はホームの食事の一覧と同じ書き方（土日は日付ごと青・赤） */}
@@ -122,6 +126,11 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                       {date === yesterday && (
                         <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded">昨夜</span>
                       )}
+                      {missing > 0 && (
+                        <span className="text-xs font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded whitespace-nowrap">
+                          未記録{missing > 1 && ` ${missing}件`}
+                        </span>
+                      )}
                       {date === today && tonightLocked && (
                         <span className="text-xs text-gray-400 whitespace-nowrap">正午から</span>
                       )}
@@ -134,7 +143,6 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                         myId={teacher.id}
                         closedDorms={closedDorms}
                         editable={editable}
-                        highlightMissing={editable && date < today && date >= startedAt}
                       />
                   </li>
                 )

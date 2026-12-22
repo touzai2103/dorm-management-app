@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { linkStudentManually, unlinkStudent } from '@/app/actions/bento'
 import InlineConfirmButton from '@/app/components/InlineConfirmButton'
 
@@ -56,7 +56,7 @@ function ManualLinkRow({ student, options, isViewer, mode = 'link', currentAppSh
   mode?: 'link' | 'change'
   currentAppSheetName?: string | null
 }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [selected, setSelected] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
@@ -115,7 +115,7 @@ function UnlinkRow({ student, appsheetName, isViewer }: {
   appsheetName: string | null
   isViewer: boolean
 }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
@@ -158,7 +158,7 @@ function UnlinkRow({ student, appsheetName, isViewer }: {
 }
 
 export default function StudentLinkPanel({ data, isViewer }: { data: LinkPanelData; isViewer: boolean }) {
-  const router = useRouter()
+  const router = useAppRouter()
   // 照合の欄は公開設定より後に表示されるため、今回新たに照合できた生徒は公開設定の一覧にまだ出ていない。
   // 一度だけ画面を読み直して一覧に反映する（読み直した後は新たな照合が0人になるので繰り返さない）。
   // 読み直すと件数が0になるので、「今回N人を照合しました」の表示は最初の値を覚えておく

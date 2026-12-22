@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import {
   cancelClosure,
   previewCancelClosure,
@@ -118,7 +118,7 @@ function ClosureForm({
   onQuit: () => void
   onSaved: (text: string) => void
 }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [values, setValues] = useState<ClosureInput>(
     editing
       ? {
@@ -305,7 +305,7 @@ function ImpactList({ impact }: { impact: ClosureImpact }) {
 }
 
 function ClosureItem({ closure: c, isViewer, onEdit, onCancelled }: { closure: ClosureRow; isViewer: boolean; onEdit: () => void; onCancelled: () => void }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [impact, setImpact] = useState<ClosureImpact | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { cancelMyDuty, recordMyDuty } from '@/app/actions/duty'
 import { DUTY_DORMS, type DutyDorm } from '@/utils/duty/constants'
 import type { DutyDayCellMap } from '@/utils/duty/cells'
@@ -10,29 +10,26 @@ function teacherLabel(name: string) {
   return name.endsWith('先生') ? name : `${name}先生`
 }
 
-// 1日分の「UM」「二本木」の2つのボタン（当直のページの各行）
-// ・空き＝押すとすぐ記録（押し間違いは取り消しで直せるので確認は挟まない）
-// ・自分の記録＝紫の塗りつぶしに白い文字。押すと取り消しの確認（「押して記録」「当直済み」の文字は出さない）
-// ・ほかの先生の記録＝灰色で名前を出し、押せない
-// ・自分がもう一方の寮で記録した日＝薄い点線で押せない（過ぎた日の空きは「未記録」に数えるので、点線のままアンバーにする）
-// ・閉寮で当直の要らない夜＝灰色で「閉寮」と出し、押せない
-// ・記録のない過ぎた日＝アンバーの枠（押し忘れに気づけるように）
+// 1日分の「UM」「二本木」の2つのボタン（当直のページの各行）。大きさと枠の太さはどれも同じで、見た目は3種類だけ
+// ・押せる（空き）＝白い背景に紫の枠。押すとすぐ記録（押し間違いは取り消しで直せるので確認は挟まない）
+// ・自分の当直＝紫の塗りつぶしに ✓。押すと取り消しの確認（「押して記録」「当直済み」の文字は出さない）
+// ・押せない＝灰色。ほかの先生の記録は名前、閉寮は「閉寮」を添える。何も添えていないのは空き
+//   （自分がもう一方の寮で記録した日、正午前の今夜、記録できる期間を過ぎた日）
+// 記録のない過ぎた日は、ボタンの色ではなく日付の下の「未記録」の印で知らせる（app/duty/page.tsx）
 export default function DutyDayButtons({
   date,
   cells,
   myId,
   closedDorms,
   editable,
-  highlightMissing,
 }: {
   date: string
   cells: DutyDayCellMap
   myId: string
   closedDorms: DutyDorm[]
   editable: boolean
-  highlightMissing: boolean
 }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [pending, start] = useTransition()
   const [busyDorm, setBusyDorm] = useState<DutyDorm | null>(null)
   const [confirmDorm, setConfirmDorm] = useState<DutyDorm | null>(null)
@@ -74,8 +71,9 @@ export default function DutyDayButtons({
     })
   }
 
-  // ホームの弁当ボタンと同じ大きさ（小さめの角丸・text-xs）。どの日の行でも幅をそろえる
-  const box = 'w-16 h-11 shrink-0 flex flex-col items-center justify-center rounded-xl px-1 text-xs font-bold leading-tight transition-all duration-100'
+  // ホームの弁当ボタンと同じ大きさ（小さめの角丸・text-xs）。どの状態でも大きさと枠の太さをそろえる
+  const box = 'w-16 h-11 shrink-0 flex flex-col items-center justify-center rounded-xl border-2 px-1 text-xs font-bold leading-tight transition-all duration-100'
+  const locked = `${box} border-transparent bg-gray-300/50 text-gray-500`
 
   return (
     // 行（li、flex-wrap）の中に直接並べる。確認とエラーは行の幅いっぱいで、日付とボタンの下に出す
@@ -92,34 +90,24 @@ export default function DutyDayButtons({
                 aria-label={`${label}（自分の当直・押すと取り消し）`}
                 disabled={!editable || pending}
                 onClick={() => setConfirmDorm(confirmDorm === code ? null : code)}
-                className={`${box} bg-purple-600 text-white shadow-sm active:scale-95 active:bg-purple-800 disabled:cursor-default disabled:active:scale-100 ${busy ? 'opacity-60' : ''}`}
+                className={`${box} border-purple-600 bg-purple-600 text-white shadow-sm active:scale-95 active:border-purple-800 active:bg-purple-800 disabled:cursor-default disabled:active:scale-100 ${busy ? 'opacity-60' : ''}`}
               >
-                {short}
+                <span className="flex items-center gap-0.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="h-3.5 w-3.5 -ml-1 shrink-0">
+                    <path fillRule="evenodd" d="M16.7 4.15a.75.75 0 0 1 .15 1.05l-8 10.5a.75.75 0 0 1-1.13.08l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.9 3.89 7.47-9.81a.75.75 0 0 1 1.05-.15Z" clipRule="evenodd" />
+                  </svg>
+                  {short}
+                </span>
               </button>
             )
           }
-          if (cell) {
+          // 押せないもの。小さい文字で理由を添える（空きのまま押せないときは寮の名前だけ）
+          const reason = cell ? cell.teacherName : closedDorms.includes(code) ? '閉寮' : null
+          if (reason || hasMine || !editable) {
             return (
-              <div key={code} className={`${box} bg-gray-100 text-gray-500`} aria-label={`${label}（${teacherLabel(cell.teacherName)}）`}>
+              <div key={code} className={locked} aria-label={`${label}（${cell ? teacherLabel(cell.teacherName) : reason ?? '記録なし・今は押せません'}）`}>
                 <span>{short}</span>
-                <span className="block max-w-full truncate text-[10px] font-normal">{cell.teacherName}</span>
-              </div>
-            )
-          }
-          if (closedDorms.includes(code)) {
-            return (
-              <div key={code} className={`${box} bg-gray-300/70 text-gray-700`} aria-label={`${label}（閉寮）`}>
-                <span>{short}</span>
-                <span className="text-[10px] font-normal">閉寮</span>
-              </div>
-            )
-          }
-          if (hasMine || !editable) {
-            return (
-              <div key={code} className={`${box} border border-dashed ${
-                highlightMissing ? 'border-amber-400 bg-amber-50 text-amber-700' : hasMine ? 'border-gray-300 text-gray-300' : 'border-gray-300 text-gray-400'
-              }`} aria-disabled="true">
-                {short}
+                {reason && <span className="block max-w-full truncate text-[10px] font-normal text-gray-600">{reason}</span>}
               </div>
             )
           }
@@ -130,11 +118,7 @@ export default function DutyDayButtons({
               aria-label={`${label}で当直したことを記録する`}
               disabled={pending}
               onClick={() => record(code)}
-              className={`${box} border-2 active:scale-95 disabled:cursor-not-allowed ${busy ? 'opacity-60' : ''} ${
-                highlightMissing
-                  ? 'border-amber-400 bg-amber-50 text-amber-800 active:bg-amber-100'
-                  : 'border-purple-300 bg-white text-purple-700 hover:bg-purple-50 active:bg-purple-100'
-              }`}
+              className={`${box} border-purple-500 bg-white text-purple-700 shadow-sm hover:bg-purple-50 active:scale-95 active:bg-purple-100 disabled:cursor-not-allowed ${busy ? 'opacity-60' : ''}`}
             >
               {short}
             </button>

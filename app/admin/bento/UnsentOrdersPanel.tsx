@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { retryBentoSends } from '@/app/actions/bento'
 
 export type UnsentItem = {
@@ -20,7 +20,7 @@ const STATUS_LABEL: Record<UnsentItem['status'], string> = {
 }
 
 export default function UnsentOrdersPanel({ items, isViewer }: { items: UnsentItem[]; isViewer: boolean }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [pending, start] = useTransition()
   const [result, setResult] = useState<{ error?: string; message?: string } | null>(null)
 
