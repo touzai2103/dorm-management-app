@@ -86,11 +86,11 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
           {isClosed ? (
             <p className="text-xs text-purple-700">この月は締められています。直すときは寮の管理者に伝えてください。</p>
           ) : anyEditable ? (
-            <div className="text-xs text-purple-700 leading-relaxed">
-              {/* 夜の日付か朝の日付かで迷わないよう、決まりを1行で言い、その日の実際の日付で例を出す */}
-              <p className="text-sm font-bold text-purple-900">当直に入った日を押してください。</p>
-              <p className="text-sm text-purple-900">例：昨夜から今朝までの当直 → <span className="font-bold whitespace-nowrap">{shortDate(yesterday)}</span></p>
-              <p className="mt-1">
+            <div className="text-sm text-purple-800 leading-relaxed">
+              {/* 夜の日付か朝の日付かで迷わないよう、決まりを1行で言い、その日の実際の日付で例を出す。文字の大きさ・太さ・色は3行ともそろえる */}
+              <p>当直に入った日を押してください。</p>
+              <p>例：昨夜から今朝までの当直 → <span className="whitespace-nowrap">{shortDate(yesterday)}</span></p>
+              <p>
                 もう一度押すと取り消し。灰色は押せません。
                 {month === thisMonth && dayOf(today) === 1 && '昨夜（前の月の末日）の分は「‹」で前の月を開いて記録します。'}
               </p>
