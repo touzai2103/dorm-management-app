@@ -172,7 +172,7 @@ export default async function StaffGuidePage() {
                 <span className="font-bold">間違えて削除したとき</span>…「削除済みの生徒」から生徒を開き、「在籍に戻す」を押します。生徒が同じLINEアカウントでログインし直すと、元のデータにそのままつながります。
               </p>
               <p>
-                <span className="font-bold">データも消したいとき</span>…「削除済みの生徒」から生徒を開き、「完全に削除する」を押します。登録情報や食事の履歴がすべて消え、元に戻せません。弁当の注文や当直の記録がある人は、記録を残すため完全には削除できません（「削除」した状態のままで、一覧や画面には出ません）。
+                <span className="font-bold">データも消したいとき</span>…「削除済みの生徒」から生徒を開き、「完全に削除する」を押します。登録情報や食事の履歴がすべて消え、元に戻せません（だれが削除したかと、生徒の氏名だけは「操作の履歴」に残ります）。弁当の注文や当直の記録がある人は、記録を残すため完全には削除できません（「削除」した状態のままで、一覧や画面には出ません）。
               </p>
             </div>
             <p className="text-xs text-gray-500 leading-relaxed">
@@ -186,6 +186,9 @@ export default async function StaffGuidePage() {
             </p>
             <p className="text-sm text-gray-700 leading-relaxed">
               「設定」の「管理者と閲覧者」を押すとその場で一覧が開き、承認・却下・権限の変更・削除ができます。
+            </p>
+            <p className="text-sm text-gray-700 leading-relaxed">
+              生徒の登録情報の変更・削除、スタッフの承認や権限の変更、弁当の公開設定と名簿の照合は、だれがいつ行ったかが「設定」の「操作の履歴」に残ります。生徒の分は、その生徒の詳細画面の下にも出ます。生徒や先生の画面には出ません。
             </p>
             <div className="space-y-1.5 text-sm text-gray-700">
               <p><span className="font-bold">管理者</span>…すべての操作が可能</p>
