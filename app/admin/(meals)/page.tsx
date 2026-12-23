@@ -4,6 +4,7 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import StudentRows from '@/app/admin/components/StudentRows'
 import StickyDateTable from '@/app/admin/components/StickyDateTable'
 import FitText from '@/app/components/FitText'
+import { closedHalfClass } from '@/app/admin/components/closedHalf'
 import AdminHeader from '@/app/admin/components/AdminHeader'
 import { fetchAdminBadges } from '@/utils/adminBadges'
 import { getAdminRole } from '@/utils/isAdmin'
@@ -50,7 +51,7 @@ function MealCount({ count, className }: { count: number | null; className: stri
 
 // 一覧表の合計のマス
 function TotalCount({ count }: { count: number | null }) {
-  if (count === null) return <span className="flex-1 self-stretch flex items-center justify-center rounded bg-gray-200 text-xs text-gray-500">閉</span>
+  if (count === null) return <span className="flex-1 text-center text-xs text-gray-500">閉</span>
   return <span className={`flex-1 text-center ${count > 0 ? 'text-gray-800 font-bold' : 'text-gray-400'}`}>{count}</span>
 }
 
@@ -245,10 +246,10 @@ export default async function AdminPage() {
                   return <td key={date} className="border-b-2 border-r border-gray-200 bg-gray-200 p-0 text-center text-xs text-gray-500">閉寮</td>
                 }
                 return (
-                  <td key={date} className="border-b-2 border-r border-gray-200 p-0 text-center">
+                  <td key={date} className={`border-b-2 border-r border-gray-200 p-0 text-center ${closedHalfClass(bf === null, dn === null)}`}>
                     <div className="flex justify-center items-center w-full py-2 text-base">
                       <TotalCount count={bf} />
-                      <span className="text-gray-300">|</span>
+                      <span className={bf === null || dn === null ? 'invisible' : 'text-gray-300'}>|</span>
                       <TotalCount count={dn} />
                     </div>
                   </td>

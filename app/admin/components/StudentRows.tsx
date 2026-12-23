@@ -2,13 +2,14 @@
 
 import { Fragment, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { closedHalfClass } from './closedHalf'
 import { isMealClosed, type Closure, type Residence } from '@/utils/closures/rules'
 import { CLUB_COLORS, DEFAULT_CLUB_COLOR, CLUB_TINTS, DEFAULT_CLUB_TINT } from '@/utils/studentOrder'
 
 type DeclRecord = Record<string, { breakfast: boolean; dinner: boolean }>
 
 function MealMark({ eat, closed }: { eat: boolean; closed: boolean }) {
-  if (closed) return <span className="flex-1 self-stretch flex items-center justify-center rounded bg-gray-200 text-xs text-gray-500">閉</span>
+  if (closed) return <span className="flex-1 text-center text-xs text-gray-500">閉</span>
   return <span className={`flex-1 text-center ${eat ? 'text-red-500' : 'text-gray-500'}`}>{eat ? '●' : '✕'}</span>
 }
 
@@ -103,10 +104,11 @@ export default function StudentRows({
               }
               const neverTouched = decl === undefined
               return (
-                <td key={date} className={`border-r border-gray-100 p-0 text-center ${neverTouched ? 'bg-amber-200' : ''}`}>
+                <td key={date} className={`border-r border-gray-100 p-0 text-center ${neverTouched ? 'bg-amber-200' : ''} ${closedHalfClass(closed.breakfast, closed.dinner)}`}>
                   <div className="flex justify-center items-center w-full py-2 text-base">
                     <MealMark eat={decl?.breakfast ?? false} closed={closed.breakfast} />
-                    <span className="text-gray-300">|</span>
+                    {/* 片方だけ閉寮の日は、灰色の境目が区切りになるので線は見せない（●・✕ の位置をそろえるため幅は残す） */}
+                    <span className={closed.breakfast || closed.dinner ? 'invisible' : 'text-gray-300'}>|</span>
                     <MealMark eat={decl?.dinner ?? false} closed={closed.dinner} />
                   </div>
                 </td>
