@@ -1,9 +1,11 @@
 'use client'
 
-import { Suspense, useState, useTransition, useEffect } from 'react'
+import { Suspense, startTransition, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useAppRouter } from '@/app/components/useAppRouter'
-import { upsertMealDeclaration, type MealSaveResult } from '@/app/actions/meals'
+import { refreshAfterMealSave } from '@/app/actions/meals'
+import { useMealSaver, type FailedMeal, type Meal, type MealDay } from '@/app/components/useMealSaver'
+import type { MealSaveError } from '@/utils/mealSave'
 import { msUntilNextBentoBoundary } from '@/utils/bento/schedule'
 import TodayBentoDigest, { type TodayBento } from '@/app/components/TodayBentoDigest'
 import MealToggle from '@/app/components/MealToggle'
@@ -16,10 +18,11 @@ export type BentoSummary = {
 }
 
 
-type DayDeclaration = { breakfast: boolean; dinner: boolean }
 type Props = {
   studentId: string
-  declarations: Record<string, DayDeclaration>
+  declarations: Record<string, MealDay>
+  // declarations を読み始めた時刻（サーバーの時計）
+  loadedAt: number
   today: string
   // 弁当注文が公開されていない生徒は null（昼食ボタンを出さない）
   bento: BentoSummary | null
@@ -34,6 +37,13 @@ const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 
 // 保存に失敗したトグルを元に戻すまでの最短時間
 const REVERT_MIN_DELAY_MS = 900
+
+const SAVE_ERROR_TEXT: Record<MealSaveError, string> = {
+  deadline: '締切を過ぎたため、変更できませんでした。',
+  closed: '閉寮のため、変更できませんでした。',
+  auth: 'ログインの期限が切れたため、保存できませんでした。画面を開き直してください。',
+  error: '保存できませんでした。電波の良いところで、もう一度押してください。',
+}
 
 function addDays(dateStr: string, days: number): string {
   const [y, m, d] = dateStr.split('-').map(Number)
@@ -98,17 +108,24 @@ function BentoButton({ bento, closed }: { bento: BentoSummary; closed: boolean }
   )
 }
 
-export default function MealCalendar({ studentId, declarations, today, bento, todayBento, closures, residence }: Props) {
+export default function MealCalendar({ studentId, declarations, loadedAt, today, bento, todayBento, closures, residence }: Props) {
   const [state, setState] = useState(declarations)
-  const [isSaving, startTransition] = useTransition()
-  // 引っ張って更新（router.refresh）でサーバーから新しいデータが届いたら反映する
-  // 保存中は途中のデータで切り替えが戻って見えないよう、保存完了後に反映する
-  const [prevDeclarations, setPrevDeclarations] = useState(declarations)
-  if (!isSaving && declarations !== prevDeclarations) {
-    setPrevDeclarations(declarations)
-    setState(declarations)
-  }
+  const pressedAt = useRef(0)
   const router = useAppRouter()
+  const { save, isSaving, accept } = useMealSaver({
+    studentId,
+    declarations,
+    onFailed: handleSaveFailed,
+    onSettled: () => startTransition(async () => {
+      // 失敗しても保存はできているので、何もしない（次に開いたときに新しくなる）
+      await refreshAfterMealSave().catch(() => {})
+    }),
+  })
+  // 引っ張って更新や保存のあとに、サーバーから新しい内容が届いたら反映する。
+  // 保存中や、保存より前に読んだ内容なら反映しない（このあと新しい内容がもう一度届く）
+  useEffect(() => {
+    if (accept(loadedAt, declarations)) setState(declarations)
+  }, [declarations, loadedAt, accept])
 
   useEffect(() => {
     const msUntilJSTMidnight = () => {
@@ -139,37 +156,27 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
     return () => clearTimeout(id)
   }, [saveError])
 
-  function handleToggle(date: string, meal: 'breakfast' | 'dinner') {
+  function handleToggle(date: string, meal: Meal) {
     const current = state[date] ?? { breakfast: false, dinner: false }
     const updated = { ...current, [meal]: !current[meal] }
     setState(prev => ({ ...prev, [date]: updated }))
-    startTransition(async () => {
-      const startedAt = Date.now()
-      let result: MealSaveResult
-      try {
-        result = await upsertMealDeclaration(studentId, date, updated.breakfast, updated.dinner)
-      } catch {
-        // 電波が悪いなどでサーバーに届かなかった
-        result = { ok: false, reason: 'error' }
+    pressedAt.current = Date.now()
+    save(date, meal, updated)
+  }
+
+  async function handleSaveFailed(meals: FailedMeal[], reason: MealSaveError) {
+    // 通信できないとすぐ失敗するため、切り替わったのが見えるよう少し待ってから戻す（すぐ戻すと震えたようにしか見えない）
+    const wait = REVERT_MIN_DELAY_MS - (Date.now() - pressedAt.current)
+    if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
+    // 保存できなかった食事だけ元に戻す
+    setState(prev => {
+      const next = { ...prev }
+      for (const { date, meal, revertTo } of meals) {
+        next[date] = { ...(next[date] ?? { breakfast: false, dinner: false }), [meal]: revertTo }
       }
-      if (result.ok) return
-      // 通信できないとすぐ失敗するため、切り替わったのが見えるよう少し待ってから戻す（すぐ戻すと震えたようにしか見えない）
-      const wait = REVERT_MIN_DELAY_MS - (Date.now() - startedAt)
-      if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
-      // 保存できなかったので、押した食事だけ元に戻す（続けて押した別の食事はそのまま）
-      setState(prev => ({ ...prev, [date]: { ...(prev[date] ?? current), [meal]: current[meal] } }))
-      if (result.reason === 'deadline') {
-        showSaveError('締切を過ぎたため、変更できませんでした。')
-        router.refresh()
-      } else if (result.reason === 'closed') {
-        showSaveError('閉寮のため、変更できませんでした。')
-        router.refresh()
-      } else if (result.reason === 'auth') {
-        showSaveError('ログインの期限が切れたため、保存できませんでした。画面を開き直してください。')
-      } else {
-        showSaveError('保存できませんでした。電波の良いところで、もう一度押してください。')
-      }
+      return next
     })
+    showSaveError(SAVE_ERROR_TEXT[reason])
   }
 
   const dates = Array.from({ length: 15 }, (_, i) => addDays(today, i))
@@ -186,6 +193,12 @@ export default function MealCalendar({ studentId, declarations, today, bento, to
         <button type="button" onClick={() => setSaveError(null)} className="shrink-0 rounded-full px-1 text-white/80 hover:text-white active:scale-90 active:bg-white/20 transition-all duration-100" aria-label="閉じる">✕</button>
       </div>
     )}
+    {/* 一覧の行をずらさないよう、画面の下に浮かせる（当直の DutyToast と同じ形） */}
+    <div role="status" className="fixed inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pointer-events-none">
+      {isSaving && (
+        <p className="rounded-xl bg-gray-900/90 px-4 py-3 text-sm font-medium text-white shadow-lg animate-page-in">保存中…</p>
+      )}
+    </div>
     <div className="divide-y divide-gray-100">
       {dates.map((date, idx) => {
         const past = isPastDeadline(date)

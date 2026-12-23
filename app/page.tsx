@@ -70,6 +70,7 @@ export default async function Home() {
   }
 
   const today = getJSTToday()
+  const loadedAt = Date.now()
   const endDate = addDays(today, 14)
 
   const [{ data: student }, { data: declarations }, { data: bentoRows }, bentoEnabled, dutyTeacher, closures, room] = await Promise.all([
@@ -169,6 +170,7 @@ export default async function Home() {
         <MealCalendar
           studentId={studentId}
           declarations={declarationMap}
+          loadedAt={loadedAt}
           today={today}
           bento={bento}
           todayBento={todayBento}

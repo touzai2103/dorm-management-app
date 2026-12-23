@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import BackLink from '@/app/components/BackLink'
 import { createAdminClient } from '@/utils/supabase/admin'
-import { fetchAppSheetMenu } from '@/utils/appsheet/client'
+import { fetchAppSheetMenuCached } from '@/utils/appsheet/client'
 import { addDays, bentoTargetDate, isBentoOrderOpen, jstToday } from '@/utils/bento/schedule'
 import { checkBentoEligibility, getCurrentBentoStudent } from '@/utils/bento/student'
 import { fetchActiveOrder, type BentoOrderRow } from '@/utils/bento/orders'
@@ -157,7 +157,7 @@ export default async function BentoPage() {
   try {
     const [eligibility, menu, localRows, queue] = await Promise.all([
       checkBentoEligibility(student),
-      fetchAppSheetMenu(),
+      fetchAppSheetMenuCached(),
       fetchActiveOrder(admin, student.id, targetDate),
       admin.from('bento_sync_queue').select('status').eq('student_id', student.id).eq('order_date', targetDate).maybeSingle(),
     ])
