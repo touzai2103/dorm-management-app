@@ -368,7 +368,8 @@ function StudentEditFormInner({
               )}
             </div>
           )}
-          {roomIsSynced ? (
+          {/* 先生には部屋を登録しない */}
+          {isTeacher ? null : roomIsSynced ? (
             <div>
               <p className="text-sm font-medium text-gray-700 mb-1">部屋</p>
               <p className="w-full border border-gray-200 bg-gray-50 rounded-xl px-3 py-2.5 text-sm text-gray-800">
@@ -381,17 +382,17 @@ function StudentEditFormInner({
               {needsBuilding && (
                 <div>
                   <label htmlFor="building" className="block text-sm font-medium text-gray-700 mb-1">
-                    建物{isTeacher ? <span className="text-gray-400 text-xs ml-1">（任意）</span> : <span className="text-red-500 ml-0.5">*</span>}
+                    建物<span className="text-red-500 ml-0.5">*</span>
                   </label>
                   <select
                     id="building"
                     name="building"
-                    required={!isTeacher}
+                    required
                     value={values.building}
                     onChange={e => handleChange('building', e.target.value)}
                     className={selectClass(errors.building)}
                   >
-                    {(isTeacher || !values.building) && <option value="">選んでください</option>}
+                    {!values.building && <option value="">選んでください</option>}
                     {CLOSURE_DORMS.filter(d => d.code !== 'joshi').map(d => (
                       <option key={d.code} value={d.code}>{d.label}</option>
                     ))}
@@ -404,10 +405,9 @@ function StudentEditFormInner({
                 name="room_number"
                 value={values.roomNumber}
                 onChange={(v, composing) => handleChange('roomNumber', v, composing)}
-                required={!isTeacher}
                 error={errors.room_number}
               />
-              {!isTeacher && !isViewer && (!values.roomNumber || (needsBuilding && !values.building)) && (
+              {!isViewer && (!values.roomNumber || (needsBuilding && !values.building)) && (
                 <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
                   部屋がまだ登録されていません。{needsBuilding ? '建物と部屋番号' : '部屋番号'}を入れてください（ほかの欄はこのままでも保存されます）。
                 </p>

@@ -130,14 +130,15 @@ export async function updateStudent(
     }
   }
 
-  // 部屋。弁当注文アプリの名簿から取り込んだ人の分は、ここでは変えない（所属寮を変えたときは、取り込みをやり直させる）。
+  // 部屋。先生には部屋の欄がないので触らない（部活を間違えて「教師」にしても、戻せば元の部屋が残っているように、消しもしない）。
+  // 弁当注文アプリの名簿から取り込んだ人の分は、ここでは変えない（所属寮を変えたときは、取り込みをやり直させる）。
   // room が null なのは、建物の列がまだない環境（SQL未実行）。そのときは部屋番号だけを、これまでどおり保存する
   const room = await fetchRoomInfo(admin, studentId)
   const dormChanged = current.dormitory !== dormitory
   const roomUpdate: { building?: string | null; room_number?: string | null; room_synced_at?: null } = {}
-  if (!room?.room_synced_at || dormChanged) {
-    // 部屋番号は必須（先生は任意）。まだ入っていない人は、ほかの欄だけでも保存できるようにし、一度入れたものは空にさせない
-    if (!roomNumber && current.room_number && !isTeacher) errors.room_number = '部屋番号を入力してください'
+  if (!isTeacher && (!room?.room_synced_at || dormChanged)) {
+    // 部屋番号は必須。まだ入っていない人は、ほかの欄だけでも保存できるようにし、一度入れたものは空にさせない
+    if (!roomNumber && current.room_number) errors.room_number = '部屋番号を入力してください'
     roomUpdate.room_number = roomNumber
     if (room) {
       const building = dormitory === '男子寮' ? buildingInput : null

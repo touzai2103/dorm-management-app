@@ -1,6 +1,7 @@
 // 閉寮と、寮生の住む建物の読み込み（サーバー専用。サービスロールのクライアントを渡す）
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { DUTY_TEACHER_CLUB } from '@/utils/duty/constants'
 import { residenceOf, type Closure, type Residence } from './rules'
 
 const COLUMNS = 'id, name, dorms, close_date, close_breakfast, open_date, open_breakfast'
@@ -45,18 +46,18 @@ export async function fetchAllClosures(admin: SupabaseClient): Promise<ClosureRo
   return data as ClosureRow[]
 }
 
-// 在籍中の男子寮生の建物（学生のID → 'um'・'nihongi'）。列がまだないときは空（全員「不明」の扱い）
+// 在籍中の男子寮生の建物（学生のID → 'um'・'nihongi'）。先生は部屋を登録しないので除く。列がまだないときは空（全員「不明」の扱い）
 export async function fetchBuildings(admin: SupabaseClient): Promise<Map<string, string>> {
   const { data, error } = await admin
     .from('students')
-    .select('id, building')
+    .select('id, building, club')
     .eq('is_enrolled', true)
     .not('building', 'is', null)
   if (error) {
     if (!isMissing(error)) console.error('[closures] building read error:', JSON.stringify(error))
     return new Map()
   }
-  return new Map((data ?? []).map(s => [s.id as string, s.building as string]))
+  return new Map((data ?? []).filter(s => s.club !== DUTY_TEACHER_CLUB).map(s => [s.id as string, s.building as string]))
 }
 
 export type RoomInfo = { building: string | null; room_number: string | null; room_synced_at: string | null }
@@ -77,10 +78,10 @@ export async function fetchRoomInfo(admin: SupabaseClient, studentId: string): P
 
 export async function fetchResidence(admin: SupabaseClient, studentId: string): Promise<Residence> {
   const [{ data }, room] = await Promise.all([
-    admin.from('students').select('dormitory').eq('id', studentId).maybeSingle(),
+    admin.from('students').select('dormitory, club').eq('id', studentId).maybeSingle(),
     fetchRoomInfo(admin, studentId),
   ])
-  return residenceOf(data?.dormitory, room?.building)
+  return residenceOf(data?.dormitory, room?.building, data?.club)
 }
 
 // 表や列がまだない（supabase/dorm_closures_schema.sql を実行していない）ときのエラー

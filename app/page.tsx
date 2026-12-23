@@ -74,7 +74,7 @@ export default async function Home() {
   const endDate = addDays(today, 14)
 
   const [{ data: student }, { data: declarations }, { data: bentoRows }, bentoEnabled, dutyTeacher, closures, room] = await Promise.all([
-    adminClient.from('students').select('name, dormitory, appsheet_id').eq('id', studentId).single(),
+    adminClient.from('students').select('name, dormitory, club, appsheet_id').eq('id', studentId).single(),
     adminClient.from('meal_declarations').select('date, breakfast, dinner')
       .eq('student_id', studentId)
       .gte('date', today)
@@ -175,7 +175,7 @@ export default async function Home() {
           bento={bento}
           todayBento={todayBento}
           closures={closures}
-          residence={residenceOf(student?.dormitory, room?.building)}
+          residence={residenceOf(student?.dormitory, room?.building, student?.club)}
         />
       </div>
     </div>
