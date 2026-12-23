@@ -41,7 +41,30 @@ export default async function StaffGuidePage() {
       </header>
 
       <div className="max-w-lg mx-auto px-4 py-6 space-y-4">
+        <Section title="管理画面の4つのタブ">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            管理画面は、上のタブで切り替えます。
+          </p>
+          <div className="space-y-2 text-sm text-gray-700 leading-relaxed">
+            <p>
+              <span className="font-bold">食事</span>…今日と明日の食事の数と、生徒ごとの申告の一覧です。生徒の詳細画面もここから開きます。
+            </p>
+            <p>
+              <span className="font-bold">弁当</span>…今日の弁当の数、公開設定、弁当注文アプリへの送信、名簿の照合です。送れていない注文があると、赤い件数が出ます。
+            </p>
+            <p>
+              <span className="font-bold">当直</span>…男子寮の当直の集計、締め、印刷、謝礼の額です。
+            </p>
+            <p>
+              <span className="font-bold">設定</span>…閉寮、部屋が登録されていない生徒、管理者と閲覧者、削除済みの生徒です。承認待ちの人がいると、件数が出ます。
+            </p>
+          </div>
+        </Section>
+
         <Section title="申告一覧表の見方">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            「食事」のタブの一番上に、今日と明日の朝食・夕食の数が寮ごとに出ます。その下が申告一覧表です。
+          </p>
           <p className="text-sm text-gray-700 leading-relaxed">
             生徒ごとに今日から14日先までの朝食・夕食申告状況が横並びで表示されます。各セルの左が朝食、右が夕食です。
           </p>
@@ -57,8 +80,12 @@ export default async function StaffGuidePage() {
             label={<span className="w-8 h-7 rounded bg-amber-200 inline-block" />}
             description="一度も申告操作されていない日"
           />
+          <Row
+            label={<span className="w-8 h-7 rounded bg-gray-200 text-xs text-gray-500 inline-flex items-center justify-center">閉寮</span>}
+            description="寮が閉まるため食事を出さない日（朝か夕だけのときは、その半分が灰色の「閉」）"
+          />
           <p className="text-xs text-gray-500 leading-relaxed">
-            ※ 黄色のセルは生徒がまだアプリを操作していない日です。灰色の「閉寮」「閉」は、寮が閉まるため食事を出さない分です。スタッフが状況確認の際の目安にしてください。
+            ※ 黄色のセルは生徒がまだアプリを操作していない日です。状況を確認するときの目安にしてください。閉寮の食事は、合計にも未申告にも入りません。
           </p>
         </Section>
 
@@ -72,10 +99,10 @@ export default async function StaffGuidePage() {
               氏名は姓と名の間にスペース、ふりがなはひらがな、携帯番号は11桁の数字で入力してください（全角の数字やハイフンは自動で直します）。ほかの在籍中の生徒と同じ携帯番号は登録できません。
             </p>
             <p>
-              <span className="font-bold">部屋</span>…弁当注文アプリの名簿と照合できた生徒の建物と部屋番号は、弁当注文アプリから毎日自動で入ります。直すときは弁当注文アプリで直してください。照合できていない生徒は、詳細画面で建物と部屋番号を入れます（必須）。部屋が入っていない生徒は「設定」の画面に並びます。
+              <span className="font-bold">部屋</span>…弁当注文アプリの名簿と照合できた生徒の建物と部屋番号は、弁当注文アプリから毎日自動で入ります。直すときは弁当注文アプリで直してください。照合できていない生徒は、詳細画面で建物と部屋番号を入れます（必須）。部屋が入っていない生徒は「設定」の「部屋が登録されていない生徒」に並びます。
             </p>
             <p>
-              <span className="font-bold">食事申告（代理変更）</span>…生徒に代わって朝食・夕食を変更できます。締切済みの日付も変更でき、変更した内容は「代理変更履歴」に残ります。
+              <span className="font-bold">食事申告（代理変更）</span>…生徒に代わって朝食・夕食を変更できます。締切済みの日付も変更でき、変更した内容は「代理変更履歴」に残ります。閉寮の食事は変更できません。
             </p>
             <p>
               <span className="font-bold">今日の弁当</span>…照合済みの生徒は、今日の行にその日の弁当の注文内容が表示されます。
@@ -96,7 +123,7 @@ export default async function StaffGuidePage() {
               <ShareAppUrl url={appUrl} qrSvg={qrSvg} />
             </div>
             <Step num={2}>
-              生徒がURLを開き、LINEでログインして「寮生・先生として登録する」を選びます（先生も同じです。先生は部活で「教師」を選びます）。氏名・ふりがな・携帯番号・所属寮・部活・入学年度を入力して登録すると、すぐに食事の申告ができるようになります。
+              生徒がURLを開き、LINEでログインして「寮生・先生として登録する」を選びます。氏名・ふりがな・携帯番号・所属寮・部活・入学年度を入力して登録すると、すぐに食事の申告ができるようになります。
             </Step>
             <Step num={3}>
               生徒に、このアプリをホーム画面に追加してもらいます（生徒の画面のヘッダーにある「ホーム画面に追加」ボタンから追加できます）。
@@ -113,6 +140,20 @@ export default async function StaffGuidePage() {
           </p>
           <p className="text-xs text-gray-500 leading-relaxed">
             ※ 氏名・ふりがな・携帯番号の入力の決まりは、上の「生徒情報の管理」と同じです。生徒が間違えて登録したときは、詳細画面で直せます。
+          </p>
+        </Section>
+
+        <Section title="先生が食事の申告や当直をする時">
+          <p className="text-sm text-gray-700 leading-relaxed">
+            先生も、生徒と同じURLからLINEでログインして登録します。
+          </p>
+          <div className="space-y-3">
+            <Step num={1}>最初の画面で「寮生・先生として登録する」を選びます。「管理画面を使う申請をする」は、食事の数などを管理する担当の方だけが使うものです。</Step>
+            <Step num={2}>登録の画面の「部活」で「教師」を選びます。入学年度の入力は要りません。</Step>
+            <Step num={3}>当直をする先生は、管理者がその先生の詳細画面で「当直をする先生」を「あり」にします。</Step>
+          </div>
+          <p className="text-xs text-gray-500 leading-relaxed">
+            ※ 間違えて管理画面の申請をした先生は、「設定」の「管理者と閲覧者」で却下すると、もう一度ログインして登録し直せます。
           </p>
         </Section>
 
@@ -180,20 +221,26 @@ export default async function StaffGuidePage() {
 
         <Section title="男子寮の当直の記録">
           <p className="text-sm text-gray-700 leading-relaxed">
-            コーポUM・コーポ二本木に泊まった先生が、自分のスマホで当直を記録します。泊まった夜の日付で記録し、同じ日・同じ寮には1人しか記録できません（先に記録した先生がいれば、あとから押した先生には名前が表示されます）。
+            コーポUM・コーポ二本木に泊まった先生が、自分のスマホで当直を記録します。日付は当直に入った日（泊まった夜の日付）です。同じ日・同じ寮には1人しか記録できません。
           </p>
           <div className="space-y-2 text-sm text-gray-700 leading-relaxed">
             <p>
               <span className="font-bold">準備</span>…先生の詳細画面（部活が「教師」の人）の「当直」の欄で「当直をする先生」を「あり」にすると、その先生のホームに当直の帯が出ます。
             </p>
             <p>
-              <span className="font-bold">先生の画面</span>…ホームの一覧の上の「当直」の帯の「当直を記録」から開く当直のページで、当直に入った日の行を押して記録します（翌朝でも「昨夜」の行を押せば大丈夫です）。記録できるのは今月の分で、毎月3日までは前の月の分もできます。記録すると、画面の下に日付と寮が数秒出ます。押し間違えたときは、もう一度押すと取り消せます。記録のない日があると「未記録」と出ます。件数は、使い始めた日から昨日までの、だれも記録していない寮の数です（どの先生にも同じ件数が出ます）。
+              <span className="font-bold">先生の画面</span>…ホームの紫の帯の「当直を記録」から当直のページを開き、当直に入った日の「UM」か「二本木」を押して記録します。翌朝に記録するときは「昨夜」の行を押します。今夜の分は正午から記録できます。押し間違えたときは、もう一度押すと取り消せます。
             </p>
             <p>
-              <span className="font-bold">集計と締め</span>…管理画面の上の「当直」から、月ごとに先生ごとの泊数・謝礼と、日ごとの当直を確認できます。記録のない日は「未記録」と出ます。月が終わったら、支払いの前に未記録が残っていないかを確かめて「締める」を押します。締めると、先生の画面からその月を変えられなくなります。
+              <span className="font-bold">記録できる期間</span>…今月の分です。毎月3日までは前の月の分も記録できます。期間を過ぎた分は、管理者が追加します。
             </p>
             <p>
-              <span className="font-bold">あとからの修正</span>…空いている日は、「日ごとの当直」の表の「未記録」や「＋」を押し、先生を選んで追加できます。先生の詳細画面の「当直」の欄では、記録の追加・寮の変更・削除ができます（締めた月も直せます）。変更はすべて変更履歴に残ります。
+              <span className="font-bold">未記録</span>…使い始めた日から昨日までで、だれも記録していない寮の数です。先生の画面には全員に同じ件数が出ます。先生の画面では、前の月の分は4日から出なくなるので、月初めに管理画面で確かめてください。
+            </p>
+            <p>
+              <span className="font-bold">集計と締め</span>…管理画面の上の「当直」から、月ごとに先生ごとの泊数・謝礼と、日ごとの当直を確認できます。未記録の件数と日は「締め」の欄に出ます。支払いの前に、未記録が残っていないかを確かめて「締める」を押します。締めると、先生の画面からその月を変えられなくなります。締められるのは、月が終わったあとです。
+            </p>
+            <p>
+              <span className="font-bold">あとからの修正</span>…空いている日は、「日ごとの当直」の表の「未記録 ＋」や「＋」を押し、先生の名前を選んで「追加」を押します。先生の詳細画面の「当直」の欄では、記録の追加・寮の変更・削除ができます（締めた月も直せます）。変更はすべて変更履歴に残ります。
             </p>
             <p>
               <span className="font-bold">印刷</span>…当直のページの「印刷用のページ」から、これまでの紙と同じ形（A4横）で印刷・PDFに保存できます。備考の欄に出す内容は、当直のページの「備考」に書きます。
@@ -273,7 +320,10 @@ export default async function StaffGuidePage() {
 
         <Section title="スタッフの追加・権限管理">
           <p className="text-sm text-gray-700 leading-relaxed">
-            「設定」の「管理者と閲覧者」を開くと、スタッフアカウントの承認・権限変更・削除が行えます。承認待ちの人がいると、管理画面の上の「設定」に件数が出ます。
+            管理画面を使う人は、LINEでログインしたあと、最初の画面で「管理画面を使う申請をする」を選びます。申請が届くと、管理画面の上の「設定」に件数が出ます。
+          </p>
+          <p className="text-sm text-gray-700 leading-relaxed">
+            「設定」の「管理者と閲覧者」を押すとその場で一覧が開き、承認・却下・権限の変更・削除ができます。
           </p>
           <div className="space-y-1.5 text-sm text-gray-700">
             <p><span className="font-bold">管理者</span>…すべての操作が可能</p>

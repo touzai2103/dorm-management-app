@@ -41,6 +41,7 @@
 - 決まり：`utils/closures/rules.ts`（画面とサーバーのすべてがこれを使う。別の場所で日付を比べて判断しない）
 - 読み込み：`utils/closures/server.ts`、部屋の取り込み：`utils/appsheet/roomSync.ts`
 - 登録・変更・取り消しと、影響の件数：`app/actions/closures.ts`
+- 一覧表の、片方だけ閉寮のマスの塗り方：`app/admin/components/closedHalf.ts`
 - 画面：`app/admin/settings/`
 
 当直のコードの `closed` は月の「締め」のことで、閉寮とは別（閉寮は `closures`・`isNightClosed`）。
