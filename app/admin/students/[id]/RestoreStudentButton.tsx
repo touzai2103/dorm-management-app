@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { restoreStudent } from '@/app/actions/admin'
 import InlineConfirmButton from '@/app/components/InlineConfirmButton'
 
@@ -12,7 +12,7 @@ export default function RestoreStudentButton({
   studentId: string
   studentName: string
 }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [error, setError] = useState<string | null>(null)
   const [restoring, startRestore] = useTransition()
 

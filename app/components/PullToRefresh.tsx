@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 
 const THRESHOLD = 70 // この距離以上引っ張って離すと更新
 const MAX_PULL = 110
@@ -27,7 +27,7 @@ function isStandalone(): boolean {
 }
 
 export default function PullToRefresh() {
-  const router = useRouter()
+  const router = useAppRouter()
   const [pull, setPull] = useState(0)
   const [isPending, startTransition] = useTransition()
   const [enabled, setEnabled] = useState(false)

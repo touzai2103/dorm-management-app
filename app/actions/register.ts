@@ -5,6 +5,7 @@ import { after } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { linkStudentIfMatched } from '@/utils/appsheet/studentLink'
+import { syncRooms } from '@/utils/appsheet/roomSync'
 import { DELETED_STUDENT_MESSAGE, lineUserIdOf, matchesDeletedStudent } from '@/utils/studentLineLink'
 import {
   DUPLICATE_PHONE_MESSAGE,
@@ -16,12 +17,13 @@ import {
   validatePhone,
 } from '@/utils/studentFields'
 
-// 登録が終わったあとで、弁当アプリ（AppSheet）の名簿と照合する。
-// 失敗しても登録には影響させない（照合できなかった生徒は「弁当注文の管理」に表示され、次に開いたときにも自動で照合を試みる）。
+// 登録が終わったあとで、弁当アプリ（AppSheet）の名簿と照合し、照合できたら部屋も取り込む。
+// 失敗しても登録には影響させない（照合できなかった生徒は管理画面の「弁当」に表示され、次に開いたときにも自動で照合を試みる）。
 function linkToBentoRosterAfterResponse(studentId: string) {
   after(async () => {
     try {
-      await linkStudentIfMatched(createAdminClient(), studentId)
+      const admin = createAdminClient()
+      if (await linkStudentIfMatched(admin, studentId)) await syncRooms(admin, studentId)
     } catch (e) {
       console.error('[register] bento roster link error:', e)
     }

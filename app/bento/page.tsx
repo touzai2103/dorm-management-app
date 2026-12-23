@@ -8,6 +8,8 @@ import { checkBentoEligibility, getCurrentBentoStudent } from '@/utils/bento/stu
 import { fetchActiveOrder, type BentoOrderRow } from '@/utils/bento/orders'
 import { fetchStudentOrdersFromAppSheet, type AppSheetDayOrder } from '@/utils/appsheet/studentOrders'
 import { isBentoEnabledFor } from '@/utils/bento/availability'
+import { fetchClosures, fetchResidence } from '@/utils/closures/server'
+import { closureNameOn, isWholeDayClosed } from '@/utils/closures/rules'
 import BentoOrderForm, { type MenuCard } from './BentoOrderForm'
 import TabletOrderGuard from './TabletOrderGuard'
 
@@ -140,6 +142,11 @@ export default async function BentoPage() {
         })
     : Promise.resolve([])
 
+  // 朝食も夕食も止まる日は、弁当もない
+  const [closures, residence] = await Promise.all([fetchClosures(admin, targetDate, targetDate), fetchResidence(admin, student.id)])
+  const isClosed = isWholeDayClosed(closures, residence, targetDate)
+  const closureName = closureNameOn(closures, residence, targetDate)
+
   let loadError: string | null = null
   let eligibilityError: string | null = null
   let menuCards: MenuCard[] = []
@@ -196,12 +203,23 @@ export default async function BentoPage() {
 
           {loadError ? (
             <p className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{loadError}</p>
+          ) : isClosed && currentRows.length === 0 ? (
+            <p className="rounded-lg bg-gray-100 px-4 py-3 text-sm text-gray-600">
+              閉寮（{closureName}）のため、この日の弁当はありません。
+            </p>
           ) : eligibilityError ? (
             <p className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">{eligibilityError}</p>
           ) : (
             <TabletOrderGuard tabletOrderedPromise={tabletOrderedPromise}>
+              {isClosed && (
+                <p className="mb-4 rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+                  この日は閉寮（{closureName}）になりました。注文が残っているので、下の「注文を取り消す」で取り消してください。
+                </p>
+              )}
               <BentoOrderForm
-                menu={[...menuCards, ...orderedButHidden]}
+                menu={isClosed
+                  ? [...menuCards.filter(m => currentQuantities[m.id]), ...orderedButHidden].map(m => ({ ...m, unavailable: true }))
+                  : [...menuCards, ...orderedButHidden]}
                 initialQuantities={currentQuantities}
                 hasOrder={currentRows.length > 0}
                 isOpen={isOpen}

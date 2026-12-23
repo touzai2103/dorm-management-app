@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { useState, useTransition } from 'react'
 import {
   approvePendingAdmin,
@@ -39,7 +39,7 @@ export default function AdminMgmt({
   const [active, setActive] = useState<ActiveConfirm | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
-  const router = useRouter()
+  const router = useAppRouter()
 
   function run(fn: () => Promise<AdminActionState>) {
     startTransition(async () => {
@@ -53,21 +53,23 @@ export default function AdminMgmt({
     })
   }
 
-  if (pendingAdmins.length === 0 && managedAdmins.length === 0) return null
+  if (pendingAdmins.length === 0 && managedAdmins.length === 0) {
+    return <p className="px-4 py-3 text-xs text-gray-500">登録されているスタッフはいません</p>
+  }
 
   return (
     <>
       {pendingAdmins.length > 0 && (
-        <div className="bg-[#ebe7df] rounded-xl shadow-sm overflow-hidden">
-          <div className="px-4 py-2.5 bg-amber-50 border-b border-amber-100 flex items-center gap-2">
-            <span className="text-sm font-bold text-amber-700">承認待ち</span>
+        <div>
+          <div className="px-4 py-1.5 bg-amber-50 border-b border-amber-100 flex items-center gap-2">
+            <span className="text-xs font-bold text-amber-700">承認待ち</span>
             <span className="text-xs text-amber-500">{pendingAdmins.length}件</span>
           </div>
           <ul className="divide-y divide-gray-100">
             {pendingAdmins.map(p => {
               const isActive = active?.authUid === p.auth_uid
               return (
-                <li key={p.auth_uid} className={`px-4 py-3 space-y-3 transition-colors ${isActive ? 'bg-white/60' : ''}`}>
+                <li key={p.auth_uid} className={`px-4 py-3 space-y-3 transition-colors ${isActive ? 'bg-gray-50' : ''}`}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-800">{p.name}</p>
@@ -100,7 +102,7 @@ export default function AdminMgmt({
                       <p className="text-sm font-bold text-gray-900">申請を却下しますか？</p>
                       <p className="text-xs text-gray-700 leading-relaxed">
                         「{p.name}」の申請と、このログイン情報を削除します。<br />
-                        寮生が間違えて申請した場合は、却下後にもう一度ログインして「寮生として登録する」を選んでもらってください。
+                        寮生や先生が間違えて申請した場合は、却下後にもう一度ログインして「寮生・先生として登録する」を選んでもらってください。
                       </p>
                       <div className="flex gap-2">
                         <button
@@ -167,16 +169,16 @@ export default function AdminMgmt({
       )}
 
       {managedAdmins.length > 0 && (
-        <div className="bg-[#ebe7df] rounded-xl shadow-sm overflow-hidden">
-          <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-            <span className="text-sm font-bold text-gray-700">スタッフ</span>
+        <div>
+          <div className="px-4 py-1.5 bg-gray-50 text-xs font-medium text-gray-500">
+            スタッフ
           </div>
           <ul className="divide-y divide-gray-100">
             {managedAdmins.map(a => (
               <li key={a.auth_uid}>
                 <Link
                   href={`/admin/staff/${a.auth_uid}`}
-                  className="px-4 py-3 flex items-center justify-between group hover:bg-white/50 active:bg-white/80 transition-colors"
+                  className="px-4 py-3 flex items-center justify-between group hover:bg-gray-50 active:bg-gray-200 transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
@@ -200,8 +202,6 @@ export default function AdminMgmt({
           </ul>
         </div>
       )}
-
-
     </>
   )
 }

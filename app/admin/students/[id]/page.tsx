@@ -11,6 +11,12 @@ import RestoreStudentButton from './RestoreStudentButton'
 import PurgeStudentButton from './PurgeStudentButton'
 import { fetchEnrolledStudentsInListOrder, fetchDeletedStudentsInListOrder } from '@/utils/studentOrder'
 import { fetchTodayBento } from '@/utils/bento/todayBento'
+import DutyAdminSection, { type DutyLog } from './DutyAdminSection'
+import { DUTY_TEACHER_CLUB } from '@/utils/duty/constants'
+import { isMonth, monthOf } from '@/utils/duty/dates'
+import { fetchClosedMonths, fetchMonthRecords } from '@/utils/duty/server'
+import { fetchClosures, fetchRoomInfo } from '@/utils/closures/server'
+import { residenceOf } from '@/utils/closures/rules'
 
 function getJSTToday(): string {
   const jst = new Date(Date.now() + 9 * 60 * 60 * 1000)
@@ -34,8 +40,10 @@ function calcGrade(enrollmentYear: number | null): number | null {
 
 export default async function StudentDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ dm?: string }>
 }) {
   const supabase = await createClient()
   const adminClient = createAdminClient()
@@ -62,7 +70,7 @@ export default async function StudentDetailPage({
   const today = getJSTToday()
   const endDate = addDays(today, 14)
 
-  const [{ data: student }, { data: declarations }, enrolledStudents, deletedStudents, { data: changeLogs }] = await Promise.all([
+  const [{ data: student }, { data: declarations }, enrolledStudents, deletedStudents, { data: changeLogs }, room, closures] = await Promise.all([
     adminClient
       .from('students')
       .select('id, name, furigana, phone, dormitory, enrollment_year, club, room_number, is_enrolled, appsheet_id')
@@ -82,9 +90,38 @@ export default async function StudentDetailPage({
       .eq('student_id', id)
       .order('date', { ascending: false })
       .order('changed_at', { ascending: false }),
+    fetchRoomInfo(adminClient, id),
+    fetchClosures(adminClient, today, endDate),
   ])
 
   if (!student) notFound()
+
+  // 先生（部活が「教師」）だけ、当直の欄を出す。表がまだない環境（SQL未実行）では読み込めなかった旨を出す
+  const isTeacher = student.club === DUTY_TEACHER_CLUB
+  const { dm } = await searchParams
+  const dutyMonth = isMonth(dm) ? dm : monthOf(today)
+  const duty = isTeacher
+    ? await (async () => {
+        const [enabledRow, records, closed, logs] = await Promise.all([
+          adminClient.from('students').select('duty_enabled').eq('id', id).maybeSingle(),
+          fetchMonthRecords(adminClient, dutyMonth),
+          fetchClosedMonths(adminClient, [dutyMonth]),
+          adminClient
+            .from('duty_change_logs')
+            .select('id, duty_date, action, dorm, prev_dorm, changed_by_name, changed_by_role, changed_at')
+            .eq('teacher_student_id', id)
+            .order('changed_at', { ascending: false })
+            .limit(50),
+        ])
+        return {
+          unavailable: !!enabledRow.error || records === null || !!logs.error,
+          enabled: enabledRow.data?.duty_enabled === true,
+          records: (records ?? []).filter(r => r.teacher_student_id === id),
+          closed: closed.has(dutyMonth),
+          logs: (logs.data ?? []) as DutyLog[],
+        }
+      })()
+    : null
 
   const declarationMap: Record<string, { breakfast: boolean; dinner: boolean }> = {}
   declarations?.forEach(d => {
@@ -112,7 +149,7 @@ export default async function StudentDetailPage({
       <div className="max-w-lg mx-auto">
         <div className="p-4 space-y-4">
           <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-4 z-10 flex items-center gap-3 shadow-sm rounded-xl">
-            <BackLink href="/admin" label="一覧" scroll={false} />
+            <BackLink href={isDeleted ? '/admin/settings' : '/admin'} label={isDeleted ? '設定' : '一覧'} scroll={false} />
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <h1 className="text-base font-bold text-gray-900 truncate">{student.name}</h1>
               {isDeleted && (
@@ -189,6 +226,7 @@ export default async function StudentDetailPage({
           <div className="bg-white rounded-xl shadow-sm p-5 space-y-4">
             <StudentEditForm
               student={student}
+              room={room && { building: room.building, syncedFromRoster: !!room.room_synced_at }}
               isViewer={isCurrentUserViewer || isDeleted}
               readOnlyNote={isDeleted ? '削除済みの生徒です（閲覧のみ）' : undefined}
             />
@@ -199,6 +237,21 @@ export default async function StudentDetailPage({
               </>
             )}
           </div>
+
+          {duty && (
+            <DutyAdminSection
+              key={dutyMonth}
+              studentId={student.id}
+              enabled={duty.enabled}
+              month={dutyMonth}
+              today={today}
+              records={duty.records}
+              closed={duty.closed}
+              logs={duty.logs}
+              isViewer={isCurrentUserViewer || isDeleted}
+              unavailable={duty.unavailable}
+            />
+          )}
 
           {!isDeleted && (
             <div className="bg-white rounded-xl shadow-sm overflow-hidden">
@@ -211,6 +264,8 @@ export default async function StudentDetailPage({
                 declarations={declarationMap}
                 today={today}
                 readOnly={isCurrentUserViewer}
+                closures={closures}
+                residence={residenceOf(student.dormitory, room?.building)}
                 todayBento={todayBento}
               />
             </div>

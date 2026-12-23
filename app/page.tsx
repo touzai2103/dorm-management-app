@@ -11,6 +11,10 @@ import { summarize } from '@/utils/bento/orders'
 import { isBentoEnabledFor } from '@/utils/bento/availability'
 import { fetchTodayBento } from '@/utils/bento/todayBento'
 import { resolveByLineUserId } from '@/utils/studentLineLink'
+import { fetchDutyTeacher } from '@/utils/duty/server'
+import { loadTeacherDutySummary } from '@/utils/duty/teacherView'
+import { fetchClosures, fetchRoomInfo } from '@/utils/closures/server'
+import { residenceOf } from '@/utils/closures/rules'
 
 function getJSTToday(): string {
   const jst = new Date(Date.now() + 9 * 60 * 60 * 1000)
@@ -68,7 +72,7 @@ export default async function Home() {
   const today = getJSTToday()
   const endDate = addDays(today, 14)
 
-  const [{ data: student }, { data: declarations }, { data: bentoRows }, bentoEnabled] = await Promise.all([
+  const [{ data: student }, { data: declarations }, { data: bentoRows }, bentoEnabled, dutyTeacher, closures, room] = await Promise.all([
     adminClient.from('students').select('name, dormitory, appsheet_id').eq('id', studentId).single(),
     adminClient.from('meal_declarations').select('date, breakfast, dinner')
       .eq('student_id', studentId)
@@ -80,7 +84,12 @@ export default async function Home() {
       .eq('order_date', addDays(today, 1))
       .neq('status', 'cancelled'),
     isBentoEnabledFor(adminClient, studentId),
+    // 当直ありの先生だけ（部活が「教師」で、管理者がオンにした人）
+    fetchDutyTeacher(adminClient, studentId),
+    fetchClosures(adminClient, today, endDate),
+    fetchRoomInfo(adminClient, studentId),
   ])
+  const duty = dutyTeacher ? await loadTeacherDutySummary(adminClient, dutyTeacher, today) : null
   // 弁当注文が公開されていない生徒には昼食ボタンを出さない
   const bento = bentoEnabled
     ? {
@@ -139,12 +148,32 @@ export default async function Home() {
           <AddToHomeButton variant="student" />
         </div>
 
+        {duty && (
+          <Link
+            href="/duty"
+            className="px-4 py-2.5 bg-purple-50 border-b border-purple-100 flex items-center gap-3 hover:bg-purple-100 active:bg-purple-200 transition-colors duration-100"
+          >
+            <span className="text-xs font-bold text-purple-700 shrink-0">当直</span>
+            <span className="text-xs text-purple-700 flex-1 min-w-0">
+              今月 {duty.monthNights}泊
+            </span>
+            {duty.missingCount > 0 && (
+              <span className="text-xs rounded-full bg-amber-500 px-2 py-0.5 font-medium text-white shrink-0">
+                未記録 {duty.missingCount}件
+              </span>
+            )}
+            <span className="text-xs font-bold rounded-full bg-purple-600 px-3 py-1 text-white shadow-sm shrink-0">当直を記録 ›</span>
+          </Link>
+        )}
+
         <MealCalendar
           studentId={studentId}
           declarations={declarationMap}
           today={today}
           bento={bento}
           todayBento={todayBento}
+          closures={closures}
+          residence={residenceOf(student?.dormitory, room?.building)}
         />
       </div>
     </div>

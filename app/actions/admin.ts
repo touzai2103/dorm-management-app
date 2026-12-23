@@ -6,6 +6,8 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { isAdmin } from '@/utils/isAdmin'
 import { lineUserIdOf } from '@/utils/studentLineLink'
+import { fetchClosures, fetchResidence, fetchRoomInfo } from '@/utils/closures/server'
+import { isMealClosed } from '@/utils/closures/rules'
 import {
   DUPLICATE_PHONE_MESSAGE,
   normalizeFurigana,
@@ -29,6 +31,7 @@ export type UpdateStudentState = {
     dormitory?: string
     enrollment_year?: string
     club?: string
+    building?: string
     room_number?: string
   }
 } | null
@@ -37,6 +40,8 @@ export type AdminActionState = { error?: string } | null
 
 export type UpdateStaffState = {
   success?: boolean
+  // 保存した値（全角を半角に直したものなど）。入力欄をこれにそろえる
+  saved?: { name: string; furigana: string; phone: string }
   // 欄に関係しない失敗（権限・保存の失敗など）。フォームの上に出す
   formError?: string
   errors?: {
@@ -67,6 +72,7 @@ export async function updateStudent(
   const enrollmentYearStr = (formData.get('enrollment_year') as string)?.trim()
   const club = (formData.get('club') as string)?.trim()
   const roomNumber = (formData.get('room_number') as string)?.trim() || null
+  const buildingInput = (formData.get('building') as string)?.trim() || null
 
   const errors: NonNullable<UpdateStudentState>['errors'] = {}
   const currentYear = new Date().getFullYear()
@@ -74,7 +80,7 @@ export async function updateStudent(
 
   // 氏名・ふりがな・携帯番号の決まり（新規登録と同じ）は、書き換えた欄にだけかける。
   // 決まりができる前のデータ（スペースのない氏名、10桁の番号など）のままでも、ほかの欄（部屋番号など）は直せるようにする
-  const { data: current } = await admin.from('students').select('name, furigana, phone').eq('id', studentId).maybeSingle()
+  const { data: current } = await admin.from('students').select('name, furigana, phone, dormitory, room_number').eq('id', studentId).maybeSingle()
   if (!current) return { formError: '寮生が見つかりません。ページを開き直してください。' }
 
   if (name !== normalizeName(current.name)) {
@@ -123,6 +129,23 @@ export async function updateStudent(
     }
   }
 
+  // 部屋。弁当注文アプリの名簿から取り込んだ人の分は、ここでは変えない（所属寮を変えたときは、取り込みをやり直させる）。
+  // room が null なのは、建物の列がまだない環境（SQL未実行）。そのときは部屋番号だけを、これまでどおり保存する
+  const room = await fetchRoomInfo(admin, studentId)
+  const dormChanged = current.dormitory !== dormitory
+  const roomUpdate: { building?: string | null; room_number?: string | null; room_synced_at?: null } = {}
+  if (!room?.room_synced_at || dormChanged) {
+    // 部屋番号は必須（先生は任意）。まだ入っていない人は、ほかの欄だけでも保存できるようにし、一度入れたものは空にさせない
+    if (!roomNumber && current.room_number && !isTeacher) errors.room_number = '部屋番号を入力してください'
+    roomUpdate.room_number = roomNumber
+    if (room) {
+      const building = dormitory === '男子寮' ? buildingInput : null
+      if (building !== null && building !== 'um' && building !== 'nihongi') errors.building = '建物を選び直してください'
+      roomUpdate.building = building
+      if (room.room_synced_at) roomUpdate.room_synced_at = null
+    }
+  }
+
   if (Object.keys(errors).length > 0) return { errors }
 
   const { error } = await admin
@@ -134,7 +157,7 @@ export async function updateStudent(
       dormitory,
       enrollment_year: enrollmentYear ?? null,
       club,
-      room_number: roomNumber,
+      ...roomUpdate,
     })
     .eq('id', studentId)
 
@@ -210,10 +233,42 @@ export async function purgeStudent(
     .eq('student_id', studentId)
     .maybeSingle()
 
+  // 消してはいけない記録（お金に関わる記録）がある人は、何も消さないうちに止める。
+  // 以前は食事の履歴を消してから生徒本体の削除で失敗し、途中まで消えていた
+  const blockers: { table: string; reason: string }[] = [
+    { table: 'bento_orders', reason: '弁当の注文の記録' },
+    { table: 'bento_sync_queue', reason: '弁当注文アプリへの送信待ち' },
+    { table: 'duty_records', reason: '当直の記録' },
+  ]
+  for (const { table, reason } of blockers) {
+    const { count, error } = await admin
+      .from(table)
+      .select('*', { count: 'exact', head: true })
+      .eq(table === 'duty_records' ? 'teacher_student_id' : 'student_id', studentId)
+    // 表がまだない環境（本番でSQLを実行する前など）は、記録がないものとして進める
+    if (error && !isMissingTable(error)) {
+      console.error(`[purgeStudent] ${table} check error:`, JSON.stringify(error))
+      return { error: '削除に失敗しました。もう一度お試しください。' }
+    }
+    if ((count ?? 0) > 0) {
+      return {
+        error: `${reason}があるため、完全には削除できません。記録は集計や支払いに使うため残します。「削除」した状態のままなら、一覧や画面には出ません。`,
+      }
+    }
+  }
+
   // 関連データを先に削除してから生徒本体を削除する
-  for (const table of ['meal_change_logs', 'meal_declarations', 'student_auth_links'] as const) {
-    const { error } = await admin.from(table).delete().eq('student_id', studentId)
-    if (error) {
+  // （当直の変更履歴は、当直の記録がない人だけここまで来るので、一緒に消してよい）
+  const related = [
+    { table: 'meal_change_logs', column: 'student_id' },
+    { table: 'meal_declarations', column: 'student_id' },
+    { table: 'bento_enabled_students', column: 'student_id' },
+    { table: 'duty_change_logs', column: 'teacher_student_id' },
+    { table: 'student_auth_links', column: 'student_id' },
+  ]
+  for (const { table, column } of related) {
+    const { error } = await admin.from(table).delete().eq(column, studentId)
+    if (error && !isMissingTable(error)) {
       console.error(`[purgeStudent] ${table} delete error:`, JSON.stringify(error))
       return { error: '削除に失敗しました。もう一度お試しください。' }
     }
@@ -230,7 +285,7 @@ export async function purgeStudent(
   }
 
   revalidatePath('/admin')
-  redirect('/admin')
+  redirect('/admin/settings')
 }
 
 export async function restoreStudent(studentId: string): Promise<AdminActionState> {
@@ -260,34 +315,26 @@ export async function updateStaff(
   if (!(await checkAdmin())) return { formError: '権限がありません。管理者のアカウントでログインし直してください。' }
 
   const authUid = formData.get('auth_uid') as string
-  const name = (formData.get('name') as string)?.trim().replace(/　/g, ' ')
-  const furigana = (formData.get('furigana') as string)?.trim()
-  const rawPhone = (formData.get('phone') as string) ?? ''
-  const phone = rawPhone.replace(/[-\s]/g, '')
+  const name = normalizeName(formData.get('name') as string)
+  const furigana = normalizeFurigana(formData.get('furigana') as string)
+  const phone = normalizePhone(formData.get('phone') as string)
 
   const errors: NonNullable<UpdateStaffState>['errors'] = {}
+  const admin = createAdminClient()
 
-  if (!name || name.replace(/[\s　]/g, '').length === 0) {
-    errors.name = '氏名を入力してください'
-  } else if (name.length > 30) {
-    errors.name = '30文字以内で入力してください'
-  }
+  // 決まりは寮生と同じ。書き換えた欄にだけかけ、決まりができる前のデータのままでも、ほかの欄は直せるようにする
+  const { data: current } = await admin.from('admins').select('name, furigana, phone').eq('auth_uid', authUid).maybeSingle()
+  if (!current) return { formError: 'スタッフが見つかりません。ページを開き直してください。' }
 
-  if (!furigana) {
-    errors.furigana = 'ふりがなを入力してください'
-  } else if (!/^[ぁ-んー\s　]+$/.test(furigana)) {
-    errors.furigana = 'ひらがなで入力してください'
-  }
-
-  if (!phone) {
-    errors.phone = '電話番号を入力してください'
-  } else if (!/^0\d{9,10}$/.test(phone)) {
-    errors.phone = '正しい携帯番号を入力してください（例: 09012345678）'
-  }
+  const nameError = !name || name !== normalizeName(current.name) ? validateName(name) : undefined
+  const furiganaError = !furigana || furigana !== normalizeFurigana(current.furigana) ? validateFurigana(furigana) : undefined
+  const phoneError = !phone || phone !== normalizePhone(current.phone) ? validatePhone(phone) : undefined
+  if (nameError) errors.name = nameError
+  if (furiganaError) errors.furigana = furiganaError
+  if (phoneError) errors.phone = phoneError
 
   if (Object.keys(errors).length > 0) return { errors }
 
-  const admin = createAdminClient()
   const { error } = await admin
     .from('admins')
     .update({ name, furigana, phone })
@@ -299,7 +346,7 @@ export async function updateStaff(
   }
 
   revalidatePath('/admin')
-  return { success: true }
+  return { success: true, saved: { name, furigana, phone } }
 }
 
 export async function approvePendingAdmin(
@@ -361,7 +408,7 @@ export async function removeAdmin(authUid: string): Promise<AdminActionState> {
   await admin.from('admins').delete().eq('auth_uid', authUid)
   await admin.auth.admin.deleteUser(authUid)
   revalidatePath('/admin')
-  redirect('/admin')
+  redirect('/admin/settings')
 }
 
 export async function updateAdminRole(
@@ -396,13 +443,13 @@ export async function adminUpsertMealDeclaration(
   date: string,
   breakfast: boolean,
   dinner: boolean
-): Promise<void> {
+): Promise<{ ok: boolean; closed?: boolean }> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
+  if (!user) return { ok: false }
 
   const { isAdmin } = await import('@/utils/isAdmin')
-  if (!(await isAdmin(user.id))) return
+  if (!(await isAdmin(user.id))) return { ok: false }
 
   const admin = createAdminClient()
 
@@ -426,10 +473,22 @@ export async function adminUpsertMealDeclaration(
   const currentBreakfast = current?.breakfast ?? false
   const currentDinner = current?.dinner ?? false
 
-  await admin.from('meal_declarations').upsert(
+  // 閉寮で止まっている食事は変えない（申告は残し、閉寮を取り消したら元に戻るようにする）
+  const [closures, residence] = await Promise.all([fetchClosures(admin, date, date), fetchResidence(admin, studentId)])
+  if (
+    (breakfast !== currentBreakfast && isMealClosed(closures, residence, date, 'breakfast')) ||
+    (dinner !== currentDinner && isMealClosed(closures, residence, date, 'dinner'))
+  ) return { ok: false, closed: true }
+
+  const { error } = await admin.from('meal_declarations').upsert(
     { student_id: studentId, date, breakfast, dinner, updated_at: new Date().toISOString() },
     { onConflict: 'student_id,date' }
   )
+
+  if (error) {
+    console.error('[admin] adminUpsertMealDeclaration error:', JSON.stringify(error))
+    return { ok: false }
+  }
 
   // 食事ごとにログを管理
   const meals = [
@@ -475,4 +534,10 @@ export async function adminUpsertMealDeclaration(
   revalidatePath('/')
   revalidatePath('/admin')
   revalidatePath(`/admin/students/${studentId}`)
+  return { ok: true }
+}
+
+// 表がまだない（その機能のSQLを実行していない）ときのエラー
+function isMissingTable(error: { code?: string }): boolean {
+  return error.code === '42P01' || error.code === 'PGRST205'
 }

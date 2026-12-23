@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 // 画面上部のヘッダーの高さ（測る前の仮の値）
-const DEFAULT_HEADER_HEIGHT = 55
+const DEFAULT_HEADER_HEIGHT = 92
 
 type ScrollTimelineConstructor = new (options: { source: Element; axis: 'x' }) => AnimationTimeline
 

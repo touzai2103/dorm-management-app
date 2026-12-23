@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { retryBentoSends } from '@/app/actions/bento'
 
 export type UnsentItem = {
@@ -10,7 +10,7 @@ export type UnsentItem = {
   orderDate: string
   status: 'pending' | 'sending' | 'failed'
   attempts: number
-  lastError: string | null
+  reason: string | null // 失敗の理由と、次にすること
 }
 
 const STATUS_LABEL: Record<UnsentItem['status'], string> = {
@@ -20,7 +20,7 @@ const STATUS_LABEL: Record<UnsentItem['status'], string> = {
 }
 
 export default function UnsentOrdersPanel({ items, isViewer }: { items: UnsentItem[]; isViewer: boolean }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [pending, start] = useTransition()
   const [result, setResult] = useState<{ error?: string; message?: string } | null>(null)
 
@@ -46,8 +46,8 @@ export default function UnsentOrdersPanel({ items, isViewer }: { items: UnsentIt
                 <div className={`text-xs mt-0.5 ${item.status === 'failed' ? 'text-red-600' : 'text-gray-500'}`}>
                   {STATUS_LABEL[item.status]}
                   {item.attempts > 0 && `（${item.attempts}回失敗）`}
-                  {item.lastError && `：${item.lastError}`}
                 </div>
+                {item.reason && <p className="mt-0.5 text-xs text-gray-700">{item.reason}</p>}
               </li>
             ))}
           </ul>

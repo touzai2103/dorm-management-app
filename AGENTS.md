@@ -10,6 +10,6 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # 開発の状況と仕様
 
-作業を始める前に、`docs/status.md`（今の状態・これまでの流れ・残っている課題）と `docs/bento-order.md`（弁当注文機能の仕組みと決まり）を読む。作業の区切りごとに `docs/status.md` を更新し、仕組みや決まりを変えたら `docs/bento-order.md` も直す。
+作業を始める前に、`docs/status.md`（今の状態・これまでの流れ・残っている課題）と `docs/bento-order.md`（弁当注文機能の仕組みと決まり）を読む。当直の記録を触るときは `docs/duty-records.md`、閉寮や寮生の部屋を触るときは `docs/closures.md` も読む。作業の区切りごとに `docs/status.md` を更新し、仕組みや決まりを変えたら `docs/bento-order.md`・`docs/duty-records.md`・`docs/closures.md` も直す。
 
 このリポジトリは公開されている。生徒の実名、メールアドレス、スプレッドシートのID、鍵などの値、セキュリティ上の弱点は、リポジトリのファイルに書かない。

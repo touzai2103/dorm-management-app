@@ -10,6 +10,8 @@ import { bentoTargetDate, isBentoOrderOpen } from '@/utils/bento/schedule'
 import { checkBentoEligibility, getCurrentBentoStudent } from '@/utils/bento/student'
 import { replaceOrder, type BentoOrderItem } from '@/utils/bento/orders'
 import { isBentoEnabledFor } from '@/utils/bento/availability'
+import { fetchClosures, fetchResidence } from '@/utils/closures/server'
+import { isWholeDayClosed } from '@/utils/closures/rules'
 
 export type BentoOrderResult =
   | { ok: true }
@@ -43,6 +45,13 @@ export async function saveBentoOrder(
 
   try {
     const targetDate = bentoTargetDate()
+    // 閉寮の日は注文を受け付けない（閉寮が登録される前にした注文の取り消しだけはできる）
+    if (quantities.size > 0) {
+      const [closures, residence] = await Promise.all([fetchClosures(admin, targetDate, targetDate), fetchResidence(admin, student.id)])
+      if (isWholeDayClosed(closures, residence, targetDate)) {
+        return { ok: false, error: '閉寮のため、この日の弁当は注文できません。' }
+      }
+    }
     const [eligibility, ordersTable] = await Promise.all([
       checkBentoEligibility(student),
       readOrdersTableForCheck(),
