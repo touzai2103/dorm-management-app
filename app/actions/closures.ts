@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { currentAdmin } from '@/utils/currentAdmin'
 import type { createAdminClient } from '@/utils/supabase/admin'
+import { readAll } from '@/utils/supabase/readAll'
 import { isDate, jstToday } from '@/utils/duty/dates'
 import type { DutyDorm } from '@/utils/duty/constants'
 import { BENTO_EXCLUDED_CLUB } from '@/utils/bento/availability'
@@ -63,18 +64,6 @@ function validate(input: ClosureInput): { value: ClosureInput } | { message: str
 
 function revalidateClosures() {
   for (const path of ['/', '/bento', '/duty', '/admin', '/admin/duty', '/admin/settings', '/admin/settings/closures']) revalidatePath(path)
-}
-
-// 一度に1000行までしか返らないので、分けて全部読む
-async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
-  const SIZE = 1000
-  const rows: T[] = []
-  for (;;) {
-    const { data, error } = await page(rows.length, rows.length + SIZE - 1)
-    if (error) throw new Error(error.message)
-    rows.push(...(data ?? []))
-    if (!data || data.length < SIZE) return rows
-  }
 }
 
 // 締切は対象の日の2日前の24時（食事の申告と同じ）

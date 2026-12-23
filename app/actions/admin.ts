@@ -40,6 +40,8 @@ export type AdminActionState = { error?: string } | null
 
 export type UpdateStaffState = {
   success?: boolean
+  // 保存した値（全角を半角に直したものなど）。入力欄をこれにそろえる
+  saved?: { name: string; furigana: string; phone: string }
   // 欄に関係しない失敗（権限・保存の失敗など）。フォームの上に出す
   formError?: string
   errors?: {
@@ -313,34 +315,26 @@ export async function updateStaff(
   if (!(await checkAdmin())) return { formError: '権限がありません。管理者のアカウントでログインし直してください。' }
 
   const authUid = formData.get('auth_uid') as string
-  const name = (formData.get('name') as string)?.trim().replace(/　/g, ' ')
-  const furigana = (formData.get('furigana') as string)?.trim()
-  const rawPhone = (formData.get('phone') as string) ?? ''
-  const phone = rawPhone.replace(/[-\s]/g, '')
+  const name = normalizeName(formData.get('name') as string)
+  const furigana = normalizeFurigana(formData.get('furigana') as string)
+  const phone = normalizePhone(formData.get('phone') as string)
 
   const errors: NonNullable<UpdateStaffState>['errors'] = {}
+  const admin = createAdminClient()
 
-  if (!name || name.replace(/[\s　]/g, '').length === 0) {
-    errors.name = '氏名を入力してください'
-  } else if (name.length > 30) {
-    errors.name = '30文字以内で入力してください'
-  }
+  // 決まりは寮生と同じ。書き換えた欄にだけかけ、決まりができる前のデータのままでも、ほかの欄は直せるようにする
+  const { data: current } = await admin.from('admins').select('name, furigana, phone').eq('auth_uid', authUid).maybeSingle()
+  if (!current) return { formError: 'スタッフが見つかりません。ページを開き直してください。' }
 
-  if (!furigana) {
-    errors.furigana = 'ふりがなを入力してください'
-  } else if (!/^[ぁ-んー\s　]+$/.test(furigana)) {
-    errors.furigana = 'ひらがなで入力してください'
-  }
-
-  if (!phone) {
-    errors.phone = '電話番号を入力してください'
-  } else if (!/^0\d{9,10}$/.test(phone)) {
-    errors.phone = '正しい携帯番号を入力してください（例: 09012345678）'
-  }
+  const nameError = !name || name !== normalizeName(current.name) ? validateName(name) : undefined
+  const furiganaError = !furigana || furigana !== normalizeFurigana(current.furigana) ? validateFurigana(furigana) : undefined
+  const phoneError = !phone || phone !== normalizePhone(current.phone) ? validatePhone(phone) : undefined
+  if (nameError) errors.name = nameError
+  if (furiganaError) errors.furigana = furiganaError
+  if (phoneError) errors.phone = phoneError
 
   if (Object.keys(errors).length > 0) return { errors }
 
-  const admin = createAdminClient()
   const { error } = await admin
     .from('admins')
     .update({ name, furigana, phone })
@@ -352,7 +346,7 @@ export async function updateStaff(
   }
 
   revalidatePath('/admin')
-  return { success: true }
+  return { success: true, saved: { name, furigana, phone } }
 }
 
 export async function approvePendingAdmin(

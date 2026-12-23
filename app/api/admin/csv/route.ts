@@ -1,5 +1,6 @@
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
+import { readAll } from '@/utils/supabase/readAll'
 import { isAdmin } from '@/utils/isAdmin'
 import { fetchBuildings, fetchClosures } from '@/utils/closures/server'
 import { isMealClosed, residenceOf } from '@/utils/closures/rules'
@@ -36,18 +37,21 @@ export async function GET() {
   const endDate = dates[dates.length - 1]
 
   const admin = createAdminClient()
-  const [{ data: students }, { data: declarations }, closures, buildings] = await Promise.all([
+  const [{ data: students }, declarations, closures, buildings] = await Promise.all([
     admin.from('students').select('id, name, dormitory').eq('is_enrolled', true).order('enrollment_year', { ascending: true }).order('furigana', { ascending: true }),
-    admin.from('meal_declarations')
-      .select('student_id, date, breakfast, dinner')
-      .gte('date', today)
-      .lte('date', endDate),
+    readAll<{ student_id: string; date: string; breakfast: boolean | null; dinner: boolean | null }>((from, to) =>
+      admin.from('meal_declarations')
+        .select('student_id, date, breakfast, dinner')
+        .gte('date', today)
+        .lte('date', endDate)
+        .order('date').order('student_id')
+        .range(from, to)),
     fetchClosures(admin, today, endDate),
     fetchBuildings(admin),
   ])
 
   const declMap = new Map(
-    declarations?.map(d => [`${d.student_id}:${d.date}`, d]) ?? []
+    declarations.map(d => [`${d.student_id}:${d.date}`, d])
   )
 
   // ヘッダー行

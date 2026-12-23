@@ -10,7 +10,7 @@ export type UnsentItem = {
   orderDate: string
   status: 'pending' | 'sending' | 'failed'
   attempts: number
-  lastError: string | null
+  reason: string | null // 失敗の理由と、次にすること
 }
 
 const STATUS_LABEL: Record<UnsentItem['status'], string> = {
@@ -46,8 +46,8 @@ export default function UnsentOrdersPanel({ items, isViewer }: { items: UnsentIt
                 <div className={`text-xs mt-0.5 ${item.status === 'failed' ? 'text-red-600' : 'text-gray-500'}`}>
                   {STATUS_LABEL[item.status]}
                   {item.attempts > 0 && `（${item.attempts}回失敗）`}
-                  {item.lastError && `：${item.lastError}`}
                 </div>
+                {item.reason && <p className="mt-0.5 text-xs text-gray-700">{item.reason}</p>}
               </li>
             ))}
           </ul>

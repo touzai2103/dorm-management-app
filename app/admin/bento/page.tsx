@@ -18,6 +18,7 @@ import { syncRooms } from '@/utils/appsheet/roomSync'
 import StudentLinkPanel, { type LinkPanelData } from './StudentLinkPanel'
 import UnsentOrdersPanel, { type UnsentItem } from './UnsentOrdersPanel'
 import { fetchUnsentItems } from '@/utils/bento/sendQueue'
+import { describeSendError } from '@/utils/bento/sendError'
 import AvailabilityPanel, { type AvailabilityStudent } from './AvailabilityPanel'
 import { BENTO_EXCLUDED_CLUB, fetchBentoMode, fetchEnabledStudentIds, type BentoMode } from '@/utils/bento/availability'
 import { fetchEnrolledStudentsInListOrder } from '@/utils/studentOrder'
@@ -53,7 +54,7 @@ async function loadUnsent(admin: SupabaseClient): Promise<UnsentItem[] | null> {
       orderDate: i.order_date,
       status: i.status as UnsentItem['status'],
       attempts: i.attempts,
-      lastError: i.last_error,
+      reason: describeSendError(i.last_error),
     }))
   } catch (e) {
     console.error('[BentoAdminPage] unsent load error:', e)

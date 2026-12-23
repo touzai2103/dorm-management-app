@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
+import { readAll } from '@/utils/supabase/readAll'
 import StudentRows from '@/app/admin/components/StudentRows'
 import StickyDateTable from '@/app/admin/components/StickyDateTable'
 import FitText from '@/app/components/FitText'
@@ -67,22 +68,24 @@ export default async function AdminPage() {
   const dates = Array.from({ length: 15 }, (_, i) => addDays(today, i))
   const endDate = dates[dates.length - 1]
 
-  const [students, { data: declarations }, closures, buildings] = await Promise.all([
+  const [students, declarations, closures, buildings] = await Promise.all([
     fetchEnrolledStudentsInListOrder(adminClient),
-    adminClient
-      .from('meal_declarations')
-      .select('student_id, date, breakfast, dinner')
-      .gte('date', today)
-      .lte('date', endDate),
+    readAll<{ student_id: string; date: string; breakfast: boolean | null; dinner: boolean | null }>((from, to) =>
+      adminClient.from('meal_declarations')
+        .select('student_id, date, breakfast, dinner')
+        .gte('date', today)
+        .lte('date', endDate)
+        .order('date').order('student_id')
+        .range(from, to)),
     fetchClosures(adminClient, today, endDate),
     fetchBuildings(adminClient),
   ])
 
   const declMap = new Map(
-    declarations?.map(d => [`${d.student_id}:${d.date}`, d]) ?? []
+    declarations.map(d => [`${d.student_id}:${d.date}`, d])
   )
   const declRecord: Record<string, { breakfast: boolean; dinner: boolean }> = {}
-  declarations?.forEach(d => {
+  declarations.forEach(d => {
     declRecord[`${d.student_id}:${d.date}`] = { breakfast: d.breakfast ?? false, dinner: d.dinner ?? false }
   })
 
