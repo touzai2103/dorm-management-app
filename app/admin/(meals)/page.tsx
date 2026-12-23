@@ -3,6 +3,7 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import StudentRows from '@/app/admin/components/StudentRows'
 import StickyDateTable from '@/app/admin/components/StickyDateTable'
+import FitText from '@/app/components/FitText'
 import AdminHeader from '@/app/admin/components/AdminHeader'
 import { fetchAdminBadges } from '@/utils/adminBadges'
 import { getAdminRole } from '@/utils/isAdmin'
@@ -127,14 +128,14 @@ export default async function AdminPage() {
             return (
               <div key={date} className="bg-white rounded-2xl shadow-sm p-4">
                 <div className="flex items-center gap-2 mb-3">
-                  <div className={`w-12 h-12 rounded-full flex items-center justify-center text-base font-bold shrink-0 ${
+                  <div className={`w-12 h-12 px-1 rounded-full flex items-center justify-center text-base font-bold shrink-0 ${
                     i === 0 ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-600'
                   }`}>
-                    {i === 0 ? '今日' : '明日'}
+                    <FitText>{i === 0 ? '今日' : '明日'}</FitText>
                   </div>
-                  <div className="flex-1 flex flex-col items-center">
-                    {/* 「12/22」のような長い日付がカードからはみ出さないよう、画面の幅に合わせて縮める */}
-                    <div className="text-[min(7.4vw,2.25rem)] font-bold text-gray-900 leading-none">{short}</div>
+                  <div className="flex-1 min-w-0 flex flex-col items-center">
+                    {/* 「12/22」のような長い日付や、文字を大きくする設定のスマホでも、カードからはみ出さないように縮める */}
+                    <FitText className="text-[min(7.4vw,2.25rem)] font-bold text-gray-900 leading-none">{short}</FitText>
                     <div className="text-sm text-gray-500 mt-1">({dow})</div>
                   </div>
                 </div>
@@ -144,13 +145,13 @@ export default async function AdminPage() {
                   return (
                     <div key={dorm} className="border-t border-gray-100 pt-3 mt-3">
                       <div className="text-xs text-gray-400 mb-2">{dorm}</div>
-                      <div className="grid grid-cols-2 text-center">
+                      <div className="grid grid-cols-2 gap-x-3 text-center">
                         <div>
-                          <div className="flex h-9 items-center justify-center"><MealCount count={bf} className="text-4xl" /></div>
+                          <div className="flex min-h-9 items-center"><FitText className="text-4xl leading-none"><MealCount count={bf} className="" /></FitText></div>
                           <div className="text-xs text-gray-400 mt-1">朝食</div>
                         </div>
                         <div>
-                          <div className="flex h-9 items-center justify-center"><MealCount count={dn} className="text-4xl" /></div>
+                          <div className="flex min-h-9 items-center"><FitText className="text-4xl leading-none"><MealCount count={dn} className="" /></FitText></div>
                           <div className="text-xs text-gray-400 mt-1">夕食</div>
                         </div>
                       </div>
