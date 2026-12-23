@@ -25,7 +25,12 @@ import {
 
 const EMPTY: ClosureInput = { name: '', dorms: [], close_date: '', close_breakfast: true, open_date: '', open_breakfast: true }
 const NETWORK_ERROR = '通信できませんでした。電波の良いところで、もう一度押してください。'
-const INPUT = 'w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500'
+const FIELD = 'block w-full min-w-0 rounded-xl border border-gray-300 bg-white py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500'
+const INPUT = `${FIELD} px-3`
+// 日付と選択リストを横に並べる欄。高さをそろえ、狭い画面でも日付が収まるよう左右の余白を詰める
+const PAIRED = `${FIELD} min-h-12 px-2`
+// iPhone の日付欄は、標準の見た目のままだと幅の指定が効かず、右の欄に重なる
+const DATE = `${PAIRED} appearance-none text-left`
 const SECONDARY = 'rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 active:scale-95 active:bg-gray-100 transition-all duration-100 disabled:opacity-60'
 
 function dormNames(c: ClosurePeriod): string {
@@ -208,22 +213,22 @@ function ClosureForm({
           <div className="grid grid-cols-2 gap-3">
             <label className="block min-w-0">
               <span className="block text-sm font-medium text-gray-700 mb-1">閉める日</span>
-              <input type="date" value={values.close_date} onChange={e => set({ close_date: e.target.value })} className={`${INPUT} min-w-0`} />
+              <input type="date" value={values.close_date} onChange={e => set({ close_date: e.target.value })} className={DATE} />
             </label>
             <label className="block min-w-0">
               <span className="block text-sm font-medium text-gray-700 mb-1">その日の食事</span>
-              <select value={values.close_breakfast ? 'yes' : 'no'} onChange={e => set({ close_breakfast: e.target.value === 'yes' })} className={INPUT}>
+              <select value={values.close_breakfast ? 'yes' : 'no'} onChange={e => set({ close_breakfast: e.target.value === 'yes' })} className={PAIRED}>
                 <option value="yes">朝食まで出す</option>
                 <option value="no">朝食も出さない</option>
               </select>
             </label>
             <label className="block min-w-0">
               <span className="block text-sm font-medium text-gray-700 mb-1">開ける日</span>
-              <input type="date" value={values.open_date} min={values.close_date || undefined} onChange={e => set({ open_date: e.target.value })} className={`${INPUT} min-w-0`} />
+              <input type="date" value={values.open_date} min={values.close_date || undefined} onChange={e => set({ open_date: e.target.value })} className={DATE} />
             </label>
             <label className="block min-w-0">
               <span className="block text-sm font-medium text-gray-700 mb-1">その日の食事</span>
-              <select value={values.open_breakfast ? 'yes' : 'no'} onChange={e => set({ open_breakfast: e.target.value === 'yes' })} className={INPUT}>
+              <select value={values.open_breakfast ? 'yes' : 'no'} onChange={e => set({ open_breakfast: e.target.value === 'yes' })} className={PAIRED}>
                 <option value="yes">朝食から出す</option>
                 <option value="no">夕食から出す</option>
               </select>
