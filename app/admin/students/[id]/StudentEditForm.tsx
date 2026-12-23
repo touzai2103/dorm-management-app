@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useRef, useEffect } from 'react'
 import { updateStudent, deleteStudent, type UpdateStudentState } from '@/app/actions/admin'
+import DutyEnabledField from './DutyEnabledField'
 import InlineConfirmButton from '@/app/components/InlineConfirmButton'
 import { CLOSURE_DORMS, closureDormLabel } from '@/utils/closures/rules'
 import {
@@ -133,11 +134,13 @@ function Field({
 function StudentEditFormInner({
   student,
   room,
+  dutyEnabled,
   isViewer,
   readOnlyNote,
 }: {
   student: Student
   room: Room
+  dutyEnabled: boolean | null
   isViewer: boolean
   readOnlyNote?: string
 }) {
@@ -339,6 +342,7 @@ function StudentEditFormInner({
               <p className="mt-1 text-xs text-red-600">{errors.club}</p>
             )}
           </div>
+          {isTeacher && <DutyEnabledField studentId={student.id} enabled={dutyEnabled} isViewer={isViewer} />}
           {!isTeacher && (
             <div>
               <label htmlFor="enrollment_year" className="block text-sm font-medium text-gray-700 mb-1">
@@ -446,6 +450,7 @@ function StudentEditFormInner({
 export default function StudentEditForm(props: {
   student: Student
   room: Room
+  dutyEnabled: boolean | null
   isViewer: boolean
   readOnlyNote?: string
 }) {

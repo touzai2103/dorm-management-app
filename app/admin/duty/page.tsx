@@ -13,8 +13,10 @@ import { isNightClosed } from '@/utils/closures/rules'
 import { addDays, addMonths, datesOfMonth, firstDate, formatMonth, isMonth, jstToday, lastDate, monthOf, formatMonthDay } from '@/utils/duty/dates'
 import { loadAdminMonth } from '@/utils/duty/adminData'
 import { canCloseMonth } from '@/utils/duty/rules'
-import { fetchFeeRates, fetchFirstDutyDate, fetchSchoolName } from '@/utils/duty/server'
+import { fetchFeeRates, fetchFirstDutyDate, fetchMonthLogs, fetchSchoolName } from '@/utils/duty/server'
 import { dormTotals, summarizeByTeacher } from '@/utils/duty/summary'
+import FoldCard from '@/app/admin/settings/FoldCard'
+import DutyChangeLog from './DutyChangeLog'
 import DutyDayTable, { type DutyDayCell } from './DutyDayTable'
 import DutyMonthControls from './DutyMonthControls'
 import DutyNoteForm from './DutyNoteForm'
@@ -46,13 +48,14 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
   const month = isMonth(m) ? m : thisMonth
 
   const admin = createAdminClient()
-  const [{ records, info, teachers, furiganaOf }, feeRates, schoolName, closures, badges, firstDutyDate] = await Promise.all([
+  const [{ records, info, teachers, furiganaOf }, feeRates, schoolName, closures, badges, firstDutyDate, logs] = await Promise.all([
     loadAdminMonth(admin, month),
     fetchFeeRates(admin),
     fetchSchoolName(admin),
     fetchClosures(admin, firstDate(month), addDays(lastDate(month), 1)),
     fetchAdminBadges(admin),
     fetchFirstDutyDate(admin),
+    fetchMonthLogs(admin, month),
   ])
 
   const cells = buildCells(records ?? [])
@@ -67,7 +70,7 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
   const missingKeys = new Set(missing.map(x => `${x.date}:${x.dorm}`))
   const dayCell = (date: string, dorm: DutyDorm): DutyDayCell => {
     const cell = cells[date]?.[dorm]
-    if (cell) return { kind: 'record', teacherId: cell.teacherId, teacherName: cell.teacherName }
+    if (cell) return { kind: 'record', recordId: cell.recordId, teacherId: cell.teacherId, teacherName: cell.teacherName }
     if (isNightClosed(closures, dorm, date)) return { kind: 'closed' }
     if (date > today || records === null) return { kind: 'future' }
     return { kind: missingKeys.has(`${date}:${dorm}`) ? 'missing' : 'addable' }
@@ -97,7 +100,7 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
               <h2 className="text-sm font-bold text-gray-700">{formatMonth(month)}の締め</h2>
               {info.closed_at ? (
                 <p className="text-xs text-gray-500 mt-0.5">
-                  締め済み（{formatClosedAt(info.closed_at)} {info.closed_by_name}）。先生の画面からは変えられません。直すときは下の表か先生の詳細画面から行い、変更履歴に残ります。
+                  締め済み（{formatClosedAt(info.closed_at)} {info.closed_by_name}）。先生の画面からは変えられません。直すときは下の「日ごとの当直」から行い、変更履歴に残ります。
                 </p>
               ) : (
                 <p className="text-xs text-gray-500 mt-0.5">
@@ -189,11 +192,15 @@ export default async function DutyAdminPage({ searchParams }: { searchParams: Pr
 
         <section className="bg-white rounded-xl shadow-sm overflow-hidden">
           <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100 flex items-baseline gap-2">
-            <h2 className="text-sm font-bold text-gray-700">日ごとの当直</h2>
-            <span className="text-xs text-gray-400">{isViewer ? '名前を押すとその先生の詳細画面へ' : '空いているところを押すと記録を追加'}</span>
+            <h2 className="shrink-0 text-sm font-bold text-gray-700">日ごとの当直</h2>
+            <span className="text-xs text-gray-400">{isViewer ? '名前を押すとその先生の詳細画面へ' : '空きを押すと追加、名前を押すと変更・削除'}</span>
           </div>
           <DutyDayTable key={month} rows={dayRows} teachers={teachers} today={today} closed={!!info.closed_at} isViewer={isViewer} />
         </section>
+
+        <FoldCard id="duty-logs" title="当直の変更履歴" note={`${formatMonth(month)}の当直の記録・寮の変更・削除（先生本人の操作も含む）`}>
+          <DutyChangeLog logs={logs} />
+        </FoldCard>
 
         <DutyNoteForm key={month} month={month} initialNote={info.note} isViewer={isViewer} />
 
