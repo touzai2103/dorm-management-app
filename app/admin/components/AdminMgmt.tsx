@@ -102,7 +102,7 @@ export default function AdminMgmt({
                       <p className="text-sm font-bold text-gray-900">申請を却下しますか？</p>
                       <p className="text-xs text-gray-700 leading-relaxed">
                         「{p.name}」の申請と、このログイン情報を削除します。<br />
-                        寮生が間違えて申請した場合は、却下後にもう一度ログインして「寮生として登録する」を選んでもらってください。
+                        寮生や先生が間違えて申請した場合は、却下後にもう一度ログインして「寮生・先生として登録する」を選んでもらってください。
                       </p>
                       <div className="flex gap-2">
                         <button
