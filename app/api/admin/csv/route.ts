@@ -25,6 +25,14 @@ function formatDateLabel(dateStr: string): string {
   return `${m}/${d}(${dow})`
 }
 
+// Excel などは「=」「+」「-」「@」などで始まるセルを数式として動かす。本人が登録する氏名なども入るので、
+// 先頭に ' を付けて、ただの文字として扱わせる（全角の記号も、日本語の環境では数式になることがある）
+function csvCell(value: unknown): string {
+  const text = String(value ?? '')
+  const safe = /^\s*[=+\-@＝＋－＠]|^[\t\r\n]/.test(text) ? `'${text}` : text
+  return `"${safe.replace(/"/g, '""')}"`
+}
+
 export async function GET() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -73,7 +81,7 @@ export async function GET() {
   }) ?? []
 
   const csvContent = [headers, ...rows]
-    .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    .map(row => row.map(csvCell).join(','))
     .join('\r\n')
 
   // Excel で文字化けしないよう BOM を付与

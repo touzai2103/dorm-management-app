@@ -7,6 +7,8 @@ import FoldCard from './FoldCard'
 import { fetchAdminBadges } from '@/utils/adminBadges'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
+import ActionLogList from '@/app/admin/components/ActionLogList'
+import { fetchActionLogs } from '@/utils/adminLog/server'
 import { getAdminRole } from '@/utils/isAdmin'
 import { jstToday } from '@/utils/duty/dates'
 import { DUTY_TEACHER_CLUB } from '@/utils/duty/constants'
@@ -56,7 +58,7 @@ export default async function SettingsPage() {
 
   const admin = createAdminClient()
   const today = jstToday()
-  const [closures, students, buildings, { data: rooms }, badges, deletedStudents, { data: dbAdmins }, { data: pending }] = await Promise.all([
+  const [closures, students, buildings, { data: rooms }, badges, deletedStudents, { data: dbAdmins }, { data: pending }, actionLogs] = await Promise.all([
     fetchAllClosures(admin),
     fetchEnrolledStudentsInListOrder(admin),
     fetchBuildings(admin),
@@ -67,6 +69,7 @@ export default async function SettingsPage() {
     admin.from('pending_admins')
       .select('auth_uid, name, furigana, phone, requested_at')
       .order('requested_at', { ascending: true }),
+    fetchActionLogs(admin, { limit: 100 }),
   ])
 
   const pendingAdmins = pending ?? []
@@ -148,6 +151,14 @@ export default async function SettingsPage() {
           badge={<span className="shrink-0 text-xs text-gray-500">{deletedStudents.length}人</span>}
         >
           <DeletedStudentsSection students={deletedStudents} />
+        </FoldCard>
+
+        <FoldCard
+          id="logs"
+          title="操作の履歴"
+          note="だれが、いつ、何を変えたか（直近100件）"
+        >
+          <ActionLogList logs={actionLogs} showTarget />
         </FoldCard>
 
         <Panel title="それぞれの画面にある設定">
