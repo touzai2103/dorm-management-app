@@ -11,18 +11,8 @@
 - 土日の分は、弁当注文アプリでメニューの生徒用をオフにしているので注文できない
 - タブレットでの注文は、アプリが使えないときの予備として残す
 - LINEログイン：iPhone のホーム画面のアプリでは、LINEアプリで許可したあとの画面が Safari・Chrome で開き、アプリとはログイン情報が別になる。そのためアプリでは、LINEの画面を別の画面で開き、確認の結果をあとから受け取る（ログインの引き継ぎ。`utils/lineLogin.ts`、`app/login/LineLogin.tsx`、`app/api/auth/line/handoff`、表は `supabase/line_login_requests.sql`）
-- 当直の記録・閉寮・管理画面の4つのタブ：2026-12-22〜23 に作成し、**まだ本番には出していない**。PR #43（当直）と、それに重ねた PR #44（閉寮、部屋の連動、タブ、画面の手直し）に分かれていて、同時に本番に出す（ユーザー決定）。仕組みと決まりは [duty-records.md](duty-records.md) と [closures.md](closures.md)
+- 当直の記録・閉寮・管理画面の4つのタブ：**2026-12-23 に本番に出した**（PR #43・#44 を同時に取り込み。本番の SQL の実行、「部屋」の共有、`APPSHEET_SHEET_ID_ROOMS` の追加は、公開の前にユーザーが済ませた）。先生の画面は、管理者が「当直をする先生」を「あり」にするまで変わらない。仕組みと決まりは [duty-records.md](duty-records.md) と [closures.md](closures.md)
 - 寮生への案内はグループLINEで行う。案内するURLは `https://dorm-management-app-five.vercel.app/?openExternalBrowser=1`（LINEで押すと Safari・Chrome で開く）。開いた直後に `?openExternalBrowser=1` をアドレスから取り除く（`app/components/CleanExternalBrowserParam.tsx`。付いたままホーム画面に追加されないように）
-
-## 当直・閉寮を本番に出す前にすること
-
-この順に行う。1〜3は、済ませても今の画面は変わらない。
-
-1. 本番の Supabase で `supabase/duty_records_schema.sql` と `supabase/dorm_closures_schema.sql` を実行する
-2. 本番の「部屋」のスプレッドシートを、サービスアカウントに閲覧者で共有する
-3. Vercel の Production に `APPSHEET_SHEET_ID_ROOMS` を足す
-4. ユーザーにもう一度確認をとってから、PR #43 と #44 を続けて main に取り込む
-5. 管理者が、当直をする先生を「当直あり」にする（しないうちは、先生の画面は変わらない）
 
 ## これまでの流れ
 
@@ -46,7 +36,7 @@
 
 ## 本番で確かめてもらうこと
 
-- 当直：本番の Supabase で `supabase/duty_records_schema.sql` を実行したあと、先生を1人「当直あり」にして、ホームの当直ボタン・当直のページ・管理画面の集計・印刷（A4横で1枚に収まるか）を確かめる
+- 当直：先生を1人「当直あり」にして、ホームの当直ボタン・当直のページ・管理画面の集計・印刷（A4横で1枚に収まるか）を確かめる
 
 - 閉寮：公開の翌日に、寮生の詳細画面で部屋が入っているか、「設定」の「部屋が登録されていない生徒」に残っている人がいないか
 
