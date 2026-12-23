@@ -266,7 +266,8 @@ export const ORDER_CHECK_WAIT_MS = 4000
 
 export const fetchAppSheetStudentsCached = cachedWithFallback(60 * 1000, ORDER_CHECK_WAIT_MS, fetchAppSheetStudents)
 export const fetchAppSheetClubsCached = cached(10 * 60 * 1000, fetchAppSheetClubs)
-export const fetchAppSheetMenuCached = cached(60 * 1000, fetchAppSheetMenu)
+// 弁当の画面でも使う。混んで読めないときも待たせないよう、前に読めた内容を出す
+export const fetchAppSheetMenuCached = cachedWithFallback(60 * 1000, ORDER_CHECK_WAIT_MS, fetchAppSheetMenu)
 
 // 注文を受け付ける直前のメニューの有効確認用（app/actions/bentoOrder.ts）。
 // 受付開始直後に注文が集中しても、サーバー1台あたり20秒に1回しか読まない。止めたメニューが反映されるまで最大20秒かかる
