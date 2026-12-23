@@ -6,6 +6,8 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import StudentEditForm from './StudentEditForm'
 import AdminMealCalendar from '@/app/components/AdminMealCalendar'
 import AdminChangeLog from '@/app/components/AdminChangeLog'
+import ActionLogList from '@/app/admin/components/ActionLogList'
+import { fetchActionLogs } from '@/utils/adminLog/server'
 import KeyboardNav from '@/app/components/KeyboardNav'
 import RestoreStudentButton from './RestoreStudentButton'
 import PurgeStudentButton from './PurgeStudentButton'
@@ -70,7 +72,7 @@ export default async function StudentDetailPage({
   const today = getJSTToday()
   const endDate = addDays(today, 14)
 
-  const [{ data: student }, { data: declarations }, enrolledStudents, deletedStudents, { data: changeLogs }, room, closures] = await Promise.all([
+  const [{ data: student }, { data: declarations }, enrolledStudents, deletedStudents, { data: changeLogs }, room, closures, actionLogs] = await Promise.all([
     adminClient
       .from('students')
       .select('id, name, furigana, phone, dormitory, enrollment_year, club, room_number, is_enrolled, appsheet_id')
@@ -92,6 +94,7 @@ export default async function StudentDetailPage({
       .order('changed_at', { ascending: false }),
     fetchRoomInfo(adminClient, id),
     fetchClosures(adminClient, today, endDate),
+    fetchActionLogs(adminClient, { targetId: id, limit: 50 }),
   ])
 
   if (!student) notFound()
@@ -277,6 +280,14 @@ export default async function StudentDetailPage({
               <span className="text-xs text-gray-400 ml-2">管理者による変更のみ記録</span>
             </div>
             <AdminChangeLog logs={changeLogs ?? []} />
+          </div>
+
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
+              <span className="text-sm font-bold text-gray-700">操作の履歴</span>
+              <span className="text-xs text-gray-400 ml-2">登録情報の変更・削除など、直近50件</span>
+            </div>
+            <ActionLogList logs={actionLogs} />
           </div>
         </div>
       </div>

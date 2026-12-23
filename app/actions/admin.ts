@@ -4,7 +4,10 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
-import { isAdmin } from '@/utils/isAdmin'
+import { currentAdmin } from '@/utils/currentAdmin'
+import { eraseLogDetails, logAdminAction } from '@/utils/adminLog/server'
+import { diff } from '@/utils/adminLog/types'
+import { dormLabel } from '@/utils/duty/constants'
 import { lineUserIdOf } from '@/utils/studentLineLink'
 import { fetchClosures, fetchResidence, fetchRoomInfo } from '@/utils/closures/server'
 import { isMealClosed } from '@/utils/closures/rules'
@@ -51,18 +54,16 @@ export type UpdateStaffState = {
   }
 } | null
 
-async function checkAdmin(): Promise<boolean> {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return false
-  return isAdmin(user.id)
+function roleLabel(role: string): string {
+  return role === 'viewer' ? '閲覧者' : '管理者'
 }
 
 export async function updateStudent(
   _prev: UpdateStudentState,
   formData: FormData
 ): Promise<UpdateStudentState> {
-  if (!(await checkAdmin())) return { formError: '権限がありません。管理者のアカウントでログインし直してください。' }
+  const ctx = await currentAdmin()
+  if (!ctx) return { formError: '権限がありません。管理者のアカウントでログインし直してください。' }
 
   const studentId = formData.get('student_id') as string
   const name = normalizeName(formData.get('name') as string)
@@ -76,11 +77,11 @@ export async function updateStudent(
 
   const errors: NonNullable<UpdateStudentState>['errors'] = {}
   const currentYear = new Date().getFullYear()
-  const admin = createAdminClient()
+  const { admin } = ctx
 
   // 氏名・ふりがな・携帯番号の決まり（新規登録と同じ）は、書き換えた欄にだけかける。
   // 決まりができる前のデータ（スペースのない氏名、10桁の番号など）のままでも、ほかの欄（部屋番号など）は直せるようにする
-  const { data: current } = await admin.from('students').select('name, furigana, phone, dormitory, room_number').eq('id', studentId).maybeSingle()
+  const { data: current } = await admin.from('students').select('name, furigana, phone, dormitory, enrollment_year, club, room_number').eq('id', studentId).maybeSingle()
   if (!current) return { formError: '寮生が見つかりません。ページを開き直してください。' }
 
   if (name !== normalizeName(current.name)) {
@@ -166,14 +167,33 @@ export async function updateStudent(
     return { formError: '保存できませんでした。時間をおいて、もう一度入力してください。' }
   }
 
+  const buildingName = (code: string | null | undefined) => (code ? dormLabel(code) : null)
+  await logAdminAction(admin, ctx, {
+    action: 'student_edit',
+    targetType: 'student',
+    targetId: studentId,
+    targetName: name,
+    changes: diff([
+      { label: '氏名', before: current.name, after: name },
+      { label: 'ふりがな', before: current.furigana, after: furigana },
+      { label: '携帯番号', before: current.phone, after: phone, secret: true },
+      { label: '所属寮', before: current.dormitory, after: dormitory },
+      { label: '部活', before: current.club, after: club },
+      { label: '入学年度', before: current.enrollment_year, after: enrollmentYear },
+      ...('room_number' in roomUpdate ? [{ label: '部屋番号', before: current.room_number, after: roomUpdate.room_number }] : []),
+      ...('building' in roomUpdate ? [{ label: '建物', before: buildingName(room?.building), after: buildingName(roomUpdate.building) }] : []),
+    ]),
+  })
+
   revalidatePath('/admin')
   return { success: true, saved: { name, furigana, phone } }
 }
 
 export async function deleteStudent(studentId: string): Promise<void> {
-  if (!(await checkAdmin())) return
+  const ctx = await currentAdmin()
+  if (!ctx) return
 
-  const admin = createAdminClient()
+  const { admin } = ctx
 
   const { data: link } = await admin
     .from('student_auth_links')
@@ -182,7 +202,10 @@ export async function deleteStudent(studentId: string): Promise<void> {
     .single()
 
   await admin.from('student_auth_links').delete().eq('student_id', studentId)
-  await admin.from('students').update({ is_enrolled: false }).eq('id', studentId)
+  const { data: deleted } = await admin.from('students').update({ is_enrolled: false }).eq('id', studentId).select('name')
+  if (deleted?.length) {
+    await logAdminAction(admin, ctx, { action: 'student_delete', targetType: 'student', targetId: studentId, targetName: deleted[0].name })
+  }
 
   if (link?.auth_uid) {
     // ログイン用アカウントを消す前に、LINEユーザーIDを寮生のデータに残す
@@ -210,12 +233,13 @@ export async function purgeStudent(
   studentId: string,
   furiganaInput: string
 ): Promise<AdminActionState> {
-  if (!(await checkAdmin())) return { error: '権限がありません' }
+  const ctx = await currentAdmin()
+  if (!ctx) return { error: '権限がありません' }
 
-  const admin = createAdminClient()
+  const { admin } = ctx
   const { data: student } = await admin
     .from('students')
-    .select('id, furigana, is_enrolled')
+    .select('id, name, furigana, is_enrolled')
     .eq('id', studentId)
     .maybeSingle()
 
@@ -280,6 +304,9 @@ export async function purgeStudent(
     return { error: '削除に失敗しました。もう一度お試しください。' }
   }
 
+  await eraseLogDetails(admin, studentId)
+  await logAdminAction(admin, ctx, { action: 'student_purge', targetType: 'student', targetId: studentId, targetName: student.name })
+
   if (link?.auth_uid) {
     await admin.auth.admin.deleteUser(link.auth_uid)
   }
@@ -289,18 +316,23 @@ export async function purgeStudent(
 }
 
 export async function restoreStudent(studentId: string): Promise<AdminActionState> {
-  if (!(await checkAdmin())) return { error: '権限がありません' }
+  const ctx = await currentAdmin()
+  if (!ctx) return { error: '権限がありません' }
 
-  const admin = createAdminClient()
-  const { error } = await admin
+  const { admin } = ctx
+  const { data: restored, error } = await admin
     .from('students')
     .update({ is_enrolled: true })
     .eq('id', studentId)
     .eq('is_enrolled', false)
+    .select('name')
 
   if (error) {
     console.error('[restoreStudent] update error:', JSON.stringify(error))
     return { error: '在籍に戻せませんでした。もう一度お試しください。' }
+  }
+  if (restored.length > 0) {
+    await logAdminAction(admin, ctx, { action: 'student_restore', targetType: 'student', targetId: studentId, targetName: restored[0].name })
   }
 
   revalidatePath('/admin')
@@ -312,7 +344,8 @@ export async function updateStaff(
   _prev: UpdateStaffState,
   formData: FormData
 ): Promise<UpdateStaffState> {
-  if (!(await checkAdmin())) return { formError: '権限がありません。管理者のアカウントでログインし直してください。' }
+  const ctx = await currentAdmin()
+  if (!ctx) return { formError: '権限がありません。管理者のアカウントでログインし直してください。' }
 
   const authUid = formData.get('auth_uid') as string
   const name = normalizeName(formData.get('name') as string)
@@ -320,7 +353,7 @@ export async function updateStaff(
   const phone = normalizePhone(formData.get('phone') as string)
 
   const errors: NonNullable<UpdateStaffState>['errors'] = {}
-  const admin = createAdminClient()
+  const { admin } = ctx
 
   // 決まりは寮生と同じ。書き換えた欄にだけかけ、決まりができる前のデータのままでも、ほかの欄は直せるようにする
   const { data: current } = await admin.from('admins').select('name, furigana, phone').eq('auth_uid', authUid).maybeSingle()
@@ -344,6 +377,17 @@ export async function updateStaff(
     console.error('[admin] updateStaff error:', JSON.stringify(error))
     return { formError: '保存できませんでした。時間をおいて、もう一度入力してください。' }
   }
+  await logAdminAction(admin, ctx, {
+    action: 'staff_edit',
+    targetType: 'staff',
+    targetId: authUid,
+    targetName: name,
+    changes: diff([
+      { label: '氏名', before: current.name, after: name },
+      { label: 'ふりがな', before: current.furigana, after: furigana },
+      { label: '携帯番号', before: current.phone, after: phone, secret: true },
+    ]),
+  })
 
   revalidatePath('/admin')
   return { success: true, saved: { name, furigana, phone } }
@@ -353,9 +397,10 @@ export async function approvePendingAdmin(
   authUid: string,
   role: 'admin' | 'viewer'
 ): Promise<AdminActionState> {
-  if (!(await checkAdmin())) return { error: '権限がありません' }
+  const ctx = await currentAdmin()
+  if (!ctx) return { error: '権限がありません' }
 
-  const admin = createAdminClient()
+  const { admin } = ctx
   const { data: pending } = await admin
     .from('pending_admins')
     .select('name, furigana, phone')
@@ -376,6 +421,13 @@ export async function approvePendingAdmin(
     console.error('[admin] approvePendingAdmin error:', JSON.stringify(error))
     return { error: '承認に失敗しました' }
   }
+  await logAdminAction(admin, ctx, {
+    action: 'staff_approve',
+    targetType: 'staff',
+    targetId: authUid,
+    targetName: pending.name,
+    changes: [{ label: '権限', before: 'なし', after: roleLabel(role) }],
+  })
 
   const { error: deleteError } = await admin.from('pending_admins').delete().eq('auth_uid', authUid)
   if (deleteError) {
@@ -386,17 +438,22 @@ export async function approvePendingAdmin(
 }
 
 export async function denyPendingAdmin(authUid: string): Promise<AdminActionState> {
-  if (!(await checkAdmin())) return { error: '権限がありません' }
+  const ctx = await currentAdmin()
+  if (!ctx) return { error: '権限がありません' }
 
-  const admin = createAdminClient()
-  await admin.from('pending_admins').delete().eq('auth_uid', authUid)
+  const { admin } = ctx
+  const { data: denied } = await admin.from('pending_admins').delete().eq('auth_uid', authUid).select('name')
+  if (denied?.length) {
+    await logAdminAction(admin, ctx, { action: 'staff_deny', targetType: 'staff', targetId: authUid, targetName: denied[0].name })
+  }
   await admin.auth.admin.deleteUser(authUid)
   revalidatePath('/admin')
   return null
 }
 
 export async function removeAdmin(authUid: string): Promise<AdminActionState> {
-  if (!(await checkAdmin())) return { error: '権限がありません' }
+  const ctx = await currentAdmin()
+  if (!ctx) return { error: '権限がありません' }
 
   const envAdminUids = (process.env.ADMIN_AUTH_UIDS ?? '')
     .split(',').map(s => s.trim()).filter(Boolean)
@@ -404,8 +461,11 @@ export async function removeAdmin(authUid: string): Promise<AdminActionState> {
     return { error: '環境変数で設定された管理者はUIから変更できません' }
   }
 
-  const admin = createAdminClient()
-  await admin.from('admins').delete().eq('auth_uid', authUid)
+  const { admin } = ctx
+  const { data: removed } = await admin.from('admins').delete().eq('auth_uid', authUid).select('name')
+  if (removed?.length) {
+    await logAdminAction(admin, ctx, { action: 'staff_remove', targetType: 'staff', targetId: authUid, targetName: removed[0].name })
+  }
   await admin.auth.admin.deleteUser(authUid)
   revalidatePath('/admin')
   redirect('/admin/settings')
@@ -415,7 +475,8 @@ export async function updateAdminRole(
   authUid: string,
   role: 'admin' | 'viewer'
 ): Promise<AdminActionState> {
-  if (!(await checkAdmin())) return { error: '権限がありません' }
+  const ctx = await currentAdmin()
+  if (!ctx) return { error: '権限がありません' }
 
   const envAdminUids = (process.env.ADMIN_AUTH_UIDS ?? '')
     .split(',').map(s => s.trim()).filter(Boolean)
@@ -423,7 +484,8 @@ export async function updateAdminRole(
     return { error: '環境変数で設定された管理者はUIから変更できません' }
   }
 
-  const admin = createAdminClient()
+  const { admin } = ctx
+  const { data: before } = await admin.from('admins').select('name, role').eq('auth_uid', authUid).maybeSingle()
   const { error } = await admin
     .from('admins')
     .update({ role })
@@ -432,6 +494,15 @@ export async function updateAdminRole(
   if (error) {
     console.error('[admin] updateAdminRole error:', JSON.stringify(error))
     return { error: '権限の変更に失敗しました' }
+  }
+  if (before && before.role !== role) {
+    await logAdminAction(admin, ctx, {
+      action: 'staff_role',
+      targetType: 'staff',
+      targetId: authUid,
+      targetName: before.name,
+      changes: [{ label: '権限', before: roleLabel(before.role), after: roleLabel(role) }],
+    })
   }
 
   revalidatePath('/admin')
