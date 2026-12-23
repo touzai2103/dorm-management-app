@@ -1,3 +1,4 @@
+import { GuideSection } from '@/app/guide/GuideSection'
 import BackLink from '@/app/components/BackLink'
 import { signOut } from '@/app/actions/auth'
 import { createAdminClient } from '@/utils/supabase/admin'
@@ -17,13 +18,6 @@ function deadlineExample() {
   const fmt = (d: Date) => `${d.getUTCMonth() + 1}月${d.getUTCDate()}日（${WEEKDAYS[d.getUTCDay()]}）`
   return `例：${fmt(target)}の食事は、${fmt(deadline)}の24時が締切です。`
 }
-
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="bg-white rounded-2xl shadow-sm p-5 space-y-3">
-    <h2 className="text-sm font-bold text-gray-800">{title}</h2>
-    {children}
-  </section>
-)
 
 const Step = ({ num, text }: { num: number; text: string }) => (
   <div className="flex items-start gap-3">
@@ -52,13 +46,15 @@ export default async function StudentGuidePage() {
       </header>
 
       <div className="max-w-lg mx-auto px-4 py-6 space-y-4">
-        <Section title="食事の申告方法">
+        <p className="px-1 text-sm text-gray-700">見出しを押すと、説明が開きます。</p>
+        <div className="divide-y divide-gray-200 overflow-hidden rounded-2xl bg-white shadow-sm">
+        <GuideSection title="食事の申告方法">
           <Step num={1} text="カレンダーから申告したい日付を探します。" />
           <Step num={2} text="「朝食」「夕食」のボタンをタップして切り替えます。緑色になり、下に「食べる」と出たら申告できています。" />
           <Step num={3} text="タップした時点で自動保存されます。保存ボタンは不要です。保存できなかったときは、画面の上に赤いお知らせが出て、元に戻ります。" />
-        </Section>
+        </GuideSection>
 
-        <Section title="朝食・夕食の申告の締切">
+        <GuideSection title="朝食・夕食の申告の締切">
           <p className="text-sm text-gray-700 leading-relaxed">
             朝食・夕食の各日の申告締切は <span className="font-bold text-gray-900">2日前の24時</span> です。
             締切を過ぎた日は「締切済」と表示されて薄くなり、変更できなくなります。
@@ -66,9 +62,9 @@ export default async function StudentGuidePage() {
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 leading-relaxed">
             {deadlineExample()}
           </div>
-        </Section>
+        </GuideSection>
 
-        <Section title="寮が閉まる期間（閉寮）">
+        <GuideSection title="寮が閉まる期間（閉寮）">
           <p className="text-sm text-gray-700 leading-relaxed">
             年末年始などで寮が閉まる間の食事には、切り替えのボタンの代わりに灰色の「閉寮」と表示されます。申告は不要です。
           </p>
@@ -77,9 +73,9 @@ export default async function StudentGuidePage() {
               朝食も夕食も閉寮になる日は、弁当も注文できません。閉まる日と開く日で、どちらかの食事がある日は注文できます。
             </p>
           )}
-        </Section>
+        </GuideSection>
 
-        {dutyTeacher && <Section title="当直の記録（先生）">
+        {dutyTeacher && <GuideSection title="当直の記録（先生）">
           <Step num={1} text="カレンダーの上の紫の帯の「当直を記録」を押し、当直のページを開きます。" />
           <Step num={2} text="当直に入った日の「UM」か「二本木」を押します。昨夜から今朝までの当直なら「昨夜」の行です。" />
           <Step num={3} text="紫色になって ✓ が付いたら記録できています。日付と寮が、画面の下に数秒出ます。" />
@@ -92,9 +88,9 @@ export default async function StudentGuidePage() {
             <p>・「未記録」は、だれも記録していない日です。自分が当直に入った日が残っていないか確かめてください。</p>
             <p>・期間を過ぎた分や、締められた月の分を直すときは、寮の管理者に伝えてください。</p>
           </div>
-        </Section>}
+        </GuideSection>}
 
-        {showBento && <Section title="昼食（弁当）の注文">
+        {showBento && <GuideSection title="昼食（弁当）の注文">
           <p className="text-sm text-gray-700 leading-relaxed">
             弁当は <span className="font-bold text-gray-900">前日の18時から24時まで</span>、<span className="font-bold text-gray-900">翌日の分だけ</span> 注文できます。
           </p>
@@ -117,22 +113,22 @@ export default async function StudentGuidePage() {
           <p className="text-sm text-gray-700 leading-relaxed">
             カレンダーの「今日」の行には、今日の弁当の注文内容が表示されます。
           </p>
-        </Section>}
+        </GuideSection>}
 
-        <Section title="表示期間">
+        <GuideSection title="表示期間">
           <p className="text-sm text-gray-700 leading-relaxed">
             カレンダーには <span className="font-bold text-gray-900">今日から14日先</span> までの日程が表示されます。
           </p>
-        </Section>
+        </GuideSection>
 
-        <Section title="ホーム画面への追加">
+        <GuideSection title="ホーム画面への追加">
           <p className="text-sm text-gray-700 leading-relaxed">
             ヘッダーの「ホーム画面に追加」ボタンからスマートフォンのホーム画面にショートカットを追加できます。次回からはアプリのように素早く開けます。
           </p>
-        </Section>
+        </GuideSection>
 
         {/* ふだんは使わないため、ホームのヘッダーではなくガイドの一番下に置いている */}
-        <Section title="ログアウト">
+        <GuideSection title="ログアウト">
           <p className="text-sm text-gray-700 leading-relaxed">
             ふだんはログアウトする必要はありません。違うLINEアカウントでログインしてしまったときや、うまく動かないときにログインし直す場合に使ってください。
           </p>
@@ -147,7 +143,8 @@ export default async function StudentGuidePage() {
               ログアウト
             </button>
           </form>
-        </Section>
+        </GuideSection>
+        </div>
       </div>
     </div>
   )
