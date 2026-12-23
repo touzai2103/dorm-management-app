@@ -296,13 +296,15 @@ function ImpactList({ impact }: { impact: ClosureImpact }) {
           {impact.duties > 0 && <li>記録済みの当直が{impact.duties}件あります。自動では消えないので、当直の画面で確かめてください。</li>}
         </ul>
       )}
-      {impact.unknownStudents + impact.unknownTeachers > 0 && (
+      {impact.unknownStudents > 0 && (
         <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
-          男子寮のどちらの建物か分からない人（
-          {[impact.unknownStudents > 0 && `生徒${impact.unknownStudents}人`, impact.unknownTeachers > 0 && `先生${impact.unknownTeachers}人`].filter(Boolean).join('・')}
-          ）の食事は止まりません。{impact.unknownStudents > 0 && (
-            <>生徒は<Link href="/admin/settings" className="underline active:opacity-60">設定の「部屋が登録されていない生徒」</Link>から、</>
-          )}{impact.unknownTeachers > 0 && '先生は一覧の名前から、'}建物を入れてください。
+          男子寮のどちらの建物か分からない生徒{impact.unknownStudents}人の食事は止まりません。
+          <Link href="/admin/settings" className="underline active:opacity-60">設定の「部屋が登録されていない生徒」</Link>から、建物を入れてください。
+        </p>
+      )}
+      {impact.unknownTeachers > 0 && (
+        <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+          男子寮の先生{impact.unknownTeachers}人の食事は、片方の建物だけの閉寮では止まりません。食べない先生は、食事の申告を「食べない」にしてください。
         </p>
       )}
     </div>

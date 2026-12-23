@@ -5,6 +5,8 @@
 // ・弁当は、朝食も夕食も止まる日だけ止める（閉める日・開ける日は注文できる）
 // ・期間が重なっているときは、どれか1つでも閉まっていれば閉寮とする
 
+import { DUTY_TEACHER_CLUB } from '@/utils/duty/constants'
+
 export type ClosureDorm = 'joshi' | 'um' | 'nihongi'
 export type Meal = 'breakfast' | 'dinner'
 
@@ -32,11 +34,13 @@ export type ClosurePeriod = {
 
 export type Closure = ClosurePeriod & { id: string; name: string }
 
-// 生徒の住む場所。男子寮でどちらの建物か分からない人は 'male'（両方閉まるときだけ止まる）
+// 生徒の住む場所。男子寮でどちらの建物か分からない人と先生は 'male'（両方閉まるときだけ止まる）
 export type Residence = ClosureDorm | 'male'
 
-export function residenceOf(dormitory: string | null | undefined, building: string | null | undefined): Residence {
+// 先生には部屋を登録しないので、以前の建物の値が残っていても使わない（club を渡せないところでは fetchBuildings が先生を除く）
+export function residenceOf(dormitory: string | null | undefined, building: string | null | undefined, club?: string | null): Residence {
   if (dormitory === '女子寮') return 'joshi'
+  if (club === DUTY_TEACHER_CLUB) return 'male'
   return building === 'um' || building === 'nihongi' ? building : 'male'
 }
 

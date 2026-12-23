@@ -29,7 +29,7 @@ export type ClosureImpact = {
   bento: number // 注文済みの弁当（このアプリの分。人×日）
   duties: number // 記録済みの当直
   unknownStudents: number // 建物が分からず、片方だけの閉寮では食事が止まらない生徒
-  unknownTeachers: number
+  unknownTeachers: number // 部屋を登録しないので、片方だけの閉寮では食事が止まらない先生
 }
 
 export type ClosureActionResult = { ok: true } | { ok: false; message: string }

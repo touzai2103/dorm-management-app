@@ -223,7 +223,7 @@ export default async function StudentDetailPage({
                 today={today}
                 readOnly={isCurrentUserViewer}
                 closures={closures}
-                residence={residenceOf(student.dormitory, room?.building)}
+                residence={residenceOf(student.dormitory, room?.building, student.club)}
                 todayBento={todayBento}
               />
             </div>
