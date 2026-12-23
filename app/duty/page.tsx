@@ -2,10 +2,16 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import BackLink from '@/app/components/BackLink'
 import DutyDayButtons from '@/app/components/DutyDayButtons'
+import DutyToast from '@/app/components/DutyToast'
+import { fetchClosures } from '@/utils/closures/server'
+import { closureNameOn, isNightClosed } from '@/utils/closures/rules'
+import { fetchTeachers } from '@/utils/duty/adminData'
+import { shortTeacherNames } from '@/utils/duty/names'
+import { DUTY_DORMS } from '@/utils/duty/constants'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
-import { buildCells, emptyDay } from '@/utils/duty/cells'
-import { addDays, addMonths, datesOfMonth, dayOf, formatMonth, isMonth, jstHour, jstToday, monthOf, weekdayOf } from '@/utils/duty/dates'
+import { buildCells, countMissing, emptyDay } from '@/utils/duty/cells'
+import { addDays, addMonths, datesOfMonth, dayOf, firstDate, formatMonth, isMonth, jstHour, jstToday, lastDate, monthOf, weekdayOf } from '@/utils/duty/dates'
 import { canTeacherEdit, TONIGHT_OPENS_HOUR } from '@/utils/duty/rules'
 import { fetchClosedMonths, fetchDutyTeacher, fetchFirstDutyDate, fetchMonthRecords } from '@/utils/duty/server'
 
@@ -45,14 +51,21 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
   // 見られるのは今月まで（未来の月は出さない）
   const month = isMonth(m) && m <= thisMonth ? m : defaultMonth
 
-  const [records, closed, firstDate] = await Promise.all([
+  const [records, closed, startDate, closures, teachers] = await Promise.all([
     fetchMonthRecords(admin, month),
     fetchClosedMonths(admin, [month]),
     fetchFirstDutyDate(admin),
+    fetchClosures(admin, firstDate(month), addDays(lastDate(month), 1)),
+    fetchTeachers(admin),
   ])
   // 使い始めた日より前の空きは「未記録」として目立たせない
-  const startedAt = firstDate ?? today
+  const startedAt = startDate ?? today
   const cells = buildCells(records ?? [])
+  // 名簿から外れた先生の記録もあるので、名簿と記録の両方の名前で、同じ名字がいるかを見る
+  const shortNames = shortTeacherNames([
+    ...(records ?? []).map(r => ({ id: r.teacher_student_id, name: r.teacher_name })),
+    ...teachers,
+  ])
   const mine = (records ?? []).filter(r => r.teacher_student_id === teacher.id)
   const isClosed = closed.has(month)
   const dates = datesOfMonth(month).filter(d => d <= today).reverse()
@@ -82,10 +95,18 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
           {isClosed ? (
             <p className="text-xs text-purple-700">この月は締められています。直すときは寮の管理者に伝えてください。</p>
           ) : anyEditable ? (
-            <p className="text-xs text-purple-700 leading-relaxed">
-              泊まった夜の寮を押して記録、もう一度押すと取り消し。
-              {month === thisMonth && dayOf(today) === 1 && '昨夜（前の月の末日）の分は「‹」で前の月を開いて記録します。'}
-            </p>
+            <div className="text-sm text-purple-800 leading-relaxed">
+              {/* 夜の日付か朝の日付かで迷わないよう、決まりを1行で言い、その日の実際の日付で例を出す。文字の大きさ・太さ・色はどの行もそろえる */}
+              <p>当直に入った日を押してください。</p>
+              {/* 昨夜が一覧にない月を開いているときは、例を出すとかえって迷うので出さない */}
+              {monthOf(yesterday) === month && (
+                <p>例：昨夜から今朝までの当直 → <span className="whitespace-nowrap">{shortDate(yesterday)}</span></p>
+              )}
+              <p>
+                もう一度押すと取り消し。灰色は押せません。
+                {month === thisMonth && dayOf(today) === 1 && '昨夜（前の月の末日）の分は「‹」で前の月を開いて記録します。'}
+              </p>
+            </div>
           ) : (
             <p className="text-xs text-purple-700">この月は記録できる期間を過ぎています。直すときは寮の管理者に伝えてください。</p>
           )}
@@ -100,6 +121,12 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
             <ul>
               {dates.map((date, idx) => {
                 const editable = canTeacherEdit(date, today, closed, hour)
+                const closedDorms = DUTY_DORMS.filter(d => isNightClosed(closures, d.code, date)).map(d => d.code)
+                const closureName = closedDorms.length > 0 ? closureNameOn(closures, closedDorms[0], date) : null
+                // ホームの「未記録○件」と同じ数え方。どの日の分かが分かるよう、日付の下に印を付ける
+                const missing = editable && date < today && date >= startedAt
+                  ? countMissing(cells, [date], closures)
+                  : 0
                 return (
                   <li key={date} className={`px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${idx % 2 === 0 ? 'bg-white' : 'bg-[#ebe7df]'}`}>
                     {/* 日付はホームの食事の一覧と同じ書き方（土日は日付ごと青・赤） */}
@@ -116,17 +143,24 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
                       {date === yesterday && (
                         <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded">昨夜</span>
                       )}
+                      {missing > 0 && (
+                        <span className="text-xs font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded whitespace-nowrap">
+                          未記録{missing > 1 && ` ${missing}件`}
+                        </span>
+                      )}
                       {date === today && tonightLocked && (
                         <span className="text-xs text-gray-400 whitespace-nowrap">正午から</span>
                       )}
                       </div>
+                      {closureName && <div className="mt-0.5 max-w-[8rem] truncate text-xs text-gray-500">{closureName}</div>}
                     </div>
                       <DutyDayButtons
                         date={date}
                         cells={cells[date] ?? emptyDay()}
                         myId={teacher.id}
+                        shortNames={shortNames}
+                        closedDorms={closedDorms}
                         editable={editable}
-                        highlightMissing={editable && date < today && date >= startedAt}
                       />
                   </li>
                 )
@@ -135,8 +169,14 @@ export default async function DutyPage({ searchParams }: { searchParams: Promise
           )}
         </div>
       </div>
+      <DutyToast />
     </div>
   )
+}
+
+// 12/22(火)
+function shortDate(date: string): string {
+  return `${Number(date.slice(5, 7))}/${Number(date.slice(8))}(${weekdayOf(date)})`
 }
 
 // ホームの食事の一覧と同じ色（土曜は青、日曜は赤、平日は濃い灰色）

@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { saveDutyNote } from '@/app/actions/duty'
 
 // 印刷する紙の「備考」（月ごとに自由に書ける）
 export default function DutyNoteForm({ month, initialNote, isViewer }: { month: string; initialNote: string; isViewer: boolean }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [note, setNote] = useState(initialNote)
   const [saved, setSaved] = useState(initialNote)
   const [pending, start] = useTransition()

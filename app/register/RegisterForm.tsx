@@ -158,6 +158,7 @@ export default function RegisterForm() {
         <label htmlFor="club" className="block text-sm font-medium text-gray-700 mb-1">
           部活<span className="text-red-500 ml-0.5">*</span>
         </label>
+        <p className="mb-1 text-xs text-gray-600">先生は「教師」を選んでください</p>
         <select
           id="club"
           name="club"

@@ -1,6 +1,7 @@
 // 当直の記録を、日付ごと・寮ごとのマスにまとめる（画面とサーバーで共通）
 
 import { DUTY_DORMS, type DutyDorm } from './constants'
+import { isNightClosed, type ClosurePeriod } from '@/utils/closures/rules'
 
 type RecordLike = { id: string; duty_date: string; dorm: DutyDorm; teacher_student_id: string; teacher_name: string }
 
@@ -20,16 +21,20 @@ export function buildCells(records: RecordLike[]): Record<string, DutyDayCellMap
   return byDate
 }
 
-// 記録のないマス（日付×寮）の数
-// 記録のない日・寮の数。自分がどちらかの寮で記録した日は、もう一方を押せないので数えない
-export function countMissing(cells: Record<string, DutyDayCellMap>, dates: string[], myId: string): number {
-  let n = 0
-  for (const date of dates) {
-    const day = cells[date]
-    if (DUTY_DORMS.some(({ code }) => day?.[code]?.teacherId === myId)) continue
-    for (const { code } of DUTY_DORMS) {
-      if (!day?.[code]) n++
-    }
-  }
-  return n
+// 記録のない日・寮。だれが見ても同じになるよう、自分がもう一方の寮で記録した日の空きも数える。
+// 閉寮で当直の要らない夜は数えない
+export function listMissing(
+  cells: Record<string, DutyDayCellMap>,
+  dates: string[],
+  closures: ClosurePeriod[],
+): { date: string; dorm: DutyDorm }[] {
+  return dates.flatMap(date =>
+    DUTY_DORMS
+      .filter(({ code }) => !cells[date]?.[code] && !isNightClosed(closures, code, date))
+      .map(({ code }) => ({ date, dorm: code })),
+  )
+}
+
+export function countMissing(cells: Record<string, DutyDayCellMap>, dates: string[], closures: ClosurePeriod[]): number {
+  return listMissing(cells, dates, closures).length
 }

@@ -15,6 +15,8 @@ import DutyAdminSection, { type DutyLog } from './DutyAdminSection'
 import { DUTY_TEACHER_CLUB } from '@/utils/duty/constants'
 import { isMonth, monthOf } from '@/utils/duty/dates'
 import { fetchClosedMonths, fetchMonthRecords } from '@/utils/duty/server'
+import { fetchClosures, fetchRoomInfo } from '@/utils/closures/server'
+import { residenceOf } from '@/utils/closures/rules'
 
 function getJSTToday(): string {
   const jst = new Date(Date.now() + 9 * 60 * 60 * 1000)
@@ -68,7 +70,7 @@ export default async function StudentDetailPage({
   const today = getJSTToday()
   const endDate = addDays(today, 14)
 
-  const [{ data: student }, { data: declarations }, enrolledStudents, deletedStudents, { data: changeLogs }] = await Promise.all([
+  const [{ data: student }, { data: declarations }, enrolledStudents, deletedStudents, { data: changeLogs }, room, closures] = await Promise.all([
     adminClient
       .from('students')
       .select('id, name, furigana, phone, dormitory, enrollment_year, club, room_number, is_enrolled, appsheet_id')
@@ -88,6 +90,8 @@ export default async function StudentDetailPage({
       .eq('student_id', id)
       .order('date', { ascending: false })
       .order('changed_at', { ascending: false }),
+    fetchRoomInfo(adminClient, id),
+    fetchClosures(adminClient, today, endDate),
   ])
 
   if (!student) notFound()
@@ -145,7 +149,7 @@ export default async function StudentDetailPage({
       <div className="max-w-lg mx-auto">
         <div className="p-4 space-y-4">
           <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-4 z-10 flex items-center gap-3 shadow-sm rounded-xl">
-            <BackLink href="/admin" label="一覧" scroll={false} />
+            <BackLink href={isDeleted ? '/admin/settings' : '/admin'} label={isDeleted ? '設定' : '一覧'} scroll={false} />
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <h1 className="text-base font-bold text-gray-900 truncate">{student.name}</h1>
               {isDeleted && (
@@ -222,6 +226,7 @@ export default async function StudentDetailPage({
           <div className="bg-white rounded-xl shadow-sm p-5 space-y-4">
             <StudentEditForm
               student={student}
+              room={room && { building: room.building, syncedFromRoster: !!room.room_synced_at }}
               isViewer={isCurrentUserViewer || isDeleted}
               readOnlyNote={isDeleted ? '削除済みの生徒です（閲覧のみ）' : undefined}
             />
@@ -259,6 +264,8 @@ export default async function StudentDetailPage({
                 declarations={declarationMap}
                 today={today}
                 readOnly={isCurrentUserViewer}
+                closures={closures}
+                residence={residenceOf(student.dormitory, room?.building)}
                 todayBento={todayBento}
               />
             </div>

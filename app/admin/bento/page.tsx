@@ -1,5 +1,7 @@
 import { Suspense } from 'react'
-import BackLink from '@/app/components/BackLink'
+import { after } from 'next/server'
+import AdminHeader from '@/app/admin/components/AdminHeader'
+import { fetchAdminBadges } from '@/utils/adminBadges'
 import { redirect } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/server'
@@ -12,9 +14,11 @@ import {
   fetchLocalEnrolledStudents,
   type LocalStudent,
 } from '@/utils/appsheet/studentLink'
+import { syncRooms } from '@/utils/appsheet/roomSync'
 import StudentLinkPanel, { type LinkPanelData } from './StudentLinkPanel'
 import UnsentOrdersPanel, { type UnsentItem } from './UnsentOrdersPanel'
 import { fetchUnsentItems } from '@/utils/bento/sendQueue'
+import { describeSendError } from '@/utils/bento/sendError'
 import AvailabilityPanel, { type AvailabilityStudent } from './AvailabilityPanel'
 import { BENTO_EXCLUDED_CLUB, fetchBentoMode, fetchEnabledStudentIds, type BentoMode } from '@/utils/bento/availability'
 import { fetchEnrolledStudentsInListOrder } from '@/utils/studentOrder'
@@ -50,7 +54,7 @@ async function loadUnsent(admin: SupabaseClient): Promise<UnsentItem[] | null> {
       orderDate: i.order_date,
       status: i.status as UnsentItem['status'],
       attempts: i.attempts,
-      lastError: i.last_error,
+      reason: describeSendError(i.last_error),
     }))
   } catch (e) {
     console.error('[BentoAdminPage] unsent load error:', e)
@@ -96,6 +100,8 @@ async function LinkSection({ excludedTeacherCount, isViewer }: { excludedTeacher
 
     // 電話番号・ふりがなで一意に決まる生徒は、画面を開いた時点で自動で紐づける
     const applied = await applyStudentLinks(admin, computeStudentLinks(locals, appsheet))
+    // 新しく照合できた生徒の部屋を、画面を返したあとで取り込む
+    if (applied.linked.length > 0) after(async () => { await syncRooms(admin) })
     const newlyLinked = new Map(applied.linked.map(p => [p.local.id, p.appsheet.id]))
     const currentLocals = locals.map(l =>
       newlyLinked.has(l.id) ? { ...l, appsheet_id: newlyLinked.get(l.id)! } : l,
@@ -166,14 +172,11 @@ export default async function BentoAdminPage() {
   const isViewer = role === 'viewer'
 
   const admin = createAdminClient()
-  const [unsent, availability] = await Promise.all([loadUnsent(admin), loadAvailability(admin)])
+  const [unsent, availability, badges] = await Promise.all([loadUnsent(admin), loadAvailability(admin), fetchAdminBadges(admin)])
 
   return (
     <div className="min-h-screen bg-[#a9b4ba] animate-page-in">
-      <header className="bg-[#ebe7df] border-b border-[#d5cfc7] px-4 py-3 sticky top-0 z-20 flex items-center gap-3">
-        <BackLink href="/admin" />
-        <h1 className="text-base font-bold text-gray-900">弁当注文の管理</h1>
-      </header>
+      <AdminHeader active="bento" badges={badges} />
 
       <main className="px-4 py-6 max-w-3xl mx-auto space-y-6">
         <Suspense fallback={<TodaySummaryFallback />}>

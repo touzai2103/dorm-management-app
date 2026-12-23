@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { adminAddDuty, adminDeleteDuty, adminMoveDuty, setDutyEnabled } from '@/app/actions/duty'
 import { DUTY_DORMS, dormLabel, type DutyDorm } from '@/utils/duty/constants'
 import { addMonths, formatMonth, formatMonthDay, monthOf } from '@/utils/duty/dates'
@@ -35,7 +35,7 @@ const NAV_LINK =
   'rounded-full border border-gray-300 px-2.5 py-1 text-xs text-gray-600 hover:bg-gray-50 active:scale-95 active:bg-gray-200 transition-all duration-100'
 
 function RecordRow({ record, isViewer, onError }: { record: Record; isViewer: boolean; onError: (text: string | null) => void }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [pending, start] = useTransition()
   const [confirming, setConfirming] = useState(false)
   const other = DUTY_DORMS.find(d => d.code !== record.dorm)!
@@ -122,7 +122,7 @@ export default function DutyAdminSection({
   isViewer: boolean
   unavailable: boolean
 }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [enabledState, setEnabledState] = useState(enabled)
   const [togglePending, startToggle] = useTransition()
   const [addPending, startAdd] = useTransition()

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { addDutyFeeRate, saveDutySchoolName } from '@/app/actions/duty'
 import type { DutyFeeRate } from '@/utils/duty/server'
 
@@ -22,7 +22,7 @@ export default function DutySettingsPanel({
   isViewer: boolean
   today: string
 }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [from, setFrom] = useState(today)
   const [fee, setFee] = useState('')
   const [feePending, startFee] = useTransition()
@@ -36,7 +36,7 @@ export default function DutySettingsPanel({
   const current = feeRates.find(r => r.effective_from <= today)
 
   return (
-    <section className="bg-white rounded-xl shadow-sm overflow-hidden">
+    <section id="settings" className="scroll-mt-28 bg-white rounded-xl shadow-sm overflow-hidden">
       <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
         <h2 className="text-sm font-bold text-gray-700">当直の設定</h2>
       </div>

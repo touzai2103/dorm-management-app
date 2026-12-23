@@ -13,6 +13,8 @@ import { fetchTodayBento } from '@/utils/bento/todayBento'
 import { resolveByLineUserId } from '@/utils/studentLineLink'
 import { fetchDutyTeacher } from '@/utils/duty/server'
 import { loadTeacherDutySummary } from '@/utils/duty/teacherView'
+import { fetchClosures, fetchRoomInfo } from '@/utils/closures/server'
+import { residenceOf } from '@/utils/closures/rules'
 
 function getJSTToday(): string {
   const jst = new Date(Date.now() + 9 * 60 * 60 * 1000)
@@ -70,7 +72,7 @@ export default async function Home() {
   const today = getJSTToday()
   const endDate = addDays(today, 14)
 
-  const [{ data: student }, { data: declarations }, { data: bentoRows }, bentoEnabled, dutyTeacher] = await Promise.all([
+  const [{ data: student }, { data: declarations }, { data: bentoRows }, bentoEnabled, dutyTeacher, closures, room] = await Promise.all([
     adminClient.from('students').select('name, dormitory, appsheet_id').eq('id', studentId).single(),
     adminClient.from('meal_declarations').select('date, breakfast, dinner')
       .eq('student_id', studentId)
@@ -84,6 +86,8 @@ export default async function Home() {
     isBentoEnabledFor(adminClient, studentId),
     // 当直ありの先生だけ（部活が「教師」で、管理者がオンにした人）
     fetchDutyTeacher(adminClient, studentId),
+    fetchClosures(adminClient, today, endDate),
+    fetchRoomInfo(adminClient, studentId),
   ])
   const duty = dutyTeacher ? await loadTeacherDutySummary(adminClient, dutyTeacher, today) : null
   // 弁当注文が公開されていない生徒には昼食ボタンを出さない
@@ -168,6 +172,8 @@ export default async function Home() {
           today={today}
           bento={bento}
           todayBento={todayBento}
+          closures={closures}
+          residence={residenceOf(student?.dormitory, room?.building)}
         />
       </div>
     </div>

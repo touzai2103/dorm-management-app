@@ -2,18 +2,29 @@
 
 import { Fragment, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { closedHalfClass } from './closedHalf'
+import { isMealClosed, type Closure, type Residence } from '@/utils/closures/rules'
 import { CLUB_COLORS, DEFAULT_CLUB_COLOR, CLUB_TINTS, DEFAULT_CLUB_TINT } from '@/utils/studentOrder'
 
 type DeclRecord = Record<string, { breakfast: boolean; dinner: boolean }>
 
+function MealMark({ eat, closed }: { eat: boolean; closed: boolean }) {
+  if (closed) return <span className="flex-1 text-center text-xs text-gray-500">閉</span>
+  return <span className={`flex-1 text-center ${eat ? 'text-red-500' : 'text-gray-500'}`}>{eat ? '●' : '✕'}</span>
+}
+
 export default function StudentRows({
   students,
   declMap,
+  closures,
+  residences,
   dates,
   nameColWidth,
 }: {
   students: { id: string; name: string; club: string }[]
   declMap: DeclRecord
+  closures: Closure[]
+  residences: Record<string, Residence>
   dates: string[]
   nameColWidth?: number
 }) {
@@ -83,17 +94,22 @@ export default function StudentRows({
             </td>
             {dates.map(date => {
               const decl = declMap[`${s.id}:${date}`]
+              const closed = {
+                breakfast: isMealClosed(closures, residences[s.id], date, 'breakfast'),
+                dinner: isMealClosed(closures, residences[s.id], date, 'dinner'),
+              }
+              // 1日じゅう閉寮の日は、1つの灰色のマスにする（未申告の色も付けない）
+              if (closed.breakfast && closed.dinner) {
+                return <td key={date} className="border-r border-gray-100 bg-gray-200 p-0 text-center text-xs text-gray-500">閉寮</td>
+              }
               const neverTouched = decl === undefined
               return (
-                <td key={date} className={`border-r border-gray-100 p-0 text-center ${neverTouched ? 'bg-amber-200' : ''}`}>
+                <td key={date} className={`border-r border-gray-100 p-0 text-center ${neverTouched ? 'bg-amber-200' : ''} ${closedHalfClass(closed.breakfast, closed.dinner)}`}>
                   <div className="flex justify-center items-center w-full py-2 text-base">
-                    <span className={`flex-1 text-center ${decl?.breakfast ? 'text-red-500' : 'text-gray-500'}`}>
-                      {decl?.breakfast ? '●' : '✕'}
-                    </span>
-                    <span className="text-gray-300">|</span>
-                    <span className={`flex-1 text-center ${decl?.dinner ? 'text-red-500' : 'text-gray-500'}`}>
-                      {decl?.dinner ? '●' : '✕'}
-                    </span>
+                    <MealMark eat={decl?.breakfast ?? false} closed={closed.breakfast} />
+                    {/* 片方だけ閉寮の日は、灰色の境目が区切りになるので線は見せない（●・✕ の位置をそろえるため幅は残す） */}
+                    <span className={closed.breakfast || closed.dinner ? 'invisible' : 'text-gray-300'}>|</span>
+                    <MealMark eat={decl?.dinner ?? false} closed={closed.dinner} />
                   </div>
                 </td>
               )

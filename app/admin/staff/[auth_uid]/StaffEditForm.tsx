@@ -8,6 +8,14 @@ import {
   type UpdateStaffState,
 } from '@/app/actions/admin'
 import InlineConfirmButton from '@/app/components/InlineConfirmButton'
+import {
+  FURIGANA_HINT,
+  NAME_HINT,
+  PHONE_HINT,
+  autoFixNote,
+  normalizeFurigana,
+  normalizePhone,
+} from '@/utils/studentFields'
 
 type FieldErrors = NonNullable<NonNullable<UpdateStaffState>['errors']>
 
@@ -48,6 +56,8 @@ function StaffEditFormInner({
   const [errors, setErrors] = useState<FieldErrors>({})
   // 欄に関係しない失敗（権限・保存の失敗など）。フォームの上に出す
   const [formError, setFormError] = useState<string | null>(null)
+  // 入力を自動で直したことのお知らせ
+  const [notes, setNotes] = useState<{ furigana?: string | null; phone?: string | null }>({})
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const valuesRef = useRef(values)
@@ -81,6 +91,15 @@ function StaffEditFormInner({
 
       const result = await updateStaff(null, fd)
       if (result?.success) {
+        // 保存した値（全角を半角に直したものなど）に入力欄をそろえる。保存中にさらに書き換えた欄はそのままにする
+        if (result.saved) {
+          const synced = { ...valuesRef.current }
+          for (const f of ['name', 'furigana', 'phone'] as const) {
+            if (synced[f] === next[f]) synced[f] = result.saved[f]
+          }
+          valuesRef.current = synced
+          setValues(synced)
+        }
         setSaveStatus('saved')
         setErrors({})
         setFormError(null)
@@ -103,6 +122,13 @@ function StaffEditFormInner({
       return
     }
     scheduleAutosave(next)
+  }
+
+  // 入力欄を離れたときに自動で整える（ふりがなのスペース、携帯番号の全角など）
+  function tidy(field: 'furigana' | 'phone', before: string) {
+    const after = field === 'furigana' ? normalizeFurigana(before) : normalizePhone(before)
+    if (after !== before) handleChange(field, after)
+    setNotes(n => ({ ...n, [field]: autoFixNote(field, before, after) }))
   }
 
   function handleSetRole(role: 'admin' | 'viewer') {
@@ -158,7 +184,7 @@ function StaffEditFormInner({
             <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
               氏名<span className="text-red-500 ml-0.5">*</span>
             </label>
-            <p className="mb-1 text-xs text-gray-400">姓と名の間に半角スペースを入力してください</p>
+            <p className="mb-1 text-xs text-gray-400">{NAME_HINT}</p>
             <input
               id="name" name="name" type="text"
               value={values.name}
@@ -175,16 +201,20 @@ function StaffEditFormInner({
             <label htmlFor="furigana" className="block text-sm font-medium text-gray-700 mb-1">
               ふりがな<span className="text-red-500 ml-0.5">*</span>
             </label>
+            <p className="mb-1 text-xs text-gray-400">{FURIGANA_HINT}</p>
             <input
               id="furigana" name="furigana" type="text"
               value={values.furigana}
               onChange={e => handleChange('furigana', e.target.value, (e.nativeEvent as InputEvent).isComposing ?? false)}
               onCompositionEnd={e => handleChange('furigana', e.currentTarget.value)}
-              placeholder="やまだ たろう"
+              onFocus={() => setNotes(n => ({ ...n, furigana: null }))}
+              onBlur={e => tidy('furigana', e.currentTarget.value)}
+              placeholder="やまだたろう"
               required
               className={inputClass(errors.furigana)}
             />
             {errors.furigana && <p className="mt-1 text-xs text-red-600">{errors.furigana}</p>}
+            {!errors.furigana && notes.furigana && <p className="mt-1 text-xs text-blue-700">{notes.furigana}</p>}
           </div>
 
           <div>
@@ -202,17 +232,20 @@ function StaffEditFormInner({
                 架電する
               </a>
             </div>
-            <p className="mb-1 text-xs text-gray-400">ハイフン不要</p>
+            <p className="mb-1 text-xs text-gray-400">{PHONE_HINT}</p>
             <input
               id="phone" name="phone" type="tel" inputMode="tel"
               value={values.phone}
               onChange={e => handleChange('phone', e.target.value, (e.nativeEvent as InputEvent).isComposing ?? false)}
               onCompositionEnd={e => handleChange('phone', e.currentTarget.value)}
+              onFocus={() => setNotes(n => ({ ...n, phone: null }))}
+              onBlur={e => tidy('phone', e.currentTarget.value)}
               placeholder="09012345678"
               required
               className={inputClass(errors.phone)}
             />
             {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone}</p>}
+            {!errors.phone && notes.phone && <p className="mt-1 text-xs text-blue-700">{notes.phone}</p>}
           </div>
         </div>
       </fieldset>

@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
+import { fetchClosures, fetchResidence } from '@/utils/closures/server'
+import { isMealClosed } from '@/utils/closures/rules'
 
 function isPastDeadline(dateStr: string): boolean {
   const [y, m, d] = dateStr.split('-').map(Number)
@@ -12,7 +14,7 @@ function isPastDeadline(dateStr: string): boolean {
 }
 
 // 保存できたかを画面に返す（失敗したら画面側でトグルを元に戻して知らせる）
-export type MealSaveResult = { ok: true } | { ok: false; reason: 'deadline' | 'auth' | 'error' }
+export type MealSaveResult = { ok: true } | { ok: false; reason: 'deadline' | 'closed' | 'auth' | 'error' }
 
 export async function upsertMealDeclaration(
   studentId: string,
@@ -52,6 +54,13 @@ export async function upsertMealDeclaration(
     .eq('student_id', studentId)
     .eq('date', date)
     .maybeSingle()
+
+  // 閉寮で止まっている食事は変えられない（申告は残し、閉寮を取り消したら元に戻るようにする）
+  const [closures, residence] = await Promise.all([fetchClosures(admin, date, date), fetchResidence(admin, studentId)])
+  if (
+    (breakfast !== (current?.breakfast ?? false) && isMealClosed(closures, residence, date, 'breakfast')) ||
+    (dinner !== (current?.dinner ?? false) && isMealClosed(closures, residence, date, 'dinner'))
+  ) return { ok: false, reason: 'closed' }
 
   const { error } = await admin
     .from('meal_declarations')

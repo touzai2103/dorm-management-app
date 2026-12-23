@@ -3,6 +3,14 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
+import {
+  normalizeFurigana,
+  normalizeName,
+  normalizePhone,
+  validateFurigana,
+  validateName,
+  validatePhone,
+} from '@/utils/studentFields'
 
 export type RegisterStaffState = {
   errors?: {
@@ -10,38 +18,30 @@ export type RegisterStaffState = {
     furigana?: string
     phone?: string
   }
+  // 欄に関係しない失敗。フォームの上に出す
+  formError?: string
+  // 送った内容。エラーで戻ったときに、入力し直さずに済むようにする
+  values?: { name: string; furigana: string; phone: string }
 } | null
 
 export async function registerStaff(
   _prev: RegisterStaffState,
   formData: FormData
 ): Promise<RegisterStaffState> {
-  const name = (formData.get('name') as string)?.trim().replace(/　/g, ' ')
-  const furigana = (formData.get('furigana') as string)?.trim()
-  const rawPhone = (formData.get('phone') as string) ?? ''
-  const phone = rawPhone.replace(/[-\s]/g, '')
+  const name = normalizeName(formData.get('name') as string)
+  const furigana = normalizeFurigana(formData.get('furigana') as string)
+  const phone = normalizePhone(formData.get('phone') as string)
+  const values = { name, furigana, phone }
 
   const errors: NonNullable<RegisterStaffState>['errors'] = {}
+  const nameError = validateName(name)
+  const furiganaError = validateFurigana(furigana)
+  const phoneError = validatePhone(phone)
+  if (nameError) errors.name = nameError
+  if (furiganaError) errors.furigana = furiganaError
+  if (phoneError) errors.phone = phoneError
 
-  if (!name || name.replace(/[\s　]/g, '').length === 0) {
-    errors.name = '氏名を入力してください'
-  } else if (name.length > 30) {
-    errors.name = '30文字以内で入力してください'
-  }
-
-  if (!furigana) {
-    errors.furigana = 'ふりがなを入力してください'
-  } else if (!/^[ぁ-んー\s　]+$/.test(furigana)) {
-    errors.furigana = 'ひらがなで入力してください'
-  }
-
-  if (!phone) {
-    errors.phone = '電話番号を入力してください'
-  } else if (!/^0\d{9,10}$/.test(phone)) {
-    errors.phone = '正しい携帯番号を入力してください（例: 09012345678）'
-  }
-
-  if (Object.keys(errors).length > 0) return { errors }
+  if (Object.keys(errors).length > 0) return { errors, values }
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -55,7 +55,7 @@ export async function registerStaff(
 
   if (error) {
     console.error('[register-staff] error:', JSON.stringify(error))
-    return { errors: { name: '申請に失敗しました。もう一度お試しください。' } }
+    return { formError: '申請できませんでした。時間をおいて、もう一度お試しください。', values }
   }
 
   redirect('/pending')

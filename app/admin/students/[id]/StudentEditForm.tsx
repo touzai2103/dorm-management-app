@@ -3,6 +3,7 @@
 import { useState, useTransition, useRef, useEffect } from 'react'
 import { updateStudent, deleteStudent, type UpdateStudentState } from '@/app/actions/admin'
 import InlineConfirmButton from '@/app/components/InlineConfirmButton'
+import { CLOSURE_DORMS, closureDormLabel } from '@/utils/closures/rules'
 import {
   FURIGANA_HINT,
   NAME_HINT,
@@ -28,6 +29,9 @@ type Student = {
   room_number: string | null
 }
 
+// 部屋の情報。建物の列がまだない環境では null（部屋番号だけの欄にする）
+type Room = { building: string | null; syncedFromRoster: boolean } | null
+
 type FieldValues = {
   name: string
   furigana: string
@@ -35,6 +39,7 @@ type FieldValues = {
   dormitory: string
   club: string
   enrollmentYear: string
+  building: string
   roomNumber: string
 }
 
@@ -127,10 +132,12 @@ function Field({
 
 function StudentEditFormInner({
   student,
+  room,
   isViewer,
   readOnlyNote,
 }: {
   student: Student
+  room: Room
   isViewer: boolean
   readOnlyNote?: string
 }) {
@@ -141,6 +148,7 @@ function StudentEditFormInner({
     dormitory: student.dormitory,
     club: student.club,
     enrollmentYear: student.enrollment_year != null ? String(student.enrollment_year) : String(new Date().getFullYear()),
+    building: room?.building ?? '',
     roomNumber: student.room_number ?? '',
   })
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
@@ -154,6 +162,9 @@ function StudentEditFormInner({
   const [deleting, startDelete] = useTransition()
 
   const isTeacher = values.club === '教師'
+  // 弁当注文アプリの名簿から取り込んだ部屋は見るだけ（所属寮を変えたら、合わなくなるので直せるようにする）
+  const roomIsSynced = !!room?.syncedFromRoster && values.dormitory === student.dormitory
+  const needsBuilding = !!room && values.dormitory === '男子寮'
 
   useEffect(() => {
     return () => {
@@ -178,6 +189,7 @@ function StudentEditFormInner({
       fd.set('dormitory', next.dormitory)
       fd.set('club', next.club)
       fd.set('enrollment_year', next.enrollmentYear)
+      fd.set('building', next.building)
       fd.set('room_number', next.roomNumber)
 
       const result = await updateStudent(null, fd)
@@ -352,14 +364,52 @@ function StudentEditFormInner({
               )}
             </div>
           )}
-          <Field
-            label="部屋番号"
-            name="room_number"
-            value={values.roomNumber}
-            onChange={(v, composing) => handleChange('roomNumber', v, composing)}
-            required={false}
-            error={errors.room_number}
-          />
+          {roomIsSynced ? (
+            <div>
+              <p className="text-sm font-medium text-gray-700 mb-1">部屋</p>
+              <p className="w-full border border-gray-200 bg-gray-50 rounded-xl px-3 py-2.5 text-sm text-gray-800">
+                {student.dormitory === '女子寮' ? '女子寮' : closureDormLabel(room!.building ?? '')} {student.room_number}
+              </p>
+              <p className="mt-1 text-xs text-gray-500">弁当注文アプリの名簿から毎日取り込んでいます。直すときは弁当注文アプリで直してください。</p>
+            </div>
+          ) : (
+            <>
+              {needsBuilding && (
+                <div>
+                  <label htmlFor="building" className="block text-sm font-medium text-gray-700 mb-1">
+                    建物{isTeacher ? <span className="text-gray-400 text-xs ml-1">（任意）</span> : <span className="text-red-500 ml-0.5">*</span>}
+                  </label>
+                  <select
+                    id="building"
+                    name="building"
+                    required={!isTeacher}
+                    value={values.building}
+                    onChange={e => handleChange('building', e.target.value)}
+                    className={selectClass(errors.building)}
+                  >
+                    {(isTeacher || !values.building) && <option value="">選んでください</option>}
+                    {CLOSURE_DORMS.filter(d => d.code !== 'joshi').map(d => (
+                      <option key={d.code} value={d.code}>{d.label}</option>
+                    ))}
+                  </select>
+                  {errors.building && <p className="mt-1 text-xs text-red-600">{errors.building}</p>}
+                </div>
+              )}
+              <Field
+                label="部屋番号"
+                name="room_number"
+                value={values.roomNumber}
+                onChange={(v, composing) => handleChange('roomNumber', v, composing)}
+                required={!isTeacher}
+                error={errors.room_number}
+              />
+              {!isTeacher && !isViewer && (!values.roomNumber || (needsBuilding && !values.building)) && (
+                <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+                  部屋がまだ登録されていません。{needsBuilding ? '建物と部屋番号' : '部屋番号'}を入れてください（ほかの欄はこのままでも保存されます）。
+                </p>
+              )}
+            </>
+          )}
         </div>
       </fieldset>
 
@@ -377,7 +427,7 @@ function StudentEditFormInner({
               },
               {
                 title: '本当に削除しますか？',
-                message: `「${student.name}」はログインできなくなり、一覧から外れます。\n登録情報や食事の履歴は残り、あとで一覧の「削除済みの生徒」欄から在籍に戻せます。`,
+                message: `「${student.name}」はログインできなくなり、一覧から外れます。\n登録情報や食事の履歴は残り、あとで「設定」の「削除済みの生徒」から在籍に戻せます。`,
                 confirmLabel: '削除する',
               },
             ]}
@@ -395,6 +445,7 @@ function StudentEditFormInner({
 
 export default function StudentEditForm(props: {
   student: Student
+  room: Room
   isViewer: boolean
   readOnlyNote?: string
 }) {

@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter } from '@/app/components/useAppRouter'
 import { setBentoMode, setStudentBentoEnabled } from '@/app/actions/bento'
 import type { BentoMode } from '@/utils/bento/availability'
 
@@ -14,7 +14,7 @@ const MODES: { value: BentoMode; label: string; description: string }[] = [
 ]
 
 function StudentToggle({ student, isViewer }: { student: AvailabilityStudent; isViewer: boolean }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [enabled, setEnabled] = useState(student.enabled)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
@@ -59,7 +59,7 @@ export default function AvailabilityPanel({
   students: AvailabilityStudent[]
   isViewer: boolean
 }) {
-  const router = useRouter()
+  const router = useAppRouter()
   const [current, setCurrent] = useState(mode)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
