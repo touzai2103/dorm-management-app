@@ -37,6 +37,37 @@ export async function fetchDutyTeacher(admin: SupabaseClient, studentId: string)
   return { id: data.id, name: data.name }
 }
 
+// 管理画面で出す「当直をする先生」あり／なし。読み込めなかったとき（SQL未実行など）は null
+export async function fetchDutyEnabled(admin: SupabaseClient, studentId: string): Promise<boolean | null> {
+  const { data, error } = await admin.from('students').select('duty_enabled').eq('id', studentId).maybeSingle()
+  if (error || !data) return null
+  return data.duty_enabled === true
+}
+
+export type DutyLog = {
+  id: string
+  duty_date: string
+  teacher_name: string
+  action: 'add' | 'move' | 'delete'
+  dorm: DutyDorm
+  prev_dorm: DutyDorm | null
+  changed_by_name: string
+  changed_by_role: 'teacher' | 'admin'
+  changed_at: string
+}
+
+// その月の当直についての変更履歴（新しい順）。読み込めなかったときは null
+export async function fetchMonthLogs(admin: SupabaseClient, month: string): Promise<DutyLog[] | null> {
+  const { data, error } = await admin
+    .from('duty_change_logs')
+    .select('id, duty_date, teacher_name, action, dorm, prev_dorm, changed_by_name, changed_by_role, changed_at')
+    .gte('duty_date', firstDate(month))
+    .lte('duty_date', lastDate(month))
+    .order('changed_at', { ascending: false })
+  if (error) return null
+  return data as DutyLog[]
+}
+
 export async function fetchRecordsBetween(admin: SupabaseClient, from: string, to: string): Promise<DutyRecord[] | null> {
   const { data, error } = await admin
     .from('duty_records')

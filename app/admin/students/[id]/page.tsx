@@ -13,10 +13,7 @@ import RestoreStudentButton from './RestoreStudentButton'
 import PurgeStudentButton from './PurgeStudentButton'
 import { fetchEnrolledStudentsInListOrder, fetchDeletedStudentsInListOrder } from '@/utils/studentOrder'
 import { fetchTodayBento } from '@/utils/bento/todayBento'
-import DutyAdminSection, { type DutyLog } from './DutyAdminSection'
-import { DUTY_TEACHER_CLUB } from '@/utils/duty/constants'
-import { isMonth, monthOf } from '@/utils/duty/dates'
-import { fetchClosedMonths, fetchMonthRecords } from '@/utils/duty/server'
+import { fetchDutyEnabled } from '@/utils/duty/server'
 import { fetchClosures, fetchRoomInfo } from '@/utils/closures/server'
 import { residenceOf } from '@/utils/closures/rules'
 
@@ -42,10 +39,8 @@ function calcGrade(enrollmentYear: number | null): number | null {
 
 export default async function StudentDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ dm?: string }>
 }) {
   const supabase = await createClient()
   const adminClient = createAdminClient()
@@ -72,7 +67,7 @@ export default async function StudentDetailPage({
   const today = getJSTToday()
   const endDate = addDays(today, 14)
 
-  const [{ data: student }, { data: declarations }, enrolledStudents, deletedStudents, { data: changeLogs }, room, closures, actionLogs] = await Promise.all([
+  const [{ data: student }, { data: declarations }, enrolledStudents, deletedStudents, { data: changeLogs }, room, closures, actionLogs, dutyEnabled] = await Promise.all([
     adminClient
       .from('students')
       .select('id, name, furigana, phone, dormitory, enrollment_year, club, room_number, is_enrolled, appsheet_id')
@@ -95,36 +90,10 @@ export default async function StudentDetailPage({
     fetchRoomInfo(adminClient, id),
     fetchClosures(adminClient, today, endDate),
     fetchActionLogs(adminClient, { targetId: id, limit: 50 }),
+    fetchDutyEnabled(adminClient, id),
   ])
 
   if (!student) notFound()
-
-  // 先生（部活が「教師」）だけ、当直の欄を出す。表がまだない環境（SQL未実行）では読み込めなかった旨を出す
-  const isTeacher = student.club === DUTY_TEACHER_CLUB
-  const { dm } = await searchParams
-  const dutyMonth = isMonth(dm) ? dm : monthOf(today)
-  const duty = isTeacher
-    ? await (async () => {
-        const [enabledRow, records, closed, logs] = await Promise.all([
-          adminClient.from('students').select('duty_enabled').eq('id', id).maybeSingle(),
-          fetchMonthRecords(adminClient, dutyMonth),
-          fetchClosedMonths(adminClient, [dutyMonth]),
-          adminClient
-            .from('duty_change_logs')
-            .select('id, duty_date, action, dorm, prev_dorm, changed_by_name, changed_by_role, changed_at')
-            .eq('teacher_student_id', id)
-            .order('changed_at', { ascending: false })
-            .limit(50),
-        ])
-        return {
-          unavailable: !!enabledRow.error || records === null || !!logs.error,
-          enabled: enabledRow.data?.duty_enabled === true,
-          records: (records ?? []).filter(r => r.teacher_student_id === id),
-          closed: closed.has(dutyMonth),
-          logs: (logs.data ?? []) as DutyLog[],
-        }
-      })()
-    : null
 
   const declarationMap: Record<string, { breakfast: boolean; dinner: boolean }> = {}
   declarations?.forEach(d => {
@@ -230,6 +199,7 @@ export default async function StudentDetailPage({
             <StudentEditForm
               student={student}
               room={room && { building: room.building, syncedFromRoster: !!room.room_synced_at }}
+              dutyEnabled={dutyEnabled}
               isViewer={isCurrentUserViewer || isDeleted}
               readOnlyNote={isDeleted ? '削除済みの生徒です（閲覧のみ）' : undefined}
             />
@@ -240,21 +210,6 @@ export default async function StudentDetailPage({
               </>
             )}
           </div>
-
-          {duty && (
-            <DutyAdminSection
-              key={dutyMonth}
-              studentId={student.id}
-              enabled={duty.enabled}
-              month={dutyMonth}
-              today={today}
-              records={duty.records}
-              closed={duty.closed}
-              logs={duty.logs}
-              isViewer={isCurrentUserViewer || isDeleted}
-              unavailable={duty.unavailable}
-            />
-          )}
 
           {!isDeleted && (
             <div className="bg-white rounded-xl shadow-sm overflow-hidden">
